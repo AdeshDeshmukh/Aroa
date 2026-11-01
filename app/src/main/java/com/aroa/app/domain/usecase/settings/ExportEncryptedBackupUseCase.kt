@@ -110,7 +110,7 @@ class ExportEncryptedBackupUseCase(
                 put("id", r.id)
                 put("type", r.type.name)
                 put("isEnabled", r.isEnabled)
-                put("time", r.time.toString())
+                put("time", r.timeOfDay.toString())
                 put("daysBefore", r.daysBefore)
             }
             remArr.put(rJson)

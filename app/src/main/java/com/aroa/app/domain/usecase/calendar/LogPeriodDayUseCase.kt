@@ -12,7 +12,9 @@ import java.util.UUID
 
 sealed class LogPeriodResult {
     data class Success(val cycle: Cycle, val periodDay: PeriodDay) : LogPeriodResult()
-    data class ShortCycleWarning(val daysFromCycleStart: Int) : LogPeriodResult()
+    data class ShortCycleWarning(val daysElapsed: Int) : LogPeriodResult() {
+        val daysFromCycleStart: Int get() = daysElapsed
+    }
 }
 
 class LogPeriodDayUseCase(
