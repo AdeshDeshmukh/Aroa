@@ -1,0 +1,77 @@
+<resources>
+    <!-- App Name -->
+    <string name="app_name">Aroa</string>
+    <string name="app_tagline">Your cycle. Your data. Your peace.</string>
+
+    <!-- Navigation Labels -->
+    <string name="nav_today">Today</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_statistics">Statistics</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Cycle Phases -->
+    <string name="phase_menstrual">Menstrual Phase</string>
+    <string name="phase_follicular">Follicular Phase</string>
+    <string name="phase_ovulatory">Ovulatory Phase</string>
+    <string name="phase_luteal">Luteal Phase</string>
+    <string name="phase_unknown">Cycle Phase</string>
+
+    <!-- Flow Intensities -->
+    <string name="flow_spotting">Spotting</string>
+    <string name="flow_light">Light</string>
+    <string name="flow_medium">Medium</string>
+    <string name="flow_heavy">Heavy</string>
+
+    <!-- Dashboard & Actions -->
+    <string name="action_log_period">Log Period</string>
+    <string name="action_edit_period">Edit Period</string>
+    <string name="action_log_symptoms">Log Symptoms</string>
+    <string name="label_cycle_day">Day %1$d</string>
+    <string name="label_period_countdown">Period in %1$d days</string>
+    <string name="label_period_today">Period expected today</string>
+    <string name="label_period_late">Period is %1$d days late</string>
+    <string name="label_fertile_window">Fertile Window</string>
+    <string name="label_ovulation_day">Estimated Ovulation</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_welcome_title">Welcome to Aroa</string>
+    <string name="onboarding_welcome_subtitle">A calm, private cycle tracker that never sells your data.</string>
+    <string name="onboarding_goal_title">What brings you to Aroa?</string>
+    <string name="goal_track_cycle">Track my cycle</string>
+    <string name="goal_try_conceive">Try to conceive</string>
+    <string name="goal_pregnancy">Track pregnancy</string>
+    <string name="onboarding_period_date_title">When did your last period start?</string>
+    <string name="onboarding_cycle_length_label">Average cycle length: %1$d days</string>
+    <string name="onboarding_period_duration_label">Average period duration: %1$d days</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_get_started">Get Started</string>
+
+    <!-- Medical Disclaimers -->
+    <string name="disclaimer_prediction_estimate">Estimates are based on calendar calculations and may vary.</string>
+    <string name="disclaimer_not_contraception">Do not use fertility predictions for contraception.</string>
+
+    <!-- Privacy & Security -->
+    <string name="privacy_title">Privacy &amp; Security</string>
+    <string name="privacy_guarantee">All your health data is stored encrypted on this device.</string>
+    <string name="action_export_data">Export Health Data</string>
+    <string name="action_export_diagnostics">Export Diagnostic Log</string>
+    <string name="action_delete_all_data">Delete All Data</string>
+    <string name="confirm_delete_title">Permanently delete all data?</string>
+    <string name="confirm_delete_message">This will erase all historical cycles, logs, and preferences. This action cannot be undone.</string>
+
+    <!-- Discreet Notifications -->
+    <string name="notification_channel_period">Period Reminders</string>
+    <string name="notification_channel_symptoms">Daily Log Reminders</string>
+    <string name="notification_discreet_title">Aroa</string>
+    <string name="notification_discreet_body">You have a reminder</string>
+
+    <!-- Plurals -->
+    <plurals name="days_count">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="days_late_count">
+        <item quantity="one">%1$d day late</item>
+        <item quantity="other">%1$d days late</item>
+    </plurals>
+</resources>

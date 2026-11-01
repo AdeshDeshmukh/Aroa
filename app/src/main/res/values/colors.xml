@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Aroa Primary Brand Palette -->
+    <color name="aroa_primary">#B4637A</color>
+    <color name="aroa_on_primary">#FFFFFF</color>
+    <color name="aroa_primary_container">#FFD9E2</color>
+
+    <!-- Aroa Secondary & Accents -->
+    <color name="aroa_secondary">#6E5868</color>
+    <color name="aroa_tertiary">#7B5E57</color>
+
+    <!-- Surfaces -->
+    <color name="aroa_surface_light">#FFF8F8</color>
+    <color name="aroa_surface_dark">#1A1112</color>
+    <color name="aroa_surface_amoled">#000000</color>
+</resources>
