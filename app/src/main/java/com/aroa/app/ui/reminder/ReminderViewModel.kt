@@ -35,6 +35,8 @@ class ReminderViewModel(
         }
     }
 
+    fun toggleReminder(type: ReminderType, enabled: Boolean) = onToggleReminder(type, enabled)
+
     fun onUpdateTime(type: ReminderType, time: LocalTime) {
         viewModelScope.launch {
             updateReminderTimeUseCase(type, time)
@@ -46,5 +48,7 @@ class ReminderViewModel(
             updateDiscreetModeUseCase(type, isDiscreet)
         }
     }
+
+    fun updateDiscreetMode(type: ReminderType, isDiscreet: Boolean) = onToggleDiscreet(type, isDiscreet)
 }
 

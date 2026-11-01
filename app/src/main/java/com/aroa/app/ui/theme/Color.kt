@@ -51,7 +51,13 @@ val AroaSurfaceAmoled = Color(0xFF000000)
 val AroaOnSurfaceAmoled = Color(0xFFE6D5D5)
 val AroaPrimaryContainerAmoled = Color(0xFF4D1429)
 
-// Calendar Specific Indicators
+// Calendar & Phase Specific Indicators
+val AroaRose = Color(0xFFE57373)
+val AroaBerry = Color(0xFFC2185B)
+val AroaMauve = Color(0xFFBA68C8)
+val AroaViolet = Color(0xFF7E57C2)
+val AroaPeach = Color(0xFFFFB74D)
+
 val CalendarPeriodLogged = Color(0xFFB4637A)
 val CalendarPeriodPredicted = Color(0x66B4637A)
 val CalendarFertileWindow = Color(0xFF2E7D6F)
