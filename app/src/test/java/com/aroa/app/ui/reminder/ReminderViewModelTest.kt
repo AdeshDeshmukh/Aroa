@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -25,7 +26,7 @@ import java.time.LocalTime
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReminderViewModelTest {
 
-    private val testDispatcher = StandardTestDispatcher()
+    private val testDispatcher = UnconfinedTestDispatcher()
     private val getRemindersUseCase: GetRemindersUseCase = mockk(relaxed = true)
     private val toggleReminderUseCase: ToggleReminderUseCase = mockk(relaxed = true)
     private val updateReminderTimeUseCase: UpdateReminderTimeUseCase = mockk(relaxed = true)

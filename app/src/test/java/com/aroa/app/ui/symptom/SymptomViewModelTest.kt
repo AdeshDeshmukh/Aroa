@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -26,7 +27,7 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class SymptomViewModelTest {
 
-    private val testDispatcher = StandardTestDispatcher()
+    private val testDispatcher = UnconfinedTestDispatcher()
     private val getSymptomCatalogUseCase: GetSymptomCatalogUseCase = mockk(relaxed = true)
     private val getDailyLogUseCase: GetDailyLogUseCase = mockk(relaxed = true)
     private val toggleSymptomUseCase: ToggleSymptomUseCase = mockk(relaxed = true)

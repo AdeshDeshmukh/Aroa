@@ -77,6 +77,7 @@ android {
     }
 
     testOptions {
+        unitTests.isReturnDefaultValues = true
         unitTests.all {
             it.useJUnitPlatform()
         }
@@ -135,6 +136,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     // Unit Testing
+    testImplementation("org.json:json:20240303")
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testImplementation(libs.junit.jupiter.params)

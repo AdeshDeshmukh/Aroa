@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -31,7 +32,7 @@ import java.time.YearMonth
 @OptIn(ExperimentalCoroutinesApi::class)
 class CalendarViewModelTest {
 
-    private val testDispatcher = StandardTestDispatcher()
+    private val testDispatcher = UnconfinedTestDispatcher()
     private val cycleRepository: CycleRepository = mockk(relaxed = true)
     private val periodDayRepository: PeriodDayRepository = mockk(relaxed = true)
     private val logPeriodDayUseCase: LogPeriodDayUseCase = mockk(relaxed = true)
