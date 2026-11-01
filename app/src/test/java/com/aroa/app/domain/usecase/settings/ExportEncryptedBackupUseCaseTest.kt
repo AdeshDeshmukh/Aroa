@@ -43,9 +43,9 @@ class ExportEncryptedBackupUseCaseTest {
     fun `invoking use case should generate valid JSON containing metadata and collections`() = runTest {
         coEvery { userProfileDao.getUserProfileOnce() } returns UserProfileEntity(
             id = "profile_1",
-            averageCycleLengthDays = 28,
-            averagePeriodDurationDays = 5,
-            createdAt = Instant.now()
+            averageCycleLength = 28,
+            averagePeriodDuration = 5,
+            createdAt = 1700000000000L
         )
         coEvery { cycleDao.getAllCyclesOnce() } returns emptyList()
         coEvery { periodDayDao.getAllPeriodDaysOnce() } returns emptyList()

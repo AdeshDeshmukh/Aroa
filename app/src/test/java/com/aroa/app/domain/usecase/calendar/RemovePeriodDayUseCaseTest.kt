@@ -41,7 +41,7 @@ class RemovePeriodDayUseCaseTest {
         val day3 = LocalDate.of(2026, 10, 3)
 
         val periodDayToRemove = PeriodDay(id = "p-3", cycleId = "c-1", date = day3, flowIntensity = FlowIntensity.LIGHT)
-        val cycle = Cycle(id = "c-1", startDate = day1, periodDuration = 3, periodEnd = day3)
+        val cycle = Cycle(id = "c-1", startDate = day1, periodDuration = 3, periodEndDate = day3)
 
         val allDays = listOf(
             PeriodDay(id = "p-1", cycleId = "c-1", date = day1, flowIntensity = FlowIntensity.HEAVY),

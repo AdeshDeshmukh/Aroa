@@ -18,10 +18,12 @@ class ExportEncryptedBackupUseCase(
     private val symptomEntryDao: SymptomEntryDao,
     private val reminderDao: ReminderDao
 ) {
+
     suspend operator fun invoke(): String {
         val root = JSONObject()
+
+        root.put("app", "Aroa")
         root.put("version", 1)
-        root.put("appName", "Aroa")
         root.put("exportedAt", Instant.now().toString())
 
         // 1. Profile
@@ -29,8 +31,8 @@ class ExportEncryptedBackupUseCase(
         if (profile != null) {
             val pJson = JSONObject().apply {
                 put("id", profile.id)
-                put("averageCycleLengthDays", profile.averageCycleLengthDays)
-                put("averagePeriodDurationDays", profile.averagePeriodDurationDays)
+                put("averageCycleLength", profile.averageCycleLength)
+                put("averagePeriodDuration", profile.averagePeriodDuration)
                 put("createdAt", profile.createdAt.toString())
             }
             root.put("profile", pJson)
@@ -46,9 +48,9 @@ class ExportEncryptedBackupUseCase(
                 put("id", c.id)
                 put("startDate", c.startDate.toString())
                 put("endDate", c.endDate?.toString() ?: JSONObject.NULL)
-                put("cycleLengthDays", c.cycleLengthDays ?: JSONObject.NULL)
-                put("periodDurationDays", c.periodDurationDays ?: JSONObject.NULL)
-                put("isExcluded", c.isExcluded)
+                put("cycleLength", c.cycleLength ?: JSONObject.NULL)
+                put("periodDuration", c.periodDuration ?: JSONObject.NULL)
+                put("isExcludedFromCalculations", c.isExcludedFromCalculations)
                 put("notes", c.notes ?: JSONObject.NULL)
             }
             cyclesArr.put(cJson)
@@ -94,7 +96,7 @@ class ExportEncryptedBackupUseCase(
                 put("id", s.id)
                 put("dailyLogId", s.dailyLogId)
                 put("symptomOptionId", s.symptomOptionId)
-                put("severity", s.severity ?: JSONObject.NULL)
+                put("intensity", s.intensity ?: JSONObject.NULL)
             }
             symArr.put(sJson)
         }
@@ -108,9 +110,8 @@ class ExportEncryptedBackupUseCase(
                 put("id", r.id)
                 put("type", r.type.name)
                 put("isEnabled", r.isEnabled)
-                put("timeOfDay", r.timeOfDay.toString())
-                put("daysBefore", r.daysBefore ?: JSONObject.NULL)
-                put("isDiscreet", r.isDiscreet)
+                put("time", r.time.toString())
+                put("daysBefore", r.daysBefore)
             }
             remArr.put(rJson)
         }
@@ -119,4 +120,3 @@ class ExportEncryptedBackupUseCase(
         return root.toString(2)
     }
 }
-

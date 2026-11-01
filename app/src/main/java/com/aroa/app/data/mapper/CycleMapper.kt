@@ -11,7 +11,9 @@ fun CycleEntity.toDomain(): Cycle = Cycle(
     periodEndDate = periodEndDate,
     periodDuration = periodDuration,
     isExcludedFromCalculations = isExcludedFromCalculations,
-    notes = notes
+    notes = notes,
+    createdAt = createdAt,
+    updatedAt = updatedAt
 )
 
 fun Cycle.toEntity(): CycleEntity = CycleEntity(
@@ -22,5 +24,7 @@ fun Cycle.toEntity(): CycleEntity = CycleEntity(
     periodEndDate = periodEndDate,
     periodDuration = periodDuration,
     isExcludedFromCalculations = isExcludedFromCalculations,
-    notes = notes
+    notes = notes,
+    createdAt = createdAt,
+    updatedAt = updatedAt
 )

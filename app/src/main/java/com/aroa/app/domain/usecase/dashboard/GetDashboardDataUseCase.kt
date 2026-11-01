@@ -10,7 +10,6 @@ import com.aroa.app.domain.repository.PeriodDayRepository
 import com.aroa.app.domain.repository.UserProfileRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -26,7 +25,7 @@ data class DashboardData(
     val periodDuration: Int
 )
 
-class GetDashboardDataUseCase constructor(
+class GetDashboardDataUseCase(
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository,
     private val userProfileRepository: UserProfileRepository,
@@ -37,9 +36,9 @@ class GetDashboardDataUseCase constructor(
         return combine(
             cycleRepository.observeCurrentCycle(),
             cycleRepository.getAllCycles(),
+            userProfileRepository.getUserProfile(),
             userPreferencesDataStore.lutealPhaseLength
-        ) { currentCycle, allCycles, lutealPhaseLength ->
-            val userProfile = userProfileRepository.getUserProfile()
+        ) { currentCycle, allCycles, userProfile, lutealPhaseLength ->
             val fallbackCycleLength = userProfile?.averageCycleLength ?: 28
             val fallbackPeriodDuration = userProfile?.averagePeriodDuration ?: 5
 
@@ -95,4 +94,3 @@ class GetDashboardDataUseCase constructor(
         }
     }
 }
-

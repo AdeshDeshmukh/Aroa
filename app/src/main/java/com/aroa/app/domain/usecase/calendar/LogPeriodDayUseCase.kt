@@ -6,17 +6,16 @@ import com.aroa.app.domain.model.PeriodDay
 import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.PeriodDayRepository
-import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 
-sealed interface LogPeriodResult {
-    data class Success(val cycle: Cycle, val periodDay: PeriodDay) : LogPeriodResult
-    data class ShortCycleWarning(val daysElapsed: Int) : LogPeriodResult
+sealed class LogPeriodResult {
+    data class Success(val cycle: Cycle, val periodDay: PeriodDay) : LogPeriodResult()
+    data class ShortCycleWarning(val daysFromCycleStart: Int) : LogPeriodResult()
 }
 
-class LogPeriodDayUseCase constructor(
+class LogPeriodDayUseCase(
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository
 ) {
@@ -26,19 +25,18 @@ class LogPeriodDayUseCase constructor(
         flowIntensity: FlowIntensity,
         forceCreateCycle: Boolean = false
     ): LogPeriodResult {
-        // 1. Check if a period day already exists on this date
+        // 1. Check if a period record already exists for this date
         val existingPeriodDay = periodDayRepository.getPeriodDayByDate(date)
         if (existingPeriodDay != null) {
             val updated = existingPeriodDay.copy(flowIntensity = flowIntensity)
             periodDayRepository.savePeriodDay(updated)
-            val cycle = cycleRepository.getCycleById(existingPeriodDay.cycleId)
+            val parentCycle = cycleRepository.getCycleById(existingPeriodDay.cycleId)
                 ?: cycleRepository.findOrCreateCycleForDate(date)
-            return LogPeriodResult.Success(cycle, updated)
+            return LogPeriodResult.Success(parentCycle, updated)
         }
 
-        // 2. Resolve or create target Cycle
-        val allCycles = cycleRepository.getAllCycles().first().sortedBy { it.startDate }
-        val currentCycle = allCycles.lastOrNull { !it.startDate.isAfter(date) }
+        // 2. Fetch or create cycle boundary
+        val currentCycle = cycleRepository.getCycleForDate(date)
 
         val targetCycle: Cycle = if (currentCycle != null) {
             val daysFromCycleStart = ChronoUnit.DAYS.between(currentCycle.startDate, date).toInt()
@@ -58,7 +56,7 @@ class LogPeriodDayUseCase constructor(
                     id = UUID.randomUUID().toString(),
                     startDate = date,
                     periodDuration = 1,
-                    periodEnd = date
+                    periodEndDate = date
                 )
                 cycleRepository.saveCycle(newCycle)
                 newCycle
@@ -86,7 +84,7 @@ class LogPeriodDayUseCase constructor(
                         id = UUID.randomUUID().toString(),
                         startDate = date,
                         periodDuration = 1,
-                        periodEnd = date
+                        periodEndDate = date
                     )
                     cycleRepository.saveCycle(newCycle)
                     newCycle
@@ -102,7 +100,7 @@ class LogPeriodDayUseCase constructor(
                 id = UUID.randomUUID().toString(),
                 startDate = date,
                 periodDuration = 1,
-                periodEnd = date
+                periodEndDate = date
             )
             cycleRepository.saveCycle(newCycle)
             newCycle
@@ -117,7 +115,7 @@ class LogPeriodDayUseCase constructor(
         )
         periodDayRepository.savePeriodDay(newPeriodDay)
 
-        // 4. Update cycle's period duration and periodEnd with gap tolerance
+        // 4. Update cycle's period duration and periodEndDate with gap tolerance
         val allPeriodDays = periodDayRepository.getPeriodDaysForCycleOnce(targetCycle.id)
             .map { it.date }
             .plus(date)
@@ -131,7 +129,7 @@ class LogPeriodDayUseCase constructor(
 
         val updatedCycle = targetCycle.copy(
             periodDuration = updatedDuration,
-            periodEnd = calculatedEnd,
+            periodEndDate = calculatedEnd,
             updatedAt = System.currentTimeMillis()
         )
         cycleRepository.saveCycle(updatedCycle)
@@ -139,4 +137,3 @@ class LogPeriodDayUseCase constructor(
         return LogPeriodResult.Success(updatedCycle, newPeriodDay)
     }
 }
-

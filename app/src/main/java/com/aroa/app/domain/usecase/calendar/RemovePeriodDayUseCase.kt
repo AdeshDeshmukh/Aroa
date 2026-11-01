@@ -5,7 +5,7 @@ import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.PeriodDayRepository
 import java.time.LocalDate
 
-class RemovePeriodDayUseCase constructor(
+class RemovePeriodDayUseCase(
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository
 ) {
@@ -34,7 +34,7 @@ class RemovePeriodDayUseCase constructor(
             val updatedCycle = cycle.copy(
                 startDate = newStartDate,
                 periodDuration = newDuration,
-                periodEnd = newPeriodEnd,
+                periodEndDate = newPeriodEnd,
                 updatedAt = System.currentTimeMillis()
             )
             cycleRepository.saveCycle(updatedCycle)
@@ -42,11 +42,10 @@ class RemovePeriodDayUseCase constructor(
             // No period days left in this cycle
             val updatedCycle = cycle.copy(
                 periodDuration = 0,
-                periodEnd = null,
+                periodEndDate = null,
                 updatedAt = System.currentTimeMillis()
             )
             cycleRepository.saveCycle(updatedCycle)
         }
     }
 }
-

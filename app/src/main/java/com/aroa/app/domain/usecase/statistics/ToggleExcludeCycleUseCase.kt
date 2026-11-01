@@ -14,4 +14,3 @@ class ToggleExcludeCycleUseCase(
         cycleRepository.saveCycle(updated)
     }
 }
-
