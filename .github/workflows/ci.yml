@@ -27,7 +27,7 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Run Unit Tests
-        run: gradle testFossDebugUnitTest --no-daemon
+        run: gradle :app:testFossDebugUnitTest --no-daemon
 
   build-and-test-server:
     name: Server Tests (Go)
