@@ -1,11 +1,12 @@
 # 🌸 Aroa
 
-### Open-Source, Privacy-First Menstrual Cycle Tracker for Android
+### Open-Source, Privacy-First Menstrual Cycle Tracker for Android, iOS & Desktop
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android-green.svg)](https://developer.android.com)
-[![Language](https://img.shields.io/badge/language-Kotlin-purple.svg)](https://kotlinlang.org)
-[![UI](https://img.shields.io/badge/UI-Jetpack%20Compose-orange.svg)](https://developer.android.com/jetpack/compose)
+[![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-brightgreen.svg)](https://kotlinlang.org/docs/multiplatform.html)
+[![Language](https://img.shields.io/badge/language-Kotlin%20%2B%20Go-purple.svg)](https://kotlinlang.org)
+[![UI](https://img.shields.io/badge/UI-Compose%20Multiplatform-orange.svg)](https://www.jetbrains.com/lp/compose-multiplatform/)
+[![DI](https://img.shields.io/badge/DI-Koin%204.0%20Multiplatform-blue.svg)](https://insert-koin.io/)
 [![Status](https://img.shields.io/badge/status-In%20Development-yellow.svg)]()
 
 ---
@@ -83,35 +84,34 @@ Aroa exists because the answer to that problem should not be a better privacy *m
 
 ## Tech Stack
 
-| Component | Technology |
-|---|---|
-| Language | Kotlin |
-| UI Framework | Jetpack Compose (Material 3) |
-| Architecture | Clean Architecture — UI / Domain / Data layers |
-| Database | Room + SQLCipher (AES-256 at rest) |
-| Dependency Injection | Hilt |
-| Async | Kotlin Coroutines + Flow |
-| Background Tasks | WorkManager |
-| Navigation | Jetpack Navigation Compose (type-safe routes) |
-| Preferences | Proto DataStore |
-| Biometric Auth | AndroidX Biometric |
-| Testing | JUnit 5, MockK, Turbine, Compose UI Testing, Paparazzi |
-| Build | Gradle Kotlin DSL + Version Catalogs |
+| Component | Technology | Target Platforms |
+|---|---|---|
+| Language | **Kotlin 2.0+** & **Go 1.22+** | Universal (Android, iOS, Desktop, Server) |
+| UI Framework | **Compose Multiplatform (Material 3)** | Android, iOS (SwiftUI bridge), Desktop (macOS, Windows, Linux) |
+| Architecture | **Clean Architecture (KMP)** | Shared Domain, UI & Core Data layers |
+| Dependency Injection | **Koin 4.0 Multiplatform** | Universal DI across all clients |
+| Database | **Room KMP / SQLCipher (AES-256)** | Hardware-backed local storage |
+| Sync Engine | **Go 1.22+ Relay Server (Zero-Knowledge)** | Self-hostable via Docker Compose |
+| Networking | **Ktor Client (Multiplatform)** | Android (OkHttp), iOS (Darwin), Desktop (CIO) |
+| Testing | **Kotlin Test, JUnit 5, MockK, Turbine** | Unified unit test suites across all targets |
+| Build System | **Gradle Kotlin DSL + Version Catalogs** | Android APK/AAB, iOS XCFramework, Desktop DMG/MSI/DEB |
 
 ---
 
 ## Project Structure
 
 ```
-com.aroa.app/
-├── ui/            # Jetpack Compose screens and ViewModels
-│   ├── theme/     # Material 3 color system, typography, shapes
-│   ├── navigation/ # NavHost, routes, bottom navigation
-│   ├── components/ # Shared composables (AroaCycleRing, AroaCalendarDay, etc.)
-│   ├── onboarding/ # 3-step setup wizard
-│   ├── dashboard/  # Today screen
-│   ├── calendar/   # Month calendar view
-│   ├── logging/    # Period and symptom logging sheets
+Aroa/
+├── shared/          # 90% of ALL code lives here (Compose Multiplatform)
+│   ├── commonMain/  # Universal domain models, math calculator, UI screens & Koin modules
+│   ├── androidMain/ # Android-specific hardware Keystore & platform bindings
+│   ├── iosMain/     # Apple Keychain, UIKit bridge (MainViewController)
+│   └── desktopMain/ # Desktop window application (macOS, Windows, Linux)
+│
+├── app/             # Android application shell (consumes :shared)
+├── iosApp/          # Native Apple SwiftUI project (wraps :shared)
+└── server/          # Go zero-knowledge multi-device sync relay server (Dockerized)
+```
 │   ├── history/    # Cycle history list
 │   ├── statistics/ # Analytics and graphs
 │   └── settings/   # App settings, privacy, reminders, partner
