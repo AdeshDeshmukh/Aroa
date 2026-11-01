@@ -25,7 +25,7 @@ class ReminderViewModel(
         ReminderUiState(reminders = list, isLoading = false)
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = ReminderUiState(isLoading = true)
     )
 

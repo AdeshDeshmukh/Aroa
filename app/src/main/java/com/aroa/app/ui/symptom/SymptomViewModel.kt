@@ -48,9 +48,23 @@ class SymptomViewModel(
         )
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = SymptomUiState()
     )
+
+    init {
+        viewModelScope.launch {
+            _targetDate.flatMapLatest { getDailyLogUseCase(it) }.collect { dailyLog ->
+                if (dailyLog != null) {
+                    dailyLog.waterIntakeMl?.let { _waterIntakeMl.value = it }
+                    dailyLog.notes?.let { _notes.value = it }
+                    dailyLog.sleepHours?.let { _sleepHours.value = it }
+                    dailyLog.basalBodyTemperature?.let { _bbt.value = it.toString() }
+                    dailyLog.weight?.let { _weight.value = it.toString() }
+                }
+            }
+        }
+    }
 
     fun onDateSelected(date: LocalDate) {
         _targetDate.value = date
