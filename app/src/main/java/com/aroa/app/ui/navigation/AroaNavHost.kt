@@ -54,7 +54,14 @@ fun AroaNavHost(
                 StatisticsScreen()
             }
             composable(route = AroaDestination.Settings.route) {
-                SettingsScreen()
+                SettingsScreen(
+                    onDataDeleted = {
+                        navController.navigate(AroaDestination.Onboarding.route) {
+                            popUpTo(0) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                )
             }
         }
     }

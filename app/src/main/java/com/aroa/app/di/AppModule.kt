@@ -1,0 +1,130 @@
+package com.aroa.app.di
+
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.aroa.app.data.local.datastore.UserPreferencesDataStore
+import com.aroa.app.data.local.db.AroaDatabase
+import com.aroa.app.data.local.db.encryption.DatabaseKeyProvider
+import com.aroa.app.data.repository.CycleRepositoryImpl
+import com.aroa.app.data.repository.DailyLogRepositoryImpl
+import com.aroa.app.data.repository.PeriodDayRepositoryImpl
+import com.aroa.app.data.repository.ReminderRepositoryImpl
+import com.aroa.app.data.repository.SymptomRepositoryImpl
+import com.aroa.app.data.repository.UserProfileRepositoryImpl
+import com.aroa.app.domain.repository.CycleRepository
+import com.aroa.app.domain.repository.DailyLogRepository
+import com.aroa.app.domain.repository.PeriodDayRepository
+import com.aroa.app.domain.repository.ReminderRepository
+import com.aroa.app.domain.repository.SymptomRepository
+import com.aroa.app.domain.repository.UserProfileRepository
+import com.aroa.app.domain.usecase.calendar.LogPeriodDayUseCase
+import com.aroa.app.domain.usecase.calendar.RemovePeriodDayUseCase
+import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
+import com.aroa.app.domain.usecase.onboarding.CompleteOnboardingUseCase
+import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
+import com.aroa.app.domain.usecase.reminder.GetRemindersUseCase
+import com.aroa.app.domain.usecase.reminder.ToggleReminderUseCase
+import com.aroa.app.domain.usecase.reminder.UpdateDiscreetModeUseCase
+import com.aroa.app.domain.usecase.reminder.UpdateReminderTimeUseCase
+import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
+import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
+import com.aroa.app.domain.usecase.symptom.GetDailyLogUseCase
+import com.aroa.app.domain.usecase.symptom.GetSymptomCatalogUseCase
+import com.aroa.app.domain.usecase.symptom.SaveDailyLogDetailsUseCase
+import com.aroa.app.domain.usecase.symptom.ToggleSymptomUseCase
+import com.aroa.app.domain.usecase.statistics.GetCycleHistoryUseCase
+import com.aroa.app.domain.usecase.statistics.GetCycleStatisticsUseCase
+import com.aroa.app.domain.usecase.statistics.ToggleExcludeCycleUseCase
+import com.aroa.app.ui.calendar.CalendarViewModel
+import com.aroa.app.ui.dashboard.DashboardViewModel
+import com.aroa.app.ui.onboarding.OnboardingViewModel
+import com.aroa.app.ui.reminder.ReminderViewModel
+import com.aroa.app.ui.settings.SettingsViewModel
+import com.aroa.app.ui.symptom.SymptomViewModel
+import com.aroa.app.ui.statistics.StatisticsViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import net.sqlcipher.database.SupportFactory
+import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.module
+
+val appModules = module {
+    // 1. DataStore Preferences & Keystore Key Provider
+    single { UserPreferencesDataStore(get()) }
+    single { DatabaseKeyProvider(get()) }
+
+    // 2. Encrypted Room Database
+    single {
+        val keyProvider: DatabaseKeyProvider = get()
+        val passphrase = keyProvider.getOrCreatePassphrase()
+        val factory = SupportFactory(passphrase)
+
+        Room.databaseBuilder(
+            get(),
+            AroaDatabase::class.java,
+            "aroa_encrypted.db"
+        )
+            .openHelperFactory(factory)
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    super.onCreate(db)
+                    CoroutineScope(Dispatchers.IO).launch {
+                        val database: AroaDatabase = get()
+                        database.symptomDao().insertCategories(AroaDatabase.DEFAULT_CATEGORIES)
+                        database.symptomDao().insertOptions(AroaDatabase.DEFAULT_OPTIONS)
+                        database.reminderDao().insertAll(AroaDatabase.DEFAULT_REMINDERS)
+                    }
+                }
+            })
+            .fallbackToDestructiveMigration()
+            .build()
+    }
+
+    // 3. DAOs
+    single { get<AroaDatabase>().userProfileDao() }
+    single { get<AroaDatabase>().cycleDao() }
+    single { get<AroaDatabase>().periodDayDao() }
+    single { get<AroaDatabase>().symptomDao() }
+    single { get<AroaDatabase>().dailyLogDao() }
+    single { get<AroaDatabase>().symptomEntryDao() }
+    single { get<AroaDatabase>().reminderDao() }
+
+    // 4. Repositories
+    single<UserProfileRepository> { UserProfileRepositoryImpl(get()) }
+    single<CycleRepository> { CycleRepositoryImpl(get()) }
+    single<PeriodDayRepository> { PeriodDayRepositoryImpl(get()) }
+    single<DailyLogRepository> { DailyLogRepositoryImpl(get(), get()) }
+    single<SymptomRepository> { SymptomRepositoryImpl(get()) }
+    single<ReminderRepository> { ReminderRepositoryImpl(get()) }
+
+    // 5. Use Cases
+    single { CompleteOnboardingUseCase(get(), get(), get(), get()) }
+    single { IsOnboardingCompletedUseCase(get()) }
+    single { LogPeriodDayUseCase(get(), get()) }
+    single { RemovePeriodDayUseCase(get(), get()) }
+    single { GetDashboardDataUseCase(get(), get(), get(), get()) }
+    single { ToggleSymptomUseCase(get()) }
+    single { SaveDailyLogDetailsUseCase(get()) }
+    single { GetSymptomCatalogUseCase(get()) }
+    single { GetDailyLogUseCase(get()) }
+    single { GetCycleHistoryUseCase(get()) }
+    single { GetCycleStatisticsUseCase(get()) }
+    single { ToggleExcludeCycleUseCase(get()) }
+    single { GetRemindersUseCase(get()) }
+    single { ToggleReminderUseCase(get()) }
+    single { UpdateReminderTimeUseCase(get()) }
+    single { UpdateDiscreetModeUseCase(get()) }
+    single { DeleteAllDataUseCase(get(), get(), get(), get(), get(), get(), get()) }
+    single { ExportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get()) }
+
+    // 6. ViewModels (Cross-Platform)
+    viewModel { OnboardingViewModel(get()) }
+    viewModel { CalendarViewModel(get(), get(), get(), get()) }
+    viewModel { DashboardViewModel(get(), get()) }
+    viewModel { SymptomViewModel(get(), get(), get(), get()) }
+    viewModel { StatisticsViewModel(get(), get(), get()) }
+    viewModel { ReminderViewModel(get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get()) }
+}

@@ -1,0 +1,126 @@
+package com.aroa.app.ui.settings
+
+import app.cash.turbine.test
+import com.aroa.app.data.local.datastore.UserPreferences
+import com.aroa.app.data.local.datastore.UserPreferencesDataStore
+import com.aroa.app.domain.model.enums.TemperatureUnit
+import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
+import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SettingsViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+    private val userPreferencesDataStore = mockk<UserPreferencesDataStore>(relaxed = true)
+    private val deleteAllDataUseCase = mockk<DeleteAllDataUseCase>(relaxed = true)
+    private val exportEncryptedBackupUseCase = mockk<ExportEncryptedBackupUseCase>(relaxed = true)
+
+    private val preferencesFlow = MutableStateFlow(
+        UserPreferences(
+            onboardingCompleted = true,
+            themeMode = "SYSTEM",
+            temperatureUnit = TemperatureUnit.CELSIUS,
+            lutealPhaseLength = 14,
+            discreetNotifications = true,
+            useBiometricLock = false
+        )
+    )
+
+    private lateinit var viewModel: SettingsViewModel
+
+    @BeforeEach
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+        coEvery { userPreferencesDataStore.userPreferences } returns preferencesFlow
+        viewModel = SettingsViewModel(
+            userPreferencesDataStore = userPreferencesDataStore,
+            deleteAllDataUseCase = deleteAllDataUseCase,
+            exportEncryptedBackupUseCase = exportEncryptedBackupUseCase
+        )
+    }
+
+    @AfterEach
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `initial state reflects datastore user preferences`() = runTest {
+        viewModel.uiState.test {
+            val state = awaitItem()
+            assertEquals("SYSTEM", state.themeMode)
+            assertEquals(14, state.lutealPhaseLength)
+            assertEquals(TemperatureUnit.CELSIUS, state.temperatureUnit)
+            assertTrue(state.discreetNotifications)
+            assertFalse(state.useBiometricLock)
+        }
+    }
+
+    @Test
+    fun `setThemeMode calls datastore`() = runTest {
+        coEvery { userPreferencesDataStore.setThemeMode("DARK") } returns Unit
+        viewModel.setThemeMode("DARK")
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 1) { userPreferencesDataStore.setThemeMode("DARK") }
+    }
+
+    @Test
+    fun `setLutealPhaseLength valid input calls datastore`() = runTest {
+        coEvery { userPreferencesDataStore.setLutealPhaseLength(12) } returns Unit
+        viewModel.setLutealPhaseLength(12)
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 1) { userPreferencesDataStore.setLutealPhaseLength(12) }
+    }
+
+    @Test
+    fun `setLutealPhaseLength invalid input ignores call`() = runTest {
+        viewModel.setLutealPhaseLength(8)
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 0) { userPreferencesDataStore.setLutealPhaseLength(any()) }
+    }
+
+    @Test
+    fun `exportData invokes backup use case and updates state`() = runTest {
+        coEvery { exportEncryptedBackupUseCase() } returns "{\"version\":1}"
+
+        viewModel.uiState.test {
+            awaitItem() // initial
+            viewModel.exportData()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val state = expectMostRecentItem()
+            assertFalse(state.isExporting)
+            assertEquals("{\"version\":1}", state.exportedJson)
+        }
+    }
+
+    @Test
+    fun `confirmDeleteAllData invokes use case and sets isDataDeleted true`() = runTest {
+        coEvery { deleteAllDataUseCase() } returns Unit
+        var onCompleteCalled = false
+
+        viewModel.confirmDeleteAllData(onComplete = { onCompleteCalled = true })
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { deleteAllDataUseCase() }
+        assertTrue(onCompleteCalled)
+        assertTrue(viewModel.uiState.value.isDataDeleted)
+    }
+}
+
