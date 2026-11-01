@@ -10,8 +10,10 @@
 }
 
 # 2. SQLCipher Database Security
--keep class net.zetetic.database.sqlcipher.** { *; }
--dontwarn net.zetetic.database.sqlcipher.**
+-keep class net.sqlcipher.** { *; }
+-dontwarn net.sqlcipher.**
+-keep class net.zetetic.** { *; }
+-dontwarn net.zetetic.**
 
 # 3. Room Database
 -keep class androidx.room.** { *; }
