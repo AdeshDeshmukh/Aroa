@@ -5,12 +5,20 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
+import com.aroa.app.ui.navigation.AroaDestination
 import com.aroa.app.ui.navigation.AroaNavHost
 import com.aroa.app.ui.theme.AroaTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var isOnboardingCompletedUseCase: IsOnboardingCompletedUseCase
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,7 +34,20 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             AroaTheme {
-                AroaNavHost()
+                val isOnboardingCompleted by isOnboardingCompletedUseCase().collectAsState(initial = null)
+
+                // Wait until DataStore emits initial onboarding status
+                when (isOnboardingCompleted) {
+                    null -> {
+                        // Loading state during cold start
+                    }
+                    false -> {
+                        AroaNavHost(startDestination = AroaDestination.Onboarding.route)
+                    }
+                    true -> {
+                        AroaNavHost(startDestination = AroaDestination.Dashboard.route)
+                    }
+                }
             }
         }
     }

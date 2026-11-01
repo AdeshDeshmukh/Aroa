@@ -15,9 +15,14 @@ import com.aroa.app.R
 sealed class AroaDestination(
     val route: String,
     val titleResId: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val selectedIcon: ImageVector? = null,
+    val unselectedIcon: ImageVector? = null
 ) {
+    data object Onboarding : AroaDestination(
+        route = "onboarding",
+        titleResId = R.string.onboarding_welcome_title
+    )
+
     data object Dashboard : AroaDestination(
         route = "dashboard",
         titleResId = R.string.nav_today,

@@ -11,12 +11,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.aroa.app.ui.calendar.CalendarScreen
 import com.aroa.app.ui.dashboard.DashboardScreen
+import com.aroa.app.ui.onboarding.OnboardingScreen
 import com.aroa.app.ui.settings.SettingsScreen
 import com.aroa.app.ui.statistics.StatisticsScreen
 
 @Composable
 fun AroaNavHost(
     modifier: Modifier = Modifier,
+    startDestination: String = AroaDestination.Dashboard.route,
     navController: NavHostController = rememberNavController()
 ) {
     Scaffold(
@@ -27,9 +29,21 @@ fun AroaNavHost(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = AroaDestination.Dashboard.route,
+            startDestination = startDestination,
             modifier = Modifier.padding(innerPadding)
         ) {
+            composable(route = AroaDestination.Onboarding.route) {
+                OnboardingScreen(
+                    onOnboardingFinished = {
+                        navController.navigate(AroaDestination.Dashboard.route) {
+                            popUpTo(AroaDestination.Onboarding.route) {
+                                inclusive = true
+                            }
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
             composable(route = AroaDestination.Dashboard.route) {
                 DashboardScreen()
             }
