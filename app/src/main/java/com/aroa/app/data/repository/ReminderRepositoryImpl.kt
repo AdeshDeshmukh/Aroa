@@ -8,11 +8,9 @@ import com.aroa.app.domain.repository.ReminderRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalTime
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class ReminderRepositoryImpl @Inject constructor(
+
+class ReminderRepositoryImpl constructor(
     private val reminderDao: ReminderDao
 ) : ReminderRepository {
 

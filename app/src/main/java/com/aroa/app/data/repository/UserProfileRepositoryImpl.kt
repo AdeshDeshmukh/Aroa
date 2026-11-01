@@ -7,11 +7,9 @@ import com.aroa.app.domain.model.UserProfile
 import com.aroa.app.domain.repository.UserProfileRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class UserProfileRepositoryImpl @Inject constructor(
+
+class UserProfileRepositoryImpl constructor(
     private val userProfileDao: UserProfileDao
 ) : UserProfileRepository {
 

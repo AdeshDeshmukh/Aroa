@@ -11,9 +11,8 @@ import com.aroa.app.domain.repository.PeriodDayRepository
 import com.aroa.app.domain.repository.UserProfileRepository
 import java.time.LocalDate
 import java.util.UUID
-import javax.inject.Inject
 
-class CompleteOnboardingUseCase @Inject constructor(
+class CompleteOnboardingUseCase constructor(
     private val userProfileRepository: UserProfileRepository,
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository,

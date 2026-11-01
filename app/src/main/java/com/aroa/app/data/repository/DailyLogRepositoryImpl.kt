@@ -13,12 +13,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@Singleton
-class DailyLogRepositoryImpl @Inject constructor(
+
+class DailyLogRepositoryImpl constructor(
     private val dailyLogDao: DailyLogDao,
     private val symptomEntryDao: SymptomEntryDao
 ) : DailyLogRepository {

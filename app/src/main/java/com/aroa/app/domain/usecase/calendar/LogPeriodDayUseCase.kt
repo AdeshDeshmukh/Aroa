@@ -10,14 +10,13 @@ import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
-import javax.inject.Inject
 
 sealed interface LogPeriodResult {
     data class Success(val cycle: Cycle, val periodDay: PeriodDay) : LogPeriodResult
     data class ShortCycleWarning(val daysElapsed: Int) : LogPeriodResult
 }
 
-class LogPeriodDayUseCase @Inject constructor(
+class LogPeriodDayUseCase constructor(
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository
 ) {

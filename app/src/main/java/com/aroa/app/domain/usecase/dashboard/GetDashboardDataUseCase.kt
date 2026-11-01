@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
-import javax.inject.Inject
 
 data class DashboardData(
     val currentCycle: Cycle?,
@@ -27,7 +26,7 @@ data class DashboardData(
     val periodDuration: Int
 )
 
-class GetDashboardDataUseCase @Inject constructor(
+class GetDashboardDataUseCase constructor(
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository,
     private val userProfileRepository: UserProfileRepository,

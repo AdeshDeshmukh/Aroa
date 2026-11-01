@@ -4,9 +4,8 @@ import com.aroa.app.domain.calculator.CycleCalculator
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.PeriodDayRepository
 import java.time.LocalDate
-import javax.inject.Inject
 
-class RemovePeriodDayUseCase @Inject constructor(
+class RemovePeriodDayUseCase constructor(
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository
 ) {

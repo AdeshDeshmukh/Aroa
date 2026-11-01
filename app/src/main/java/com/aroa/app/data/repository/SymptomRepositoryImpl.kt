@@ -6,11 +6,9 @@ import com.aroa.app.domain.model.SymptomOption
 import com.aroa.app.domain.repository.SymptomRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class SymptomRepositoryImpl @Inject constructor(
+
+class SymptomRepositoryImpl constructor(
     private val symptomDao: SymptomDao
 ) : SymptomRepository {
 

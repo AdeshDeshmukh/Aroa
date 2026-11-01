@@ -5,15 +5,14 @@ import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.repository.ReminderRepository
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalTime
-import javax.inject.Inject
 
-class GetRemindersUseCase @Inject constructor(
+class GetRemindersUseCase constructor(
     private val reminderRepository: ReminderRepository
 ) {
     operator fun invoke(): Flow<List<Reminder>> = reminderRepository.getAllReminders()
 }
 
-class ToggleReminderUseCase @Inject constructor(
+class ToggleReminderUseCase constructor(
     private val reminderRepository: ReminderRepository
 ) {
     suspend operator fun invoke(type: ReminderType, enabled: Boolean) {
@@ -21,7 +20,7 @@ class ToggleReminderUseCase @Inject constructor(
     }
 }
 
-class UpdateReminderTimeUseCase @Inject constructor(
+class UpdateReminderTimeUseCase constructor(
     private val reminderRepository: ReminderRepository
 ) {
     suspend operator fun invoke(type: ReminderType, time: LocalTime) {
@@ -29,7 +28,7 @@ class UpdateReminderTimeUseCase @Inject constructor(
     }
 }
 
-class UpdateDiscreetModeUseCase @Inject constructor(
+class UpdateDiscreetModeUseCase constructor(
     private val reminderRepository: ReminderRepository
 ) {
     suspend operator fun invoke(type: ReminderType, isDiscreet: Boolean) {

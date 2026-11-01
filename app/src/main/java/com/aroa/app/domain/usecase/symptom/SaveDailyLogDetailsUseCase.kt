@@ -2,9 +2,8 @@ package com.aroa.app.domain.usecase.symptom
 
 import com.aroa.app.domain.repository.DailyLogRepository
 import java.time.LocalDate
-import javax.inject.Inject
 
-class SaveDailyLogDetailsUseCase @Inject constructor(
+class SaveDailyLogDetailsUseCase constructor(
     private val dailyLogRepository: DailyLogRepository
 ) {
     suspend operator fun invoke(
