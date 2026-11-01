@@ -34,28 +34,42 @@ class CalendarViewModel(
     private val _shortCycleWarningDays = MutableStateFlow<Int?>(null)
     private val _pendingFlowToConfirm = MutableStateFlow<FlowIntensity?>(null)
 
-    val uiState: StateFlow<CalendarUiState> = combine(
+    private data class CalendarInternalState(
+        val yearMonth: YearMonth,
+        val selectedDate: LocalDate,
+        val isLogSheetOpen: Boolean,
+        val warningDays: Int?,
+        val pendingFlow: FlowIntensity?
+    )
+
+    private val _internalState = combine(
         _currentYearMonth,
         _selectedDate,
         _isPeriodLogSheetOpen,
         _shortCycleWarningDays,
-        _pendingFlowToConfirm,
+        _pendingFlowToConfirm
+    ) { ym, sd, logOpen, warn, flow ->
+        CalendarInternalState(ym, sd, logOpen, warn, flow)
+    }
+
+    val uiState: StateFlow<CalendarUiState> = combine(
+        _internalState,
         periodDayRepository.getAllPeriodDays(),
         cycleRepository.getAllCycles()
-    ) { yearMonth, selectedDate, isLogSheetOpen, warningDays, pendingFlow, periodDays, cycles ->
-        val daysMap = buildCalendarDaysMap(yearMonth, periodDays, cycles, selectedDate)
-        val selectedPeriod = periodDays.firstOrNull { it.date == selectedDate }
-        val selectedCycleNumber = computeCycleDayNumber(selectedDate, cycles)
+    ) { state, periodDays, cycles ->
+        val daysMap = buildCalendarDaysMap(state.yearMonth, periodDays, cycles, state.selectedDate)
+        val selectedPeriod = periodDays.firstOrNull { it.date == state.selectedDate }
+        val selectedCycleNumber = computeCycleDayNumber(state.selectedDate, cycles)
 
         CalendarUiState(
-            currentYearMonth = yearMonth,
-            selectedDate = selectedDate,
+            currentYearMonth = state.yearMonth,
+            selectedDate = state.selectedDate,
             daysMap = daysMap,
             selectedDayPeriod = selectedPeriod,
             selectedDayCycleNumber = selectedCycleNumber,
-            isPeriodLogSheetOpen = isLogSheetOpen,
-            shortCycleWarningDays = warningDays,
-            pendingFlowToConfirm = pendingFlow
+            isPeriodLogSheetOpen = state.isLogSheetOpen,
+            shortCycleWarningDays = state.warningDays,
+            pendingFlowToConfirm = state.pendingFlow
         )
     }.stateIn(
         scope = viewModelScope,
