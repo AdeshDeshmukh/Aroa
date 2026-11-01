@@ -19,6 +19,10 @@ fun AroaBottomBar(
     val navBackStackEntry = navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry.value?.destination?.route
 
+    // Only display bottom navigation bar for main app screens, not onboarding
+    val isBottomNavDestination = AroaDestination.bottomNavDestinations.any { it.route == currentRoute }
+    if (!isBottomNavDestination) return
+
     NavigationBar(modifier = modifier) {
         AroaDestination.bottomNavDestinations.forEach { destination ->
             val isSelected = currentRoute == destination.route
@@ -37,10 +41,13 @@ fun AroaBottomBar(
                     }
                 },
                 icon = {
-                    Icon(
-                        imageVector = if (isSelected) destination.selectedIcon else destination.unselectedIcon,
-                        contentDescription = stringResource(destination.titleResId)
-                    )
+                    val icon = if (isSelected) destination.selectedIcon else destination.unselectedIcon
+                    if (icon != null) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = stringResource(destination.titleResId)
+                        )
+                    }
                 },
                 label = { Text(text = stringResource(destination.titleResId)) }
             )
