@@ -227,3 +227,4 @@ private fun DesktopBarChart(
         }
     }
 }
+

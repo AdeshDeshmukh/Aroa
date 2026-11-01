@@ -58,17 +58,27 @@ This Pull Request transitions **Aroa** into a universal cross-platform applicati
   - iOS: Apple Keychain Services (`SecRandomCopyBytes`).
   - Desktop: OS-level user keyring / secure storage.
 - **Desktop Target (macOS / Windows / Linux):**
-  - Desktop runner in `shared/src/desktopMain/kotlin/com/aroa/DesktopApp.kt`.
-  - Native distribution targets configured: `.dmg` (macOS), `.msi` (Windows), `.deb` (Linux).
+  - Full desktop experience in `shared/src/desktopMain/`:
+    - `DesktopSidebar.kt`: Persistent multi-destination rail (`Today`, `Calendar`, `Statistics`, `Settings`) with live status badge.
+    - `DesktopTodayView.kt`: Dual-pane dashboard with Canvas Hero Cycle Ring and quick logging triggers.
+    - `DesktopCalendarView.kt`: High-resolution month calendar grid with day inspector and period intensity toggles.
+    - `DesktopStatisticsView.kt`: 4 metric cards, 28-day baseline Compose Canvas bar chart, and cycle history table.
+    - `DesktopSettingsView.kt`: Sliders for cycle length, period duration, and luteal phase; Anti-Leak discreet mode; Go relay server config; JSON export/import; and nuclear hard delete.
+    - `DesktopApp.kt`: Native menu bar (`File -> Export Encrypted Backup...`, `View -> Dark Mode`, `Privacy -> Zero-Knowledge Guarantee`).
+  - Native packaging configured: `.dmg` (macOS), `.msi` (Windows), `.deb` (Linux).
 - **iOS Target (iPhone / iPad):**
-  - Native SwiftUI project in `iosApp/` (`AroaApp.swift`, `ContentView.swift`, `Info.plist`).
-  - Embeds shared Compose UI directly via `ComposeUIViewController` bridge (`MainViewController.kt`).
+  - Native SwiftUI host with complete Xcode project in `iosApp/` (`Aroa.xcodeproj`, `AroaApp.swift`, `ContentView.swift`, `Info.plist`).
+  - Native iOS Compose Multiplatform navigation in `shared/src/iosMain/kotlin/com/aroa/ui/IosApp.kt` with bottom tab navigation, Keychain security status, and anti-leak discreet notifications.
+  - Bridge to Apple UIKit `UIViewController` via `ComposeUIViewController` (`MainViewController.kt`).
+  - Native Foundation time provider (`PlatformTime.ios.kt`).
+- **Web Target (WebAssembly / Wasm):**
+  - Web client host in `webApp/index.html` with responsive canvas element, theme colors, and loading animation.
 - **Zero-Knowledge Multi-Device Sync Server (Golang):**
   - Standalone service in `server/` with automated tests (`router_test.go`).
   - Endpoints: `/api/v1/health`, `/api/v1/device/register`, `/api/v1/sync/push`, `/api/v1/sync/pull`.
   - Dockerized with `Dockerfile` and `docker-compose.yml`.
-- **Multiplatform Sync Client:**
-  - `SyncClient.kt` in `commonMain` using Ktor HTTP client to communicate with the Go relay server.
+- **Multiplatform Sync Client & Sync Manager:**
+  - `SyncClient.kt` & `SyncManager.kt` in `commonMain` using Ktor HTTP client to manage background synchronization states (`Idle`, `InProgress`, `Success`, `Failure`) and opaque binary blob replication.
 
 ---
 
