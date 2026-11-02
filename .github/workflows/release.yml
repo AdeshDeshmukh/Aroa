@@ -1,0 +1,100 @@
+name: Aroa Multiplatform Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-android-release:
+    name: Build Android Packages (.apk, .aab)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Build Android FOSS APK & Play Store Bundle
+        run: |
+          gradle :app:assembleFossRelease :app:bundlePlayRelease --no-daemon
+
+      - name: Upload Android Release Assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: aroa-android-release
+          path: |
+            app/build/outputs/apk/foss/release/*.apk
+            app/build/outputs/bundle/playRelease/*.aab
+
+  build-server-release:
+    name: Build Go Server Binaries
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Build Cross-Platform Go Binaries
+        run: |
+          mkdir -p bin
+          cd server
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-w -s" -o ../bin/aroa-server-linux-amd64 ./cmd/aroa-server
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-w -s" -o ../bin/aroa-server-linux-arm64 ./cmd/aroa-server
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -ldflags="-w -s" -o ../bin/aroa-server-darwin-arm64 ./cmd/aroa-server
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags="-w -s" -o ../bin/aroa-server-windows-amd64.exe ./cmd/aroa-server
+
+      - name: Upload Server Binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: aroa-server-binaries
+          path: bin/*
+
+  publish-github-release:
+    name: Publish GitHub Multiplatform Release
+    needs: [build-android-release, build-server-release]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Download Android Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aroa-android-release
+          path: release-artifacts/android
+
+      - name: Download Server Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: aroa-server-binaries
+          path: release-artifacts/server
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "Aroa ${{ github.ref_name }} — Universal Release"
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            release-artifacts/android/*
+            release-artifacts/server/*
