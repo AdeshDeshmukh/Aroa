@@ -19,9 +19,12 @@ data class SyncBlob(
 )
 
 class SyncClient(
-    private val httpClient: HttpClient = HttpClient(),
+    httpClient: HttpClient? = null,
     private val serverBaseUrl: String = "http://127.0.0.1:8080"
 ) {
+    private val httpClient: HttpClient by lazy {
+        httpClient ?: HttpClient()
+    }
     suspend fun checkHealth(): Boolean {
         return try {
             val response = httpClient.get("$serverBaseUrl/api/v1/health")
