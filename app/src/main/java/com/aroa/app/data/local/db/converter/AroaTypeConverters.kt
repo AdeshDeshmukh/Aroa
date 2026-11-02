@@ -38,4 +38,11 @@ class AroaTypeConverters {
 
     @TypeConverter
     fun toGoalType(value: String?): GoalType? = value?.let { GoalType.valueOf(it) }
+
+    @TypeConverter
+    fun fromReminderType(value: com.aroa.app.domain.model.enums.ReminderType?): String? = value?.name
+
+    @TypeConverter
+    fun toReminderType(value: String?): com.aroa.app.domain.model.enums.ReminderType? =
+        value?.let { com.aroa.app.domain.model.enums.ReminderType.valueOf(it) }
 }

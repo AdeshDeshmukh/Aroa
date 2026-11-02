@@ -18,9 +18,55 @@
 
     <!-- Flow Intensities -->
     <string name="flow_spotting">Spotting</string>
+    <string name="flow_spotting_desc">Very light or trace bleeding</string>
     <string name="flow_light">Light</string>
+    <string name="flow_light_desc">Light menstrual flow</string>
     <string name="flow_medium">Medium</string>
+    <string name="flow_medium_desc">Moderate menstrual flow</string>
     <string name="flow_heavy">Heavy</string>
+    <string name="flow_heavy_desc">Heavy menstrual flow</string>
+
+    <!-- Calendar & Period Logging -->
+    <string name="calendar_previous_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_jump_today">Today</string>
+    <string name="calendar_day_label">%1$s, %2$s %3$d</string>
+    <string name="period_log_title">Log Flow for %1$s</string>
+    <string name="period_log_save">Save Flow</string>
+    <string name="period_log_remove">Remove Period Log</string>
+    <string name="period_log_none">No period logged</string>
+    <string name="day_detail_cycle_day">Cycle Day %1$d</string>
+    <string name="day_detail_no_cycle">Outside recorded cycle</string>
+    <string name="short_cycle_warning_title">Short Cycle Detected</string>
+    <string name="short_cycle_warning_message">This period started only %1$d days after your previous period. Cycles shorter than 21 days are unusual. Confirm to start a new cycle or cancel to keep as spotting.</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_done">Done</string>
+
+    <!-- Symptoms & Vitals Logging -->
+    <string name="symptoms_log_title">Log Symptoms for %1$s</string>
+    <string name="symptoms_notes_hint">Add a note for this day…</string>
+    <string name="symptoms_water_label">Water Intake</string>
+    <string name="symptoms_sleep_label">Sleep</string>
+    <string name="symptoms_bbt_label">Basal Body Temperature</string>
+
+    <!-- Cycle History & Statistics -->
+    <string name="stats_time_3m">3 Months</string>
+    <string name="stats_time_6m">6 Months</string>
+    <string name="stats_time_1y">1 Year</string>
+    <string name="stats_time_all">All Time</string>
+    <string name="stats_avg_cycle">Avg Cycle</string>
+    <string name="stats_avg_period">Avg Period</string>
+    <string name="stats_cycle_range">Range</string>
+    <string name="stats_regularity">Regularity</string>
+    <string name="stats_chart_title">Cycle Length History</string>
+    <string name="stats_history_title">Cycle History</string>
+    <string name="stats_exclude_label">Exclude from predictions</string>
+    <string name="stats_excluded_badge">Excluded</string>
+    <string name="stats_empty_state">Log at least 2 completed cycles to view statistical trends and history charts.</string>
+    <string name="stats_regular">Regular</string>
+    <string name="stats_irregular">Irregular</string>
+    <string name="stats_highly_irregular">Highly Irregular</string>
 
     <!-- Dashboard & Actions -->
     <string name="action_log_period">Log Period</string>
@@ -58,6 +104,25 @@
     <string name="action_delete_all_data">Delete All Data</string>
     <string name="confirm_delete_title">Permanently delete all data?</string>
     <string name="confirm_delete_message">This will erase all historical cycles, logs, and preferences. This action cannot be undone.</string>
+
+    <!-- Settings Sections & Options -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_amoled">AMOLED</string>
+    <string name="settings_cycle_calibration">Cycle Calibration</string>
+    <string name="settings_luteal_phase">Luteal Phase Duration</string>
+    <string name="settings_luteal_phase_desc">Default is 14 days. Calibrates ovulation and fertile window calculations.</string>
+    <string name="settings_temp_unit">Temperature Unit</string>
+    <string name="settings_privacy_security">Privacy &amp; Security</string>
+    <string name="settings_discreet_notifications">Discreet Notifications</string>
+    <string name="settings_discreet_notifications_desc">Hides sensitive cycle words from push notifications on lock screen</string>
+    <string name="settings_biometric_lock">Biometric Lock</string>
+    <string name="settings_biometric_lock_desc">Require fingerprint, face, or device PIN to access Aroa</string>
+    <string name="settings_data_sovereignty">Data Sovereignty</string>
+    <string name="settings_data_exported_success">Health backup exported successfully (%1$d bytes).</string>
 
     <!-- Discreet Notifications -->
     <string name="notification_channel_period">Period Reminders</string>

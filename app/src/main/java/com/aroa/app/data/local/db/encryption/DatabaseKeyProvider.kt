@@ -3,19 +3,15 @@ package com.aroa.app.data.local.db.encryption
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import dagger.hilt.android.qualifiers.ApplicationContext
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class DatabaseKeyProvider @Inject constructor(
-    @ApplicationContext private val context: Context
+class DatabaseKeyProvider(
+    private val context: Context
 ) {
     private val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
 

@@ -2,7 +2,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.ksp)
 }
 
@@ -78,6 +77,7 @@ android {
     }
 
     testOptions {
+        unitTests.isReturnDefaultValues = true
         unitTests.all {
             it.useJUnitPlatform()
         }
@@ -85,6 +85,9 @@ android {
 }
 
 dependencies {
+    // Shared Multiplatform Module (Domain, Core UI & Math Engine)
+    implementation(project(":shared"))
+
     // Core & Lifecycle
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -104,10 +107,15 @@ dependencies {
     // Navigation Compose
     implementation(libs.androidx.navigation.compose)
 
-    // Hilt DI
-    implementation(libs.hilt.android)
-    ksp(libs.hilt.compiler)
-    implementation(libs.androidx.hilt.navigation.compose)
+    // Koin Multiplatform Dependency Injection
+    implementation(libs.koin.core)
+    implementation(libs.koin.android)
+    implementation(libs.koin.compose)
+    implementation(libs.koin.compose.viewmodel)
+
+    // Ktor Multiplatform Client
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.okhttp)
 
     // Room & Database Encryption
     implementation(libs.androidx.room.runtime)
@@ -128,6 +136,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     // Unit Testing
+    testImplementation("org.json:json:20240303")
     testImplementation(libs.junit.jupiter.api)
     testRuntimeOnly(libs.junit.jupiter.engine)
     testImplementation(libs.junit.jupiter.params)

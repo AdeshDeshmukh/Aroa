@@ -4,10 +4,12 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
-import dagger.hilt.android.HiltAndroidApp
+import com.aroa.app.di.appModules
 import net.sqlcipher.database.SQLiteDatabase
+import org.koin.android.ext.koin.androidContext
+import org.koin.android.ext.koin.androidLogger
+import org.koin.core.context.startKoin
 
-@HiltAndroidApp
 class AroaApplication : Application() {
 
     override fun onCreate() {
@@ -16,7 +18,14 @@ class AroaApplication : Application() {
         // 1. Initialize SQLCipher native encryption binaries
         SQLiteDatabase.loadLibs(this)
 
-        // 2. Set up notification channels for local reminders
+        // 2. Initialize Koin Multiplatform Dependency Injection
+        startKoin {
+            androidLogger()
+            androidContext(this@AroaApplication)
+            modules(appModules)
+        }
+
+        // 3. Set up notification channels for local reminders
         setupNotificationChannels()
     }
 

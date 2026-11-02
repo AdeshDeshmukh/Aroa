@@ -10,11 +10,9 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
-import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
-class CycleRepositoryImpl @Inject constructor(
+
+class CycleRepositoryImpl constructor(
     private val cycleDao: CycleDao
 ) : CycleRepository {
 

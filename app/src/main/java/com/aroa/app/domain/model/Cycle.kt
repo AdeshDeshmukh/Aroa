@@ -10,5 +10,10 @@ data class Cycle(
     val periodEndDate: LocalDate? = null,
     val periodDuration: Int? = null,
     val isExcludedFromCalculations: Boolean = false,
-    val notes: String? = null
-)
+    val notes: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+) {
+    val periodEnd: LocalDate?
+        get() = periodEndDate
+}

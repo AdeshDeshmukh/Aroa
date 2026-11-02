@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aroa.app.domain.model.enums.GoalType
 import com.aroa.app.domain.usecase.onboarding.CompleteOnboardingUseCase
-import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -14,15 +13,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-import javax.inject.Inject
 
 sealed interface OnboardingEvent {
     data object Completed : OnboardingEvent
     data class ShowError(val message: String) : OnboardingEvent
 }
 
-@HiltViewModel
-class OnboardingViewModel @Inject constructor(
+class OnboardingViewModel(
     private val completeOnboardingUseCase: CompleteOnboardingUseCase
 ) : ViewModel() {
 

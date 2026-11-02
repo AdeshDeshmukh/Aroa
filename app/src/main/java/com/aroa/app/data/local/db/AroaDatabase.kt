@@ -5,12 +5,18 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.aroa.app.data.local.db.converter.AroaTypeConverters
 import com.aroa.app.data.local.db.dao.CycleDao
+import com.aroa.app.data.local.db.dao.DailyLogDao
 import com.aroa.app.data.local.db.dao.PeriodDayDao
+import com.aroa.app.data.local.db.dao.ReminderDao
 import com.aroa.app.data.local.db.dao.SymptomDao
+import com.aroa.app.data.local.db.dao.SymptomEntryDao
 import com.aroa.app.data.local.db.dao.UserProfileDao
 import com.aroa.app.data.local.db.entity.CycleEntity
+import com.aroa.app.data.local.db.entity.DailyLogEntity
 import com.aroa.app.data.local.db.entity.PeriodDayEntity
+import com.aroa.app.data.local.db.entity.ReminderEntity
 import com.aroa.app.data.local.db.entity.SymptomCategoryEntity
+import com.aroa.app.data.local.db.entity.SymptomEntryEntity
 import com.aroa.app.data.local.db.entity.SymptomOptionEntity
 import com.aroa.app.data.local.db.entity.UserProfileEntity
 
@@ -20,9 +26,12 @@ import com.aroa.app.data.local.db.entity.UserProfileEntity
         CycleEntity::class,
         PeriodDayEntity::class,
         SymptomCategoryEntity::class,
-        SymptomOptionEntity::class
+        SymptomOptionEntity::class,
+        DailyLogEntity::class,
+        SymptomEntryEntity::class,
+        ReminderEntity::class
     ],
-    version = 1,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(AroaTypeConverters::class)
@@ -32,8 +41,36 @@ abstract class AroaDatabase : RoomDatabase() {
     abstract fun cycleDao(): CycleDao
     abstract fun periodDayDao(): PeriodDayDao
     abstract fun symptomDao(): SymptomDao
+    abstract fun dailyLogDao(): DailyLogDao
+    abstract fun symptomEntryDao(): SymptomEntryDao
+    abstract fun reminderDao(): ReminderDao
 
     companion object {
+        val DEFAULT_REMINDERS = listOf(
+            ReminderEntity(
+                id = "rem_period_approaching",
+                type = com.aroa.app.domain.model.enums.ReminderType.PERIOD_APPROACHING,
+                isEnabled = true,
+                timeOfDay = java.time.LocalTime.of(9, 0),
+                daysBefore = 2,
+                isDiscreet = true
+            ),
+            ReminderEntity(
+                id = "rem_period_late",
+                type = com.aroa.app.domain.model.enums.ReminderType.PERIOD_LATE,
+                isEnabled = true,
+                timeOfDay = java.time.LocalTime.of(10, 0),
+                daysBefore = 1,
+                isDiscreet = true
+            ),
+            ReminderEntity(
+                id = "rem_log_symptoms",
+                type = com.aroa.app.domain.model.enums.ReminderType.LOG_SYMPTOMS,
+                isEnabled = false,
+                timeOfDay = java.time.LocalTime.of(21, 0),
+                isDiscreet = true
+            )
+        )
         val DEFAULT_CATEGORIES = listOf(
             SymptomCategoryEntity("cat_pain", "Pain", "🤕", "#FF5252", true, 1),
             SymptomCategoryEntity("cat_mood", "Mood", "😊", "#7C4DFF", true, 2),

@@ -16,6 +16,9 @@ interface CycleDao {
     @Query("SELECT * FROM cycle ORDER BY start_date DESC")
     fun getAllCycles(): Flow<List<CycleEntity>>
 
+    @Query("SELECT * FROM cycle ORDER BY start_date DESC")
+    suspend fun getAllCyclesOnce(): List<CycleEntity>
+
     @Query("SELECT * FROM cycle WHERE id = :id LIMIT 1")
     suspend fun getCycleById(id: String): CycleEntity?
 

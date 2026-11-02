@@ -11,14 +11,11 @@ import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
 import com.aroa.app.ui.navigation.AroaDestination
 import com.aroa.app.ui.navigation.AroaNavHost
 import com.aroa.app.ui.theme.AroaTheme
-import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
+import org.koin.android.ext.android.inject
 
-@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    @Inject
-    lateinit var isOnboardingCompletedUseCase: IsOnboardingCompletedUseCase
+    private val isOnboardingCompletedUseCase: IsOnboardingCompletedUseCase by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

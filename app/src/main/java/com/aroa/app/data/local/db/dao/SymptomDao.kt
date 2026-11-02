@@ -21,6 +21,9 @@ interface SymptomDao {
     fun getOptionsForCategory(categoryId: String): Flow<List<SymptomOptionEntity>>
 
     @Query("SELECT * FROM symptom_option ORDER BY sort_order ASC")
+    fun getAllOptions(): Flow<List<SymptomOptionEntity>>
+
+    @Query("SELECT * FROM symptom_option ORDER BY sort_order ASC")
     suspend fun getAllOptionsOnce(): List<SymptomOptionEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

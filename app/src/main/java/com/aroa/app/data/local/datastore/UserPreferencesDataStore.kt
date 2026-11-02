@@ -9,11 +9,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.aroa.app.domain.model.enums.TemperatureUnit
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
-import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
 
@@ -26,9 +23,8 @@ data class UserPreferences(
     val useBiometricLock: Boolean
 )
 
-@Singleton
-class UserPreferencesDataStore @Inject constructor(
-    @ApplicationContext private val context: Context
+class UserPreferencesDataStore(
+    private val context: Context
 ) {
     private val dataStore = context.dataStore
 
@@ -53,6 +49,18 @@ class UserPreferencesDataStore @Inject constructor(
             discreetNotifications = discreetNotifications,
             useBiometricLock = useBiometricLock
         )
+    }
+
+    val lutealPhaseLength: Flow<Int> = dataStore.data.map { preferences ->
+        preferences[KEY_LUTEAL_PHASE_LENGTH] ?: 14
+    }
+
+    suspend fun setLutealPhaseLength(length: Int) {
+        dataStore.edit { it[KEY_LUTEAL_PHASE_LENGTH] = length }
+    }
+
+    suspend fun setDiscreetNotifications(enabled: Boolean) {
+        dataStore.edit { it[KEY_DISCREET_NOTIFICATIONS] = enabled }
     }
 
     suspend fun setOnboardingCompleted(completed: Boolean) {

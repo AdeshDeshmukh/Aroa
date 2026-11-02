@@ -16,6 +16,9 @@ interface PeriodDayDao {
     @Query("SELECT * FROM period_day ORDER BY date DESC")
     fun getAllPeriodDays(): Flow<List<PeriodDayEntity>>
 
+    @Query("SELECT * FROM period_day ORDER BY date DESC")
+    suspend fun getAllPeriodDaysOnce(): List<PeriodDayEntity>
+
     @Query("SELECT * FROM period_day WHERE cycle_id = :cycleId ORDER BY date ASC")
     fun getPeriodDaysForCycle(cycleId: String): Flow<List<PeriodDayEntity>>
 
