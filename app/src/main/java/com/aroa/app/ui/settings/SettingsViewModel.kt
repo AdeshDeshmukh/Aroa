@@ -42,7 +42,14 @@ class SettingsViewModel(
                         isPillTrackerEnabled = prefs.isPillTrackerEnabled,
                         pillPackCurrentDay = prefs.pillPackCurrentDay,
                         isPillTakenToday = prefs.isPillTakenToday,
-                        suppressFertilityEstimates = prefs.suppressFertilityEstimates
+                        suppressFertilityEstimates = prefs.suppressFertilityEstimates,
+                        partnerSharingEnabled = prefs.partnerSharingEnabled,
+                        partnerConnected = prefs.partnerConnected,
+                        partnerName = prefs.partnerName,
+                        partnerPairingCode = prefs.partnerPairingCode,
+                        partnerShareCyclePhase = prefs.partnerShareCyclePhase,
+                        partnerShareMood = prefs.partnerShareMood,
+                        partnerShareSymptoms = prefs.partnerShareSymptoms
                     )
                 }
             }
@@ -120,6 +127,48 @@ class SettingsViewModel(
         viewModelScope.launch {
             userPreferencesDataStore.setSuppressFertilityEstimates(suppress)
         }
+    }
+
+    fun setPartnerSharingEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPartnerSharingEnabled(enabled)
+        }
+    }
+
+    fun connectPartner(name: String, code: String) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPartnerConnection(
+                connected = true,
+                name = name.ifBlank { "Partner" },
+                code = code.trim().uppercase()
+            )
+        }
+    }
+
+    fun disconnectPartner() {
+        viewModelScope.launch {
+            userPreferencesDataStore.disconnectPartner()
+        }
+    }
+
+    fun setPartnerPermissions(sharePhase: Boolean, shareMood: Boolean, shareSymptoms: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPartnerPermissions(sharePhase, shareMood, shareSymptoms)
+        }
+    }
+
+    fun generatePairingCode(): String {
+        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        val randomPart = (1..6).map { chars.random() }.joinToString("")
+        val code = "AROA-$randomPart"
+        viewModelScope.launch {
+            userPreferencesDataStore.setPartnerConnection(
+                connected = false,
+                name = "",
+                code = code
+            )
+        }
+        return code
     }
 
     fun exportData() {
