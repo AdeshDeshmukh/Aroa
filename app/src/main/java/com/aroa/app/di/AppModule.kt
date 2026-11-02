@@ -55,6 +55,10 @@ val appModules = module {
     single { UserPreferencesDataStore(get()) }
     single { DatabaseKeyProvider(get()) }
 
+    // 1b. Multiplatform Zero-Knowledge Sync Client & Manager
+    single { com.aroa.sync.SyncClient() }
+    single { com.aroa.sync.SyncManager(get()) }
+
     // 2. Encrypted Room Database
     single {
         val keyProvider: DatabaseKeyProvider = get()
