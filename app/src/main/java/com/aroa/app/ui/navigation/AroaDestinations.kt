@@ -25,7 +25,7 @@ sealed class AroaDestination(
 
     data object Dashboard : AroaDestination(
         route = "dashboard",
-        titleResId = R.string.nav_today,
+        titleResId = R.string.nav_home,
         selectedIcon = Icons.Filled.Home,
         unselectedIcon = Icons.Outlined.Home
     )

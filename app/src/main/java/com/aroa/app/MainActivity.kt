@@ -5,8 +5,10 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
 import com.aroa.app.ui.navigation.AroaDestination
 import com.aroa.app.ui.navigation.AroaNavHost
@@ -16,6 +18,7 @@ import org.koin.android.ext.android.inject
 class MainActivity : ComponentActivity() {
 
     private val isOnboardingCompletedUseCase: IsOnboardingCompletedUseCase by inject()
+    private val userPreferencesDataStore: UserPreferencesDataStore by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,7 +33,20 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            AroaTheme {
+            val preferences by userPreferencesDataStore.userPreferences.collectAsState(initial = null)
+            val isSystemDark = isSystemInDarkTheme()
+            val isDark = when (preferences?.themeMode) {
+                "DARK" -> true
+                "LIGHT" -> false
+                "AMOLED" -> true
+                else -> isSystemDark
+            }
+            val isAmoled = preferences?.themeMode == "AMOLED"
+
+            AroaTheme(
+                darkTheme = isDark,
+                isAmoled = isAmoled
+            ) {
                 val isOnboardingCompleted by isOnboardingCompletedUseCase().collectAsState(initial = null)
 
                 // Wait until DataStore emits initial onboarding status

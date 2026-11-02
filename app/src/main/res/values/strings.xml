@@ -4,6 +4,7 @@
     <string name="app_tagline">Your cycle. Your data. Your peace.</string>
 
     <!-- Navigation Labels -->
+    <string name="nav_home">Home</string>
     <string name="nav_today">Today</string>
     <string name="nav_calendar">Calendar</string>
     <string name="nav_statistics">Statistics</string>
