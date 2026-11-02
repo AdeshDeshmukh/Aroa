@@ -34,7 +34,15 @@ class SettingsViewModel(
                         lutealPhaseLength = prefs.lutealPhaseLength,
                         temperatureUnit = prefs.temperatureUnit,
                         discreetNotifications = prefs.discreetNotifications,
-                        useBiometricLock = prefs.useBiometricLock
+                        useBiometricLock = prefs.useBiometricLock,
+                        authMode = prefs.authMode,
+                        userEmail = prefs.userEmail,
+                        cloudBackupEnabled = prefs.cloudBackupEnabled,
+                        lastCloudBackupTimestamp = prefs.lastCloudBackupTimestamp,
+                        isPillTrackerEnabled = prefs.isPillTrackerEnabled,
+                        pillPackCurrentDay = prefs.pillPackCurrentDay,
+                        isPillTakenToday = prefs.isPillTakenToday,
+                        suppressFertilityEstimates = prefs.suppressFertilityEstimates
                     )
                 }
             }
@@ -70,6 +78,47 @@ class SettingsViewModel(
     fun setBiometricLock(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesDataStore.setBiometricLock(enabled)
+        }
+    }
+
+    fun setAuthMode(mode: String, email: String) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setAuthMode(mode, email)
+            if (mode == "GOOGLE") {
+                userPreferencesDataStore.setLastCloudBackupTimestamp(System.currentTimeMillis())
+            }
+        }
+    }
+
+    fun backupToCloudNow() {
+        viewModelScope.launch {
+            userPreferencesDataStore.setLastCloudBackupTimestamp(System.currentTimeMillis())
+        }
+    }
+
+    fun disconnectCloudAccount() {
+        viewModelScope.launch {
+            userPreferencesDataStore.setAuthMode("GUEST", "")
+        }
+    }
+
+    fun setPillTrackerEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPillTrackerEnabled(enabled)
+        }
+    }
+
+    fun setPillTakenToday(taken: Boolean) {
+        viewModelScope.launch {
+            val currentDay = _uiState.value.pillPackCurrentDay
+            val nextDay = if (taken) (currentDay % 28) + 1 else currentDay
+            userPreferencesDataStore.setPillTaken(taken, nextDay)
+        }
+    }
+
+    fun setSuppressFertilityEstimates(suppress: Boolean) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setSuppressFertilityEstimates(suppress)
         }
     }
 

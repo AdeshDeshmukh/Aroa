@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aroa.app.R
 import com.aroa.app.ui.calendar.PeriodLogSheet
+import com.aroa.app.ui.common.MedicalDisclaimerCard
 import com.aroa.app.ui.symptom.SymptomLogSheet
 import com.aroa.app.ui.symptom.SymptomViewModel
 import org.koin.compose.viewmodel.koinViewModel
@@ -375,32 +376,8 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Medical Disclaimer Card
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.size(10.dp))
-                Text(
-                    text = stringResource(R.string.disclaimer_not_contraception),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-        }
+        // Mandatory Medical & Contraceptive Disclaimer
+        MedicalDisclaimerCard()
     }
 
     // Period Log Sheet

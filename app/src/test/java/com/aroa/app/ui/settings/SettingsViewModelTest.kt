@@ -122,5 +122,26 @@ class SettingsViewModelTest {
         assertTrue(onCompleteCalled)
         assertTrue(viewModel.uiState.value.isDataDeleted)
     }
+
+    @Test
+    fun `setAuthMode updates preferences datastore`() = runTest(testDispatcher) {
+        viewModel.setAuthMode("GOOGLE", "test@gmail.com")
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { userPreferencesDataStore.setAuthMode("GOOGLE", "test@gmail.com") }
+    }
+
+    @Test
+    fun `setPillTrackerEnabled updates preferences datastore`() = runTest(testDispatcher) {
+        viewModel.setPillTrackerEnabled(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { userPreferencesDataStore.setPillTrackerEnabled(true) }
+    }
+
+    @Test
+    fun `setSuppressFertilityEstimates updates preferences datastore`() = runTest(testDispatcher) {
+        viewModel.setSuppressFertilityEstimates(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { userPreferencesDataStore.setSuppressFertilityEstimates(true) }
+    }
 }
 

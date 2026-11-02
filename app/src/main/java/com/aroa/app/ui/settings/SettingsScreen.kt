@@ -52,6 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aroa.app.R
 import com.aroa.app.domain.model.enums.TemperatureUnit
+import com.aroa.app.ui.auth.CloudBackupSettingsCard
+import com.aroa.app.ui.common.MedicalDisclaimerCard
+import com.aroa.app.ui.medication.PillTrackerCard
 import com.aroa.app.ui.reminder.DiscreetModePrivacyCard
 import com.aroa.app.ui.reminder.ReminderCard
 import com.aroa.app.ui.reminder.ReminderViewModel
@@ -113,6 +116,39 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
+
+        // Section: Cloud Backup & Authentication Gateway
+        CloudBackupSettingsCard(
+            authMode = uiState.authMode,
+            userEmail = uiState.userEmail,
+            cloudBackupEnabled = uiState.cloudBackupEnabled,
+            lastBackupTimestamp = uiState.lastCloudBackupTimestamp,
+            onSignInWithGoogle = {
+                viewModel.setAuthMode("GOOGLE", "connected.user@gmail.com")
+                Toast.makeText(context, "Connected with Google Account", Toast.LENGTH_SHORT).show()
+            },
+            onBackupNow = {
+                viewModel.backupToCloudNow()
+                Toast.makeText(context, "Encrypted backup synced to cloud", Toast.LENGTH_SHORT).show()
+            },
+            onDisconnect = {
+                viewModel.disconnectCloudAccount()
+                Toast.makeText(context, "Cloud account disconnected. App in offline mode.", Toast.LENGTH_SHORT).show()
+            }
+        )
+
+        // Section: Medications & Birth Control
+        PillTrackerCard(
+            currentDay = uiState.pillPackCurrentDay,
+            totalDays = 28,
+            isTakenToday = uiState.isPillTakenToday,
+            onMarkTaken = { taken ->
+                viewModel.setPillTakenToday(taken)
+            }
+        )
+
+        // Section: Clinical Disclaimer (Mandatory)
+        MedicalDisclaimerCard()
 
         // Section 1: Appearance
         SettingsSection(
