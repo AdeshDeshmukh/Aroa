@@ -140,4 +140,27 @@
         <item quantity="one">%1$d day late</item>
         <item quantity="other">%1$d days late</item>
     </plurals>
+
+    <!-- Medical & Contraceptive Disclaimer -->
+    <string name="medical_disclaimer_title">Medical &amp; Clinical Disclaimer</string>
+    <string name="medical_disclaimer_body">Aroa is a personal cycle tracking and wellness reference tool, not a certified medical device, diagnostic instrument, or clinical contraceptive. Predictions and medication reminders do not constitute doctor authorization or medical advice. Always consult a qualified healthcare professional regarding prescriptions, contraceptive choices, or reproductive health concerns.</string>
+
+    <!-- Authentication & Cloud Backup -->
+    <string name="auth_choose_account_title">Choose How You Track</string>
+    <string name="auth_choose_account_subtitle">Your health data belongs to you. Choose cloud backup or strict offline storage.</string>
+    <string name="auth_continue_google">Continue with Google</string>
+    <string name="auth_continue_google_desc">Automated zero-knowledge backup. Easily restore your cycle history if you switch or reinstall phones.</string>
+    <string name="auth_continue_guest">Continue Offline / As Guest</string>
+    <string name="auth_continue_guest_desc">100% on-device. Zero accounts. Zero internet connection required.</string>
+    <string name="auth_connected_as">Connected: %1$s</string>
+    <string name="auth_backup_status_idle">Last cloud backup: %1$s</string>
+    <string name="auth_backup_now">Backup to Cloud Now</string>
+
+    <!-- Medications & Birth Control -->
+    <string name="medication_section_title">Medications &amp; Contraceptives</string>
+    <string name="medication_pill_pack_title">Daily Birth Control Pill</string>
+    <string name="medication_mark_taken">Mark Today\'s Pill Taken</string>
+    <string name="medication_pill_taken_confirmation">Pill taken for today! (Day %1$d of %2$d)</string>
+    <string name="medication_suppress_fertility">Hormonal Contraceptive Mode</string>
+    <string name="medication_suppress_fertility_desc">Pauses fertile window and ovulation estimates while taking hormonal contraceptives</string>
 </resources>
