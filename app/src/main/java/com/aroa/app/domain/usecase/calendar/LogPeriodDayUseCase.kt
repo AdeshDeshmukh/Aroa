@@ -6,6 +6,7 @@ import com.aroa.app.domain.model.PeriodDay
 import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.PeriodDayRepository
+import kotlinx.coroutines.flow.firstOrNull
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -39,6 +40,7 @@ class LogPeriodDayUseCase(
 
         // 2. Fetch or create cycle boundary
         val currentCycle = cycleRepository.getCycleForDate(date)
+            ?: cycleRepository.getAllCycles().firstOrNull()?.filter { it.startDate <= date }?.maxByOrNull { it.startDate }
 
         val targetCycle: Cycle = if (currentCycle != null) {
             val daysFromCycleStart = ChronoUnit.DAYS.between(currentCycle.startDate, date).toInt()

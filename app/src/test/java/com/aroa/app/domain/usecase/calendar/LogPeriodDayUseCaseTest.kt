@@ -58,6 +58,7 @@ class LogPeriodDayUseCaseTest {
         )
 
         coEvery { periodDayRepository.getPeriodDayByDate(newStart) } returns null
+        coEvery { cycleRepository.getCycleForDate(newStart) } returns previousCycle
         coEvery { cycleRepository.getAllCycles() } returns flowOf(listOf(previousCycle))
         coEvery { periodDayRepository.getPeriodDaysForCycleOnce(any()) } returns emptyList()
 
@@ -86,6 +87,7 @@ class LogPeriodDayUseCaseTest {
         )
 
         coEvery { periodDayRepository.getPeriodDayByDate(breakDate) } returns null
+        coEvery { cycleRepository.getCycleForDate(breakDate) } returns currentCycle
         coEvery { cycleRepository.getAllCycles() } returns flowOf(listOf(currentCycle))
         coEvery { periodDayRepository.getPeriodDaysForCycleOnce("c-1") } returns initialPeriodDays
 
@@ -110,6 +112,7 @@ class LogPeriodDayUseCaseTest {
         )
 
         coEvery { periodDayRepository.getPeriodDayByDate(breakDate) } returns null
+        coEvery { cycleRepository.getCycleForDate(breakDate) } returns currentCycle
         coEvery { cycleRepository.getAllCycles() } returns flowOf(listOf(currentCycle))
         coEvery { periodDayRepository.getPeriodDaysForCycleOnce(any()) } returns initialPeriodDays
 
