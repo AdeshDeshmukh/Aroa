@@ -132,6 +132,8 @@ jobs:
           prerelease: false
           generate_release_notes: true
           files: |
-            release-artifacts/android/*
-            release-artifacts/desktop/*
+            release-artifacts/**/*.apk
+            release-artifacts/**/*.aab
+            release-artifacts/**/*.deb
+            release-artifacts/**/*.jar
             release-artifacts/server/*
