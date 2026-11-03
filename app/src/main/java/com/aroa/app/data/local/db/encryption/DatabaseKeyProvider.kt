@@ -3,6 +3,7 @@ package com.aroa.app.data.local.db.encryption
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.util.Base64
 import java.security.KeyStore
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -17,11 +18,21 @@ class DatabaseKeyProvider(
 
     fun getOrCreatePassphrase(): ByteArray {
         val sharedPrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val encryptedPassphraseHex = sharedPrefs.getString(KEY_PASSPHRASE, null)
-        val ivHex = sharedPrefs.getString(KEY_IV, null)
+        val encryptedPassphraseBase64 = sharedPrefs.getString(KEY_PASSPHRASE, null)
+        val ivBase64 = sharedPrefs.getString(KEY_IV, null)
 
-        return if (encryptedPassphraseHex != null && ivHex != null) {
-            decryptPassphrase(hexToBytes(encryptedPassphraseHex), hexToBytes(ivHex))
+        return if (encryptedPassphraseBase64 != null && ivBase64 != null) {
+            try {
+                val encrypted = Base64.decode(encryptedPassphraseBase64, Base64.NO_WRAP)
+                val iv = Base64.decode(ivBase64, Base64.NO_WRAP)
+                decryptPassphrase(encrypted, iv)
+            } catch (e: Exception) {
+                // Self-Healing Recovery: If Keystore master key was invalidated,
+                // lock screen changed, or data was corrupted, delete stale credentials
+                // and recreate cleanly to prevent permanent cold-start crash loop.
+                context.deleteDatabase("aroa_encrypted.db")
+                generateAndStoreNewPassphrase()
+            }
         } else {
             generateAndStoreNewPassphrase()
         }
@@ -38,11 +49,11 @@ class DatabaseKeyProvider(
         val iv = cipher.iv
         val encrypted = cipher.doFinal(rawPassphrase)
 
-        // 3. Persist encrypted ciphertext and IV in private SharedPreferences
+        // 3. Persist encrypted ciphertext and IV in private SharedPreferences using Base64
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
-            .putString(KEY_PASSPHRASE, bytesToHex(encrypted))
-            .putString(KEY_IV, bytesToHex(iv))
-            .apply()
+            .putString(KEY_PASSPHRASE, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .putString(KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
+            .commit() // Synchronous commit to ensure immediate durability
 
         return rawPassphrase
     }
@@ -56,43 +67,40 @@ class DatabaseKeyProvider(
     }
 
     private fun getOrCreateMasterKey(): SecretKey {
-        if (!keyStore.containsAlias(KEY_ALIAS)) {
-            val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
-            val spec = KeyGenParameterSpec.Builder(
-                KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build()
-            keyGenerator.init(spec)
-            return keyGenerator.generateKey()
+        keyStore.load(null)
+        val existingKey = if (keyStore.containsAlias(KEY_ALIAS)) {
+            keyStore.getKey(KEY_ALIAS, null) as? SecretKey
+        } else {
+            null
         }
-        val entry = keyStore.getEntry(KEY_ALIAS, null) as KeyStore.SecretKeyEntry
-        return entry.secretKey
-    }
 
-    private fun bytesToHex(bytes: ByteArray): String =
-        bytes.joinToString("") { "%02x".format(it) }
-
-    private fun hexToBytes(hex: String): ByteArray {
-        val len = hex.length
-        val data = ByteArray(len / 2)
-        var i = 0
-        while (i < len) {
-            data[i / 2] = ((Character.digit(hex[i], 16) shl 4) + Character.digit(hex[i + 1], 16)).toByte()
-            i += 2
+        if (existingKey != null) {
+            return existingKey
         }
-        return data
+
+        // Generate new hardware-backed AES-256 SecretKey
+        val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
+        val spec = KeyGenParameterSpec.Builder(
+            KEY_ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+        )
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256)
+            .setUserAuthenticationRequired(false) // Prevents key locking across app restarts or lock screen changes
+            .setRandomizedEncryptionRequired(true)
+            .build()
+
+        keyGenerator.init(spec)
+        return keyGenerator.generateKey()
     }
 
     companion object {
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
-        private const val KEY_ALIAS = "aroa_master_db_key"
+        private const val KEY_ALIAS = "aroa_master_db_key_v2"
         private const val AES_GCM_TRANSFORMATION = "AES/GCM/NoPadding"
         private const val PREFS_NAME = "aroa_secure_keystore_prefs"
-        private const val KEY_PASSPHRASE = "enc_db_passphrase"
-        private const val KEY_IV = "enc_db_iv"
+        private const val KEY_PASSPHRASE = "enc_db_passphrase_b64"
+        private const val KEY_IV = "enc_db_iv_b64"
     }
 }

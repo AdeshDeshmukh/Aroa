@@ -9,6 +9,7 @@ import net.sqlcipher.database.SQLiteDatabase
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.startKoin
+import org.koin.core.logger.Level
 
 class AroaApplication : Application() {
 
@@ -20,7 +21,7 @@ class AroaApplication : Application() {
 
         // 2. Initialize Koin Multiplatform Dependency Injection
         startKoin {
-            androidLogger()
+            androidLogger(Level.ERROR)
             androidContext(this@AroaApplication)
             modules(appModules)
         }

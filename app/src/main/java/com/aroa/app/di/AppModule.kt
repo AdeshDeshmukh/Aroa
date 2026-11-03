@@ -64,26 +64,36 @@ val appModules = module {
         val keyProvider: DatabaseKeyProvider = get()
         val passphrase = keyProvider.getOrCreatePassphrase()
         val factory = SupportFactory(passphrase)
+        val context: android.content.Context = get()
 
-        Room.databaseBuilder(
-            get(),
-            AroaDatabase::class.java,
-            "aroa_encrypted.db"
-        )
-            .openHelperFactory(factory)
-            .addCallback(object : RoomDatabase.Callback() {
-                override fun onCreate(db: SupportSQLiteDatabase) {
-                    super.onCreate(db)
-                    CoroutineScope(Dispatchers.IO).launch {
-                        val database: AroaDatabase = get()
-                        database.symptomDao().insertCategories(AroaDatabase.DEFAULT_CATEGORIES)
-                        database.symptomDao().insertOptions(AroaDatabase.DEFAULT_OPTIONS)
-                        database.reminderDao().insertAll(AroaDatabase.DEFAULT_REMINDERS)
+        fun buildDatabase(): AroaDatabase {
+            return Room.databaseBuilder(
+                context,
+                AroaDatabase::class.java,
+                "aroa_encrypted.db"
+            )
+                .openHelperFactory(factory)
+                .addCallback(object : RoomDatabase.Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        super.onCreate(db)
+                        CoroutineScope(Dispatchers.IO).launch {
+                            val database: AroaDatabase = get()
+                            database.symptomDao().insertCategories(AroaDatabase.DEFAULT_CATEGORIES)
+                            database.symptomDao().insertOptions(AroaDatabase.DEFAULT_OPTIONS)
+                            database.reminderDao().insertAll(AroaDatabase.DEFAULT_REMINDERS)
+                        }
                     }
-                }
-            })
-            .fallbackToDestructiveMigration()
-            .build()
+                })
+                .fallbackToDestructiveMigration()
+                .build()
+        }
+
+        try {
+            buildDatabase()
+        } catch (e: Exception) {
+            context.deleteDatabase("aroa_encrypted.db")
+            buildDatabase()
+        }
     }
 
     // 3. DAOs
