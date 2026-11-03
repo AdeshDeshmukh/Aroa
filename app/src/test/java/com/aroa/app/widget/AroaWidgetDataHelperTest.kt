@@ -113,7 +113,7 @@ class AroaWidgetDataHelperTest {
         )
 
         assertEquals("Week 14 + 3d", data.dayHeadline)
-        assertEquals("2nd Trimester", data.phaseBadge)
+        assertEquals("Second Trimester", data.phaseBadge)
         assertTrue(data.countdownText.contains("Lemon"))
         assertEquals("Open Sanctuary", data.actionText)
     }

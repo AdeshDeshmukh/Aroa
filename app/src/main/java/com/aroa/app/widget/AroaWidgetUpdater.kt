@@ -66,7 +66,7 @@ object AroaWidgetUpdater {
                     postpartumDeliveryDate = postpartumDelivery,
                     cycleDayNumber = dashboardData.cycleDayNumber ?: 1,
                     currentPhase = dashboardData.currentPhase,
-                    countdownDays = dashboardData.countdownDays,
+                    countdownDays = dashboardData.countdownDays ?: 0,
                     daysLate = dashboardData.daysLate,
                     isCurrentlyBleeding = dashboardData.isCurrentlyBleeding,
                     isDiscreet = isDiscreet,

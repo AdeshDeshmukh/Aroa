@@ -34,8 +34,8 @@ object AroaWidgetDataHelper {
                 )
                 AroaWidgetData(
                     dayHeadline = "Week ${status.gestationalAgeWeeks} + ${status.gestationalAgeDays}d",
-                    phaseBadge = status.trimester.displayName,
-                    countdownText = "Baby is size of a ${status.fetalSize.botanicalName} (${status.daysUntilDueDate} days to EDD)",
+                    phaseBadge = status.trimester.label,
+                    countdownText = "Baby is size of a ${status.fetalSize.fruitOrBotanicalName} (${status.daysUntilDueDate} days to EDD)",
                     dateText = dateText,
                     actionText = "Open Sanctuary",
                     isPeriodLoggedToday = false,
@@ -77,6 +77,7 @@ object AroaWidgetDataHelper {
                     CyclePhase.FOLLICULAR -> "Follicular"
                     CyclePhase.OVULATORY -> "Ovulation"
                     CyclePhase.LUTEAL -> "Luteal"
+                    CyclePhase.UNKNOWN -> "Cycle"
                 }
 
                 val countdownText = when {
