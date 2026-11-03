@@ -56,9 +56,10 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val appModules = module {
-    // 1. DataStore Preferences & Keystore Key Provider
+    // 1. DataStore Preferences, Keystore & Biometric Security
     single { UserPreferencesDataStore(get()) }
     single { DatabaseKeyProvider(get()) }
+    single { com.aroa.app.data.security.BiometricAuthManager(get()) }
 
     // 1b. Multiplatform Zero-Knowledge Sync Client & Manager
     single { com.aroa.sync.SyncClient() }
