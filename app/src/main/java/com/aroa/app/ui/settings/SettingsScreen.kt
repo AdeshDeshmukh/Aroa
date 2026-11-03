@@ -55,6 +55,7 @@ import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.ui.auth.CloudBackupSettingsCard
 import com.aroa.app.ui.common.MedicalDisclaimerCard
 import com.aroa.app.ui.medication.PillTrackerCard
+import com.aroa.app.ui.partner.PartnerSharingSettingsCard
 import com.aroa.app.ui.reminder.DiscreetModePrivacyCard
 import com.aroa.app.ui.reminder.ReminderCard
 import com.aroa.app.ui.reminder.ReminderViewModel
@@ -144,6 +145,30 @@ fun SettingsScreen(
             isTakenToday = uiState.isPillTakenToday,
             onMarkTaken = { taken ->
                 viewModel.setPillTakenToday(taken)
+            }
+        )
+
+        // Section: End-to-End Encrypted Partner Sharing
+        PartnerSharingSettingsCard(
+            partnerConnected = uiState.partnerConnected,
+            partnerName = uiState.partnerName,
+            partnerPairingCode = uiState.partnerPairingCode,
+            sharePhase = uiState.partnerShareCyclePhase,
+            shareMood = uiState.partnerShareMood,
+            shareSymptoms = uiState.partnerShareSymptoms,
+            onPermissionsChanged = { phase, mood, symptoms ->
+                viewModel.setPartnerPermissions(phase, mood, symptoms)
+            },
+            onConnectPartner = { name, code ->
+                viewModel.connectPartner(name, code)
+                Toast.makeText(context, "Securely paired with partner", Toast.LENGTH_SHORT).show()
+            },
+            onDisconnectPartner = {
+                viewModel.disconnectPartner()
+                Toast.makeText(context, "Partner disconnected", Toast.LENGTH_SHORT).show()
+            },
+            onGenerateCode = {
+                viewModel.generatePairingCode()
             }
         )
 

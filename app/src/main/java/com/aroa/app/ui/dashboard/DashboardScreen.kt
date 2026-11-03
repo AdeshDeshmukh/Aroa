@@ -1,10 +1,13 @@
 package com.aroa.app.ui.dashboard
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +32,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -48,24 +52,30 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aroa.app.R
+import com.aroa.app.data.local.datastore.UserPreferencesDataStore
+import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.ui.calendar.PeriodLogSheet
 import com.aroa.app.ui.common.MedicalDisclaimerCard
+import com.aroa.app.ui.partner.PartnerStatusCard
 import com.aroa.app.ui.symptom.SymptomLogSheet
 import com.aroa.app.ui.symptom.SymptomViewModel
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DashboardScreen(
     modifier: Modifier = Modifier,
     viewModel: DashboardViewModel = koinViewModel(),
-    symptomViewModel: SymptomViewModel = koinViewModel()
+    symptomViewModel: SymptomViewModel = koinViewModel(),
+    userPreferencesDataStore: UserPreferencesDataStore = koinInject()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val symptomUiState by symptomViewModel.uiState.collectAsStateWithLifecycle()
+    val userPrefs by userPreferencesDataStore.userPreferences.collectAsStateWithLifecycle(initialValue = null)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val symptomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var isSymptomSheetOpen by remember { mutableStateOf(false) }
@@ -302,6 +312,53 @@ fun DashboardScreen(
                         )
                     }
                 }
+
+                // Active Symptoms Quick Glance Chips
+                if (symptomUiState.selectedSymptomIds.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    val activeOptions = symptomUiState.categories
+                        .flatMap { it.options }
+                        .filter { symptomUiState.selectedSymptomIds.contains(it.id) }
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        activeOptions.take(6).forEach { option ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = option.name,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                        if (activeOptions.size > 6) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "+${activeOptions.size - 6} more",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -374,6 +431,19 @@ fun DashboardScreen(
             }
         }
 
+        // Section: End-to-End Encrypted Partner Status (if paired)
+        if (userPrefs?.partnerConnected == true) {
+            Spacer(modifier = Modifier.height(16.dp))
+            PartnerStatusCard(
+                partnerName = userPrefs?.partnerName?.ifBlank { "Partner" } ?: "Partner",
+                currentPhase = uiState.currentPhase,
+                sharePhase = userPrefs?.partnerShareCyclePhase ?: true,
+                shareMood = userPrefs?.partnerShareMood ?: true,
+                shareSymptoms = userPrefs?.partnerShareSymptoms ?: false,
+                onManageSharing = {}
+            )
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
 
         // Mandatory Medical & Contraceptive Disclaimer
@@ -404,6 +474,10 @@ fun DashboardScreen(
             onDecrementWater = symptomViewModel::onDecrementWater,
             onSleepHoursChanged = symptomViewModel::onSleepHoursChanged,
             onBbtChanged = symptomViewModel::onBbtChanged,
+            initialFlowIntensity = if (uiState.isCurrentlyBleeding) FlowIntensity.MEDIUM else null,
+            onFlowIntensityChanged = { intensity ->
+                intensity?.let { viewModel.onSavePeriodLog(it) }
+            },
             onDismiss = {
                 symptomViewModel.saveVitals()
                 isSymptomSheetOpen = false

@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aroa.app.R
+import com.aroa.app.domain.model.enums.FlowIntensity
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -69,12 +70,17 @@ fun SymptomLogSheet(
     onDecrementWater: () -> Unit,
     onSleepHoursChanged: (Float) -> Unit,
     onBbtChanged: (String) -> Unit,
+    initialFlowIntensity: FlowIntensity? = null,
+    onFlowIntensityChanged: ((FlowIntensity?) -> Unit)? = null,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     var selectedCategoryId by remember(uiState.categories) {
         mutableStateOf(uiState.categories.firstOrNull()?.id ?: "")
+    }
+    var currentFlow by remember(initialFlowIntensity) {
+        mutableStateOf(initialFlowIntensity)
     }
 
     ModalBottomSheet(
@@ -98,7 +104,56 @@ fun SymptomLogSheet(
                 color = MaterialTheme.colorScheme.onSurface
             )
 
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Period Flow Intensity Selector
+            Text(
+                text = "Period Flow Intensity",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    null to "None",
+                    FlowIntensity.SPOTTING to "Spotting",
+                    FlowIntensity.LIGHT to "Light",
+                    FlowIntensity.MEDIUM to "Medium",
+                    FlowIntensity.HEAVY to "Heavy"
+                ).forEach { (intensity, label) ->
+                    val isSelected = currentFlow == intensity
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = {
+                            currentFlow = intensity
+                            onFlowIntensityChanged?.invoke(intensity)
+                        },
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
+
+            // Symptoms & Vitals Header
+            Text(
+                text = "Symptoms & Observations",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             // Category Chips Row (Horizontal Scroll)
             if (uiState.categories.isNotEmpty()) {

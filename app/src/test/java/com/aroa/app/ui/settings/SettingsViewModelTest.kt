@@ -143,5 +143,35 @@ class SettingsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
         coVerify { userPreferencesDataStore.setSuppressFertilityEstimates(true) }
     }
+
+    @Test
+    fun `connectPartner updates preferences datastore with partner credentials`() = runTest(testDispatcher) {
+        viewModel.connectPartner("Alex", "AROA-XYZ123")
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { userPreferencesDataStore.setPartnerConnection(true, "Alex", "AROA-XYZ123") }
+    }
+
+    @Test
+    fun `disconnectPartner invokes disconnect on preferences datastore`() = runTest(testDispatcher) {
+        viewModel.disconnectPartner()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { userPreferencesDataStore.disconnectPartner() }
+    }
+
+    @Test
+    fun `setPartnerPermissions updates phase mood and symptoms flags`() = runTest(testDispatcher) {
+        viewModel.setPartnerPermissions(sharePhase = true, shareMood = false, shareSymptoms = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { userPreferencesDataStore.setPartnerPermissions(true, false, true) }
+    }
+
+    @Test
+    fun `generatePairingCode generates code starting with AROA prefix`() = runTest(testDispatcher) {
+        val code = viewModel.generatePairingCode()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(code.startsWith("AROA-"))
+        assertEquals(11, code.length) // "AROA-" (5) + 6 chars = 11
+        coVerify { userPreferencesDataStore.setPartnerConnection(false, "", code) }
+    }
 }
 

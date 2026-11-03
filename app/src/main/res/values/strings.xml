@@ -163,4 +163,15 @@
     <string name="medication_pill_taken_confirmation">Pill taken for today! (Day %1$d of %2$d)</string>
     <string name="medication_suppress_fertility">Hormonal Contraceptive Mode</string>
     <string name="medication_suppress_fertility_desc">Pauses fertile window and ovulation estimates while taking hormonal contraceptives</string>
+
+    <!-- Partner Sharing -->
+    <string name="partner_sharing_title">Partner Sharing</string>
+    <string name="partner_sharing_subtitle">End-to-End Encrypted Relay (X25519)</string>
+    <string name="partner_sharing_desc">Share your cycle phases and mood insights with your partner privately. Zero health data is shared unencrypted.</string>
+    <string name="partner_share_phase">Share Cycle Phase</string>
+    <string name="partner_share_phase_desc">Lets your partner see your current phase &amp; fertile window</string>
+    <string name="partner_share_mood">Share Mood &amp; Energy</string>
+    <string name="partner_share_mood_desc">Helps partner offer better comfort and empathy</string>
+    <string name="partner_share_symptoms">Share Physical Symptoms</string>
+    <string name="partner_share_symptoms_desc">Share general cramps, fatigue, and headache status</string>
 </resources>

@@ -28,7 +28,14 @@ data class UserPreferences(
     val isPillTrackerEnabled: Boolean = false,
     val pillPackCurrentDay: Int = 1,
     val isPillTakenToday: Boolean = false,
-    val suppressFertilityEstimates: Boolean = false
+    val suppressFertilityEstimates: Boolean = false,
+    val partnerSharingEnabled: Boolean = false,
+    val partnerConnected: Boolean = false,
+    val partnerName: String = "",
+    val partnerPairingCode: String = "",
+    val partnerShareCyclePhase: Boolean = true,
+    val partnerShareMood: Boolean = true,
+    val partnerShareSymptoms: Boolean = false
 )
 
 class UserPreferencesDataStore(
@@ -56,6 +63,13 @@ class UserPreferencesDataStore(
         val pillPackCurrentDay = preferences[KEY_PILL_CURRENT_DAY] ?: 1
         val isPillTakenToday = preferences[KEY_PILL_TAKEN_TODAY] ?: false
         val suppressFertilityEstimates = preferences[KEY_SUPPRESS_FERTILITY] ?: false
+        val partnerSharingEnabled = preferences[KEY_PARTNER_SHARING_ENABLED] ?: false
+        val partnerConnected = preferences[KEY_PARTNER_CONNECTED] ?: false
+        val partnerName = preferences[KEY_PARTNER_NAME] ?: ""
+        val partnerPairingCode = preferences[KEY_PARTNER_PAIRING_CODE] ?: ""
+        val partnerShareCyclePhase = preferences[KEY_PARTNER_SHARE_PHASE] ?: true
+        val partnerShareMood = preferences[KEY_PARTNER_SHARE_MOOD] ?: true
+        val partnerShareSymptoms = preferences[KEY_PARTNER_SHARE_SYMPTOMS] ?: false
 
         UserPreferences(
             onboardingCompleted = onboardingCompleted,
@@ -71,7 +85,14 @@ class UserPreferencesDataStore(
             isPillTrackerEnabled = isPillTrackerEnabled,
             pillPackCurrentDay = pillPackCurrentDay,
             isPillTakenToday = isPillTakenToday,
-            suppressFertilityEstimates = suppressFertilityEstimates
+            suppressFertilityEstimates = suppressFertilityEstimates,
+            partnerSharingEnabled = partnerSharingEnabled,
+            partnerConnected = partnerConnected,
+            partnerName = partnerName,
+            partnerPairingCode = partnerPairingCode,
+            partnerShareCyclePhase = partnerShareCyclePhase,
+            partnerShareMood = partnerShareMood,
+            partnerShareSymptoms = partnerShareSymptoms
         )
     }
 
@@ -130,6 +151,37 @@ class UserPreferencesDataStore(
         dataStore.edit { it[KEY_SUPPRESS_FERTILITY] = suppress }
     }
 
+    suspend fun setPartnerSharingEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_PARTNER_SHARING_ENABLED] = enabled }
+    }
+
+    suspend fun setPartnerConnection(connected: Boolean, name: String, code: String) {
+        dataStore.edit {
+            it[KEY_PARTNER_CONNECTED] = connected
+            it[KEY_PARTNER_NAME] = name
+            it[KEY_PARTNER_PAIRING_CODE] = code
+            if (connected) {
+                it[KEY_PARTNER_SHARING_ENABLED] = true
+            }
+        }
+    }
+
+    suspend fun setPartnerPermissions(sharePhase: Boolean, shareMood: Boolean, shareSymptoms: Boolean) {
+        dataStore.edit {
+            it[KEY_PARTNER_SHARE_PHASE] = sharePhase
+            it[KEY_PARTNER_SHARE_MOOD] = shareMood
+            it[KEY_PARTNER_SHARE_SYMPTOMS] = shareSymptoms
+        }
+    }
+
+    suspend fun disconnectPartner() {
+        dataStore.edit {
+            it[KEY_PARTNER_CONNECTED] = false
+            it[KEY_PARTNER_NAME] = ""
+            it[KEY_PARTNER_PAIRING_CODE] = ""
+        }
+    }
+
     suspend fun clear() {
         dataStore.edit { it.clear() }
     }
@@ -149,6 +201,13 @@ class UserPreferencesDataStore(
         private val KEY_PILL_CURRENT_DAY = intPreferencesKey("pill_current_day")
         private val KEY_PILL_TAKEN_TODAY = booleanPreferencesKey("pill_taken_today")
         private val KEY_SUPPRESS_FERTILITY = booleanPreferencesKey("suppress_fertility")
+        private val KEY_PARTNER_SHARING_ENABLED = booleanPreferencesKey("partner_sharing_enabled")
+        private val KEY_PARTNER_CONNECTED = booleanPreferencesKey("partner_connected")
+        private val KEY_PARTNER_NAME = stringPreferencesKey("partner_name")
+        private val KEY_PARTNER_PAIRING_CODE = stringPreferencesKey("partner_pairing_code")
+        private val KEY_PARTNER_SHARE_PHASE = booleanPreferencesKey("partner_share_phase")
+        private val KEY_PARTNER_SHARE_MOOD = booleanPreferencesKey("partner_share_mood")
+        private val KEY_PARTNER_SHARE_SYMPTOMS = booleanPreferencesKey("partner_share_symptoms")
     }
 }
 
