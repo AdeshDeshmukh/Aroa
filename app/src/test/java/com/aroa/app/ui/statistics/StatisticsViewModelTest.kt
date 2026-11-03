@@ -1,9 +1,11 @@
 package com.aroa.app.ui.statistics
 
 import com.aroa.app.domain.model.Cycle
+import com.aroa.app.domain.model.CyclePatternReport
 import com.aroa.app.domain.model.CycleStatistics
 import com.aroa.app.domain.model.enums.CycleRegularity
 import com.aroa.app.domain.model.enums.TimeWindow
+import com.aroa.app.domain.usecase.statistics.AnalyzeSymptomPatternsUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleHistoryUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleStatisticsUseCase
 import com.aroa.app.domain.usecase.statistics.ToggleExcludeCycleUseCase
@@ -31,6 +33,7 @@ class StatisticsViewModelTest {
     private val getCycleStatisticsUseCase: GetCycleStatisticsUseCase = mockk(relaxed = true)
     private val getCycleHistoryUseCase: GetCycleHistoryUseCase = mockk(relaxed = true)
     private val toggleExcludeCycleUseCase: ToggleExcludeCycleUseCase = mockk(relaxed = true)
+    private val analyzeSymptomPatternsUseCase: AnalyzeSymptomPatternsUseCase = mockk(relaxed = true)
 
     private lateinit var viewModel: StatisticsViewModel
 
@@ -54,16 +57,25 @@ class StatisticsViewModelTest {
         )
     )
 
+    private val mockReport = CyclePatternReport(
+        recurringSymptoms = emptyList(),
+        anomalies = emptyList(),
+        completedCyclesCount = 2,
+        hasSufficientData = true
+    )
+
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         coEvery { getCycleStatisticsUseCase(any(), any()) } returns flowOf(mockStats)
         coEvery { getCycleHistoryUseCase() } returns flowOf(mockHistory)
+        coEvery { analyzeSymptomPatternsUseCase() } returns flowOf(mockReport)
 
         viewModel = StatisticsViewModel(
             getCycleStatisticsUseCase,
             getCycleHistoryUseCase,
-            toggleExcludeCycleUseCase
+            toggleExcludeCycleUseCase,
+            analyzeSymptomPatternsUseCase
         )
     }
 
@@ -95,6 +107,15 @@ class StatisticsViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { toggleExcludeCycleUseCase("c1") }
+    }
+
+    @Test
+    fun `uiState emits patternReport from AnalyzeSymptomPatternsUseCase`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        org.junit.jupiter.api.Assertions.assertNotNull(viewModel.uiState.value.patternReport)
+        assertEquals(2, viewModel.uiState.value.patternReport?.completedCyclesCount)
+        org.junit.jupiter.api.Assertions.assertTrue(viewModel.uiState.value.patternReport?.hasSufficientData == true)
     }
 }
 

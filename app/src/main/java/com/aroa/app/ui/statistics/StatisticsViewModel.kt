@@ -3,6 +3,7 @@ package com.aroa.app.ui.statistics
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aroa.app.domain.model.enums.TimeWindow
+import com.aroa.app.domain.usecase.statistics.AnalyzeSymptomPatternsUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleHistoryUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleStatisticsUseCase
 import com.aroa.app.domain.usecase.statistics.ToggleExcludeCycleUseCase
@@ -19,7 +20,8 @@ import kotlinx.coroutines.launch
 class StatisticsViewModel(
     private val getCycleStatisticsUseCase: GetCycleStatisticsUseCase,
     getCycleHistoryUseCase: GetCycleHistoryUseCase,
-    private val toggleExcludeCycleUseCase: ToggleExcludeCycleUseCase
+    private val toggleExcludeCycleUseCase: ToggleExcludeCycleUseCase,
+    analyzeSymptomPatternsUseCase: AnalyzeSymptomPatternsUseCase
 ) : ViewModel() {
 
     private val _selectedTimeWindow = MutableStateFlow(TimeWindow.SIX_MONTHS)
@@ -27,12 +29,14 @@ class StatisticsViewModel(
     val uiState: StateFlow<StatisticsUiState> = combine(
         _selectedTimeWindow,
         _selectedTimeWindow.flatMapLatest { getCycleStatisticsUseCase(it) },
-        getCycleHistoryUseCase()
-    ) { window, stats, history ->
+        getCycleHistoryUseCase(),
+        analyzeSymptomPatternsUseCase()
+    ) { window, stats, history, patternReport ->
         StatisticsUiState(
             selectedTimeWindow = window,
             statistics = stats,
             historyCycles = history,
+            patternReport = patternReport,
             isLoading = false
         )
     }.stateIn(
