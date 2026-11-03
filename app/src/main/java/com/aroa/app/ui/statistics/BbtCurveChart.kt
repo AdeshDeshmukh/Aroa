@@ -218,6 +218,8 @@ fun BbtCurveChart(
                 val preShiftColor = AroaSunriseLilac
                 val postShiftColor = AroaSunsetNectar
                 val beaconHaloColor = AroaNectarGlow
+                val curveStrokeColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                val dotBackgroundColor = MaterialTheme.colorScheme.surface
 
                 Canvas(
                     modifier = Modifier
@@ -276,7 +278,7 @@ fun BbtCurveChart(
                         }
                         drawPath(
                             path = path,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
+                            color = curveStrokeColor,
                             style = Stroke(width = 3.dp.toPx())
                         )
                     }
@@ -300,7 +302,7 @@ fun BbtCurveChart(
                             )
                         } else {
                             drawCircle(
-                                color = MaterialTheme.colorScheme.surface,
+                                color = dotBackgroundColor,
                                 radius = 5.dp.toPx(),
                                 center = pt
                             )
@@ -355,3 +357,4 @@ fun BbtCurveChart(
         }
     }
 }
+

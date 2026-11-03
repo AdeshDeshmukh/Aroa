@@ -11,6 +11,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
 
+private data class BbtCycleParams(
+    val cycleStart: LocalDate,
+    val cycleEnd: LocalDate,
+    val unit: com.aroa.app.data.local.datastore.TemperatureUnit
+)
+
 class GetBbtThermalShiftUseCase(
     private val cycleRepository: CycleRepository,
     private val dailyLogRepository: DailyLogRepository,
@@ -30,17 +36,17 @@ class GetBbtThermalShiftUseCase(
             val cycleStart = activeCycle?.startDate ?: today.minusDays(28)
             val cycleEnd = activeCycle?.endDate ?: today
 
-            Triple(cycleStart, cycleEnd, unit)
-        }.flatMapLatest { (cycleStart, cycleEnd, unit) ->
-            dailyLogRepository.getDailyLogsInRange(cycleStart, cycleEnd).flatMapLatest { logs ->
+            BbtCycleParams(cycleStart, cycleEnd, unit)
+        }.flatMapLatest { params ->
+            dailyLogRepository.getDailyLogsInRange(params.cycleStart, params.cycleEnd).flatMapLatest { logs ->
                 val bbtPairs = logs
                     .filter { it.basalBodyTemperature != null }
                     .map { Pair(it.date, it.basalBodyTemperature!!) }
 
                 val result = BbtThermalShiftCalculator.calculate(
                     rawLogs = bbtPairs,
-                    cycleStartDate = cycleStart,
-                    unit = unit
+                    cycleStartDate = params.cycleStart,
+                    unit = params.unit
                 )
                 flowOf(result)
             }
