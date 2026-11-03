@@ -12,7 +12,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -133,15 +133,22 @@ class ImportEncryptedBackupUseCaseTest {
             }
         """.trimIndent()
 
-        assertThrows(IllegalArgumentException::class.java) {
-            runTest { useCase(nonAroaJson) }
+        try {
+            useCase(nonAroaJson)
+            fail("Expected IllegalArgumentException was not thrown")
+        } catch (_: IllegalArgumentException) {
+            // expected
         }
     }
 
     @Test
     fun `invoking use case with malformed json throws IllegalArgumentException`() = runTest {
-        assertThrows(IllegalArgumentException::class.java) {
-            runTest { useCase("Not a JSON string") }
+        try {
+            useCase("Not a JSON string")
+            fail("Expected IllegalArgumentException was not thrown")
+        } catch (_: IllegalArgumentException) {
+            // expected
         }
     }
 }
+
