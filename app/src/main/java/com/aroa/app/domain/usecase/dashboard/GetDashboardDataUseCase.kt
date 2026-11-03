@@ -3,6 +3,7 @@ package com.aroa.app.domain.usecase.dashboard
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.calculator.CycleCalculator
 import com.aroa.app.domain.model.Cycle
+import com.aroa.app.domain.model.DailyHormonalInsight
 import com.aroa.app.domain.model.PeriodPrediction
 import com.aroa.app.domain.model.enums.CyclePhase
 import com.aroa.app.domain.repository.CycleRepository
@@ -22,14 +23,16 @@ data class DashboardData(
     val daysLate: Int?,
     val isCurrentlyBleeding: Boolean,
     val totalCycleDays: Int,
-    val periodDuration: Int
+    val periodDuration: Int,
+    val hormonalInsight: DailyHormonalInsight? = null
 )
 
 class GetDashboardDataUseCase(
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository,
     private val userProfileRepository: UserProfileRepository,
-    private val userPreferencesDataStore: UserPreferencesDataStore
+    private val userPreferencesDataStore: UserPreferencesDataStore,
+    private val getDailyHormonalInsightUseCase: GetDailyHormonalInsightUseCase = GetDailyHormonalInsightUseCase()
 ) {
 
     operator fun invoke(today: LocalDate = LocalDate.now()): Flow<DashboardData> {
@@ -80,6 +83,13 @@ class GetDashboardDataUseCase(
                 null
             }
 
+            val insight = getDailyHormonalInsightUseCase(
+                cycleDay = cycleDay,
+                totalCycleDays = fallbackCycleLength,
+                periodDuration = currentCyclePeriodDuration,
+                lutealPhaseLength = lutealPhaseLength
+            )
+
             DashboardData(
                 currentCycle = currentCycle,
                 cycleDayNumber = cycleDay,
@@ -89,7 +99,8 @@ class GetDashboardDataUseCase(
                 daysLate = daysLate,
                 isCurrentlyBleeding = isBleeding,
                 totalCycleDays = fallbackCycleLength,
-                periodDuration = currentCyclePeriodDuration
+                periodDuration = currentCyclePeriodDuration,
+                hormonalInsight = insight
             )
         }
     }

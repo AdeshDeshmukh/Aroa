@@ -20,6 +20,7 @@ import com.aroa.app.domain.repository.SymptomRepository
 import com.aroa.app.domain.repository.UserProfileRepository
 import com.aroa.app.domain.usecase.calendar.LogPeriodDayUseCase
 import com.aroa.app.domain.usecase.calendar.RemovePeriodDayUseCase
+import com.aroa.app.domain.usecase.dashboard.GetDailyHormonalInsightUseCase
 import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
 import com.aroa.app.domain.usecase.onboarding.CompleteOnboardingUseCase
 import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
@@ -116,7 +117,8 @@ val appModules = module {
     single { IsOnboardingCompletedUseCase(get()) }
     single { LogPeriodDayUseCase(get(), get()) }
     single { RemovePeriodDayUseCase(get(), get()) }
-    single { GetDashboardDataUseCase(get(), get(), get(), get()) }
+    single { GetDailyHormonalInsightUseCase() }
+    single { GetDashboardDataUseCase(get(), get(), get(), get(), get()) }
     single { ToggleSymptomUseCase(get()) }
     single { SaveDailyLogDetailsUseCase(get()) }
     single { GetSymptomCatalogUseCase(get()) }

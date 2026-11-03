@@ -93,5 +93,38 @@ class DashboardViewModelTest {
         }
         assertFalse(viewModel.uiState.value.isPeriodLogSheetOpen)
     }
+
+    @Test
+    fun `uiState emits hormonalInsight when provided by GetDashboardDataUseCase`() = runTest {
+        val mockInsight = com.aroa.app.domain.model.DailyHormonalInsight(
+            cycleDay = 12,
+            cycleLength = 28,
+            phase = CyclePhase.FOLLICULAR,
+            subPhaseTitle = "Follicular Awakening",
+            headline = "Estrogen Ascending",
+            energyNarrative = "High focus",
+            bodySignal = "Creamy cervical fluid",
+            nutritionTip = "Cruciferous greens",
+            movementTip = "Strength training",
+            hormonalLevels = com.aroa.app.domain.model.HormonalLevelEstimates(
+                estrogenPercent = 65,
+                progesteronePercent = 10,
+                lhPercent = 22,
+                fshPercent = 45
+            )
+        )
+
+        coEvery { getDashboardDataUseCase.invoke(any()) } returns flowOf(
+            mockDashboardData.copy(hormonalInsight = mockInsight)
+        )
+
+        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val insight = vm.uiState.value.hormonalInsight
+        org.junit.jupiter.api.Assertions.assertNotNull(insight)
+        assertEquals("Follicular Awakening", insight?.subPhaseTitle)
+        assertEquals(65, insight?.hormonalLevels?.estrogenPercent)
+    }
 }
 
