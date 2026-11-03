@@ -31,3 +31,4 @@ class BootCompletedReceiver : BroadcastReceiver(), KoinComponent {
         }
     }
 }
+

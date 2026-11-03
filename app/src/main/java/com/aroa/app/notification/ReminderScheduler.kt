@@ -9,3 +9,4 @@ interface ReminderScheduler {
     suspend fun rescheduleAllActive()
     suspend fun refreshCyclePredictions()
 }
+
