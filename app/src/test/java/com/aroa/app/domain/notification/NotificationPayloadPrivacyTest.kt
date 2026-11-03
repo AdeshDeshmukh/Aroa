@@ -47,5 +47,16 @@ class NotificationPayloadPrivacyTest {
         assertEquals("Daily Check-in", payload.title)
         assertTrue(payload.body.contains("symptoms"))
     }
+
+    @Test
+    fun `payload correctly routes to appropriate notification channel`() {
+        val periodPayload = NotificationPayloadBuilder.buildPayload(ReminderType.PERIOD_APPROACHING, false)
+        val pillPayload = NotificationPayloadBuilder.buildPayload(ReminderType.PILL_REMINDER, false)
+        val symptomPayload = NotificationPayloadBuilder.buildPayload(ReminderType.LOG_SYMPTOMS, false)
+
+        assertEquals(NotificationPayloadBuilder.CHANNEL_PERIOD, periodPayload.channelId)
+        assertEquals(NotificationPayloadBuilder.CHANNEL_PILL, pillPayload.channelId)
+        assertEquals(NotificationPayloadBuilder.CHANNEL_SYMPTOMS, symptomPayload.channelId)
+    }
 }
 

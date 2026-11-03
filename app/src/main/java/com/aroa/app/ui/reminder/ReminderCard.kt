@@ -1,6 +1,9 @@
 package com.aroa.app.ui.reminder
 
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,28 +15,35 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.EditCalendar
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aroa.app.domain.model.Reminder
 import com.aroa.app.domain.model.enums.ReminderType
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -42,8 +52,11 @@ fun ReminderCard(
     reminder: Reminder,
     onToggleEnabled: (Boolean) -> Unit,
     onToggleDiscreet: (Boolean) -> Unit,
+    onUpdateTime: ((LocalTime) -> Unit)? = null,
+    onUpdateDaysBefore: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
     val (title, icon) = when (reminder.type) {
@@ -56,7 +69,7 @@ fun ReminderCard(
     }
 
     val scheduleSubtitle = when (reminder.type) {
-        ReminderType.PERIOD_APPROACHING -> "${reminder.daysBefore ?: 2} days before at ${reminder.timeOfDay.format(timeFormatter)}"
+        ReminderType.PERIOD_APPROACHING -> "${reminder.daysBefore ?: 2} days before period at ${reminder.timeOfDay.format(timeFormatter)}"
         ReminderType.PERIOD_LATE -> "If 1+ days late at ${reminder.timeOfDay.format(timeFormatter)}"
         else -> "Daily at ${reminder.timeOfDay.format(timeFormatter)}"
     }
@@ -70,6 +83,7 @@ fun ReminderCard(
         modifier = modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
+            // Header: Icon + Title + Enable Toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -108,7 +122,91 @@ fun ReminderCard(
             }
 
             if (reminder.isEnabled) {
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Time Configuration Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Notification time",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                        modifier = Modifier.clickable {
+                            TimePickerDialog(
+                                context,
+                                { _, hourOfDay, minute ->
+                                    onUpdateTime?.invoke(LocalTime.of(hourOfDay, minute))
+                                },
+                                reminder.timeOfDay.hour,
+                                reminder.timeOfDay.minute,
+                                DateFormat.is24HourFormat(context)
+                            ).show()
+                        }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AccessTime,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = reminder.timeOfDay.format(timeFormatter),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+
+                // Days before selector (for PERIOD_APPROACHING)
+                if (reminder.type == ReminderType.PERIOD_APPROACHING) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Notify:",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                        listOf(1, 2, 3, 5).forEach { days ->
+                            val isSelected = (reminder.daysBefore ?: 2) == days
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { onUpdateDaysBefore?.invoke(days) },
+                                label = {
+                                    Text(
+                                        text = "${days}d before",
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // Discreet Notification Row
                 Row(
@@ -118,23 +216,30 @@ fun ReminderCard(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.Shield,
+                            imageVector = if (reminder.isDiscreet) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                             contentDescription = null,
                             tint = if (reminder.isDiscreet) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Discreet mode (locks health preview)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
+                        Column {
+                            Text(
+                                text = "Discreet mode",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (reminder.isDiscreet) "Preview: Aroa • You have a reminder" else "Preview: Detailed cycle notification",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline
+                            )
+                        }
                     }
 
                     Switch(
                         checked = reminder.isDiscreet,
-                        onCheckedChange = onToggleDiscreet,
-                        modifier = Modifier.size(width = 40.dp, height = 24.dp)
+                        onCheckedChange = onToggleDiscreet
                     )
                 }
             }
@@ -165,11 +270,10 @@ fun DiscreetModePrivacyCard(
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "Privacy Guarantee: Discreet reminders show 'Aroa — You have a reminder' on your lock screen so sensitive cycle details are never exposed.",
+                text = "Privacy Guarantee: Discreet reminders display 'Aroa — You have a reminder' so cycle vocabulary never appears on your lock screen.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
         }
     }
 }
-

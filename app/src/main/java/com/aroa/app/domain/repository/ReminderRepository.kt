@@ -12,6 +12,7 @@ interface ReminderRepository {
     suspend fun updateReminder(reminder: Reminder)
     suspend fun toggleReminder(type: ReminderType, enabled: Boolean)
     suspend fun updateReminderTime(type: ReminderType, time: LocalTime)
+    suspend fun updateDaysBefore(type: ReminderType, daysBefore: Int)
     suspend fun updateDiscreetMode(type: ReminderType, isDiscreet: Boolean)
 }
 

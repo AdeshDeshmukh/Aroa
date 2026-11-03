@@ -26,7 +26,10 @@ import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
 import com.aroa.app.domain.usecase.reminder.GetRemindersUseCase
 import com.aroa.app.domain.usecase.reminder.ToggleReminderUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateDiscreetModeUseCase
+import com.aroa.app.domain.usecase.reminder.UpdateReminderDaysBeforeUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateReminderTimeUseCase
+import com.aroa.app.notification.AndroidReminderScheduler
+import com.aroa.app.notification.ReminderScheduler
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
 import com.aroa.app.domain.usecase.symptom.GetDailyLogUseCase
@@ -97,13 +100,14 @@ val appModules = module {
     single { get<AroaDatabase>().symptomEntryDao() }
     single { get<AroaDatabase>().reminderDao() }
 
-    // 4. Repositories
+    // 4. Repositories & Schedulers
+    single<ReminderScheduler> { AndroidReminderScheduler(get(), get(), get(), get()) }
     single<UserProfileRepository> { UserProfileRepositoryImpl(get()) }
     single<CycleRepository> { CycleRepositoryImpl(get()) }
     single<PeriodDayRepository> { PeriodDayRepositoryImpl(get()) }
     single<DailyLogRepository> { DailyLogRepositoryImpl(get(), get()) }
     single<SymptomRepository> { SymptomRepositoryImpl(get()) }
-    single<ReminderRepository> { ReminderRepositoryImpl(get()) }
+    single<ReminderRepository> { ReminderRepositoryImpl(get(), get()) }
 
     // 5. Use Cases
     single { CompleteOnboardingUseCase(get(), get(), get(), get()) }
@@ -121,6 +125,7 @@ val appModules = module {
     single { GetRemindersUseCase(get()) }
     single { ToggleReminderUseCase(get()) }
     single { UpdateReminderTimeUseCase(get()) }
+    single { UpdateReminderDaysBeforeUseCase(get()) }
     single { UpdateDiscreetModeUseCase(get()) }
     single { DeleteAllDataUseCase(get(), get(), get(), get(), get(), get(), get()) }
     single { ExportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get()) }
@@ -132,7 +137,7 @@ val appModules = module {
     viewModel { DashboardViewModel(get(), get()) }
     viewModel { SymptomViewModel(get(), get(), get(), get()) }
     viewModel { StatisticsViewModel(get(), get(), get()) }
-    viewModel { ReminderViewModel(get(), get(), get(), get()) }
+    viewModel { ReminderViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
     viewModel { ClinicianGlanceViewModel(get()) }
 }

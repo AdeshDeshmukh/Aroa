@@ -455,6 +455,12 @@ fun SettingsScreen(
                         },
                         onToggleDiscreet = { discreet ->
                             reminderViewModel.updateDiscreetMode(reminder.type, discreet)
+                        },
+                        onUpdateTime = { time ->
+                            reminderViewModel.onUpdateTime(reminder.type, time)
+                        },
+                        onUpdateDaysBefore = { days ->
+                            reminderViewModel.onUpdateDaysBefore(reminder.type, days)
                         }
                     )
                 }
