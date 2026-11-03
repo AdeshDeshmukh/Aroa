@@ -21,7 +21,8 @@ import com.aroa.app.ui.statistics.StatisticsScreen
 fun AroaNavHost(
     modifier: Modifier = Modifier,
     startDestination: String = AroaDestination.Dashboard.route,
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    initialOpenPeriodLog: Boolean = false
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -48,6 +49,7 @@ fun AroaNavHost(
             }
             composable(route = AroaDestination.Dashboard.route) {
                 DashboardScreen(
+                    initialOpenPeriodLog = initialOpenPeriodLog,
                     onNavigateToHealthLibrary = {
                         navController.navigate(AroaDestination.HealthLibrary.route)
                     }

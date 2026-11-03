@@ -72,6 +72,7 @@ import java.time.format.FormatStyle
 @Composable
 fun DashboardScreen(
     modifier: Modifier = Modifier,
+    initialOpenPeriodLog: Boolean = false,
     onNavigateToHealthLibrary: (() -> Unit)? = null,
     viewModel: DashboardViewModel = koinViewModel(),
     symptomViewModel: SymptomViewModel = koinViewModel(),
@@ -85,6 +86,12 @@ fun DashboardScreen(
     var isSymptomSheetOpen by remember { mutableStateOf(false) }
     val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val headerDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMMM d") }
+
+    androidx.compose.runtime.LaunchedEffect(initialOpenPeriodLog) {
+        if (initialOpenPeriodLog) {
+            viewModel.onOpenPeriodLogSheet()
+        }
+    }
 
     Column(
         modifier = modifier
