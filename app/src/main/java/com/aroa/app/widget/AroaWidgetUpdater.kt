@@ -45,16 +45,26 @@ object AroaWidgetUpdater {
             val dashboardData = getDashboardDataUseCase?.invoke()?.firstOrNull()
 
             val today = LocalDate.now()
-            val trackingMode = userPrefs?.trackingMode ?: TrackingMode.MENSTRUAL_CYCLE
-            val isDiscreet = userPrefs?.discreetReminders ?: false
+            val trackingMode = userPrefs?.trackingMode ?: TrackingMode.MENSTRUAL
+            val isDiscreet = userPrefs?.discreetNotifications ?: false
+
+            val pregnancyLmp = userPrefs?.pregnancyLmpDate?.takeIf { it.isNotBlank() }?.let {
+                runCatching { LocalDate.parse(it) }.getOrNull()
+            }
+            val pregnancyDue = userPrefs?.pregnancyDueDate?.takeIf { it.isNotBlank() }?.let {
+                runCatching { LocalDate.parse(it) }.getOrNull()
+            }
+            val postpartumDelivery = userPrefs?.postpartumDeliveryDate?.takeIf { it.isNotBlank() }?.let {
+                runCatching { LocalDate.parse(it) }.getOrNull()
+            }
 
             val widgetData = if (dashboardData != null) {
                 AroaWidgetDataHelper.computeWidgetData(
                     trackingMode = trackingMode,
-                    pregnancyLmpDate = userPrefs?.pregnancyLmpDate,
-                    pregnancyDueDate = userPrefs?.pregnancyDueDate,
-                    postpartumDeliveryDate = userPrefs?.postpartumDeliveryDate,
-                    cycleDayNumber = dashboardData.cycleDayNumber,
+                    pregnancyLmpDate = pregnancyLmp,
+                    pregnancyDueDate = pregnancyDue,
+                    postpartumDeliveryDate = postpartumDelivery,
+                    cycleDayNumber = dashboardData.cycleDayNumber ?: 1,
                     currentPhase = dashboardData.currentPhase,
                     countdownDays = dashboardData.countdownDays,
                     daysLate = dashboardData.daysLate,
@@ -65,9 +75,9 @@ object AroaWidgetUpdater {
             } else {
                 AroaWidgetDataHelper.computeWidgetData(
                     trackingMode = trackingMode,
-                    pregnancyLmpDate = userPrefs?.pregnancyLmpDate,
-                    pregnancyDueDate = userPrefs?.pregnancyDueDate,
-                    postpartumDeliveryDate = userPrefs?.postpartumDeliveryDate,
+                    pregnancyLmpDate = pregnancyLmp,
+                    pregnancyDueDate = pregnancyDue,
+                    postpartumDeliveryDate = postpartumDelivery,
                     isDiscreet = isDiscreet,
                     today = today
                 )

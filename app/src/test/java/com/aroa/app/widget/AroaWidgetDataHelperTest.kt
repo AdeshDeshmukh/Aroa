@@ -15,7 +15,7 @@ class AroaWidgetDataHelperTest {
     @Test
     fun `regular cycle menstrual phase formats correctly with logged flow`() {
         val data = AroaWidgetDataHelper.computeWidgetData(
-            trackingMode = TrackingMode.MENSTRUAL_CYCLE,
+            trackingMode = TrackingMode.MENSTRUAL,
             cycleDayNumber = 2,
             currentPhase = CyclePhase.MENSTRUAL,
             countdownDays = 26,
@@ -36,7 +36,7 @@ class AroaWidgetDataHelperTest {
     @Test
     fun `regular cycle follicular phase formats countdown days and action button`() {
         val data = AroaWidgetDataHelper.computeWidgetData(
-            trackingMode = TrackingMode.MENSTRUAL_CYCLE,
+            trackingMode = TrackingMode.MENSTRUAL,
             cycleDayNumber = 10,
             currentPhase = CyclePhase.FOLLICULAR,
             countdownDays = 18,

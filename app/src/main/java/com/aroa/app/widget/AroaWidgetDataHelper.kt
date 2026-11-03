@@ -11,7 +11,7 @@ object AroaWidgetDataHelper {
     private val dateFormatter = DateTimeFormatter.ofPattern("EEE, MMM d")
 
     fun computeWidgetData(
-        trackingMode: TrackingMode = TrackingMode.MENSTRUAL_CYCLE,
+        trackingMode: TrackingMode = TrackingMode.MENSTRUAL,
         pregnancyLmpDate: LocalDate? = null,
         pregnancyDueDate: LocalDate? = null,
         postpartumDeliveryDate: LocalDate? = null,
