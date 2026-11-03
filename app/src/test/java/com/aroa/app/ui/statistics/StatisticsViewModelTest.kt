@@ -1,11 +1,13 @@
 package com.aroa.app.ui.statistics
 
+import com.aroa.app.domain.model.BbtThermalShiftResult
 import com.aroa.app.domain.model.Cycle
 import com.aroa.app.domain.model.CyclePatternReport
 import com.aroa.app.domain.model.CycleStatistics
 import com.aroa.app.domain.model.enums.CycleRegularity
 import com.aroa.app.domain.model.enums.TimeWindow
 import com.aroa.app.domain.usecase.statistics.AnalyzeSymptomPatternsUseCase
+import com.aroa.app.domain.usecase.statistics.GetBbtThermalShiftUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleHistoryUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleStatisticsUseCase
 import com.aroa.app.domain.usecase.statistics.ToggleExcludeCycleUseCase
@@ -34,6 +36,7 @@ class StatisticsViewModelTest {
     private val getCycleHistoryUseCase: GetCycleHistoryUseCase = mockk(relaxed = true)
     private val toggleExcludeCycleUseCase: ToggleExcludeCycleUseCase = mockk(relaxed = true)
     private val analyzeSymptomPatternsUseCase: AnalyzeSymptomPatternsUseCase = mockk(relaxed = true)
+    private val getBbtThermalShiftUseCase: GetBbtThermalShiftUseCase = mockk(relaxed = true)
 
     private lateinit var viewModel: StatisticsViewModel
 
@@ -64,18 +67,26 @@ class StatisticsViewModelTest {
         hasSufficientData = true
     )
 
+    private val mockBbt = BbtThermalShiftResult(
+        dataPoints = emptyList(),
+        isOvulationConfirmed = true,
+        ovulationCycleDay = 14
+    )
+
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         coEvery { getCycleStatisticsUseCase(any(), any()) } returns flowOf(mockStats)
         coEvery { getCycleHistoryUseCase() } returns flowOf(mockHistory)
         coEvery { analyzeSymptomPatternsUseCase() } returns flowOf(mockReport)
+        coEvery { getBbtThermalShiftUseCase() } returns flowOf(mockBbt)
 
         viewModel = StatisticsViewModel(
             getCycleStatisticsUseCase,
             getCycleHistoryUseCase,
             toggleExcludeCycleUseCase,
-            analyzeSymptomPatternsUseCase
+            analyzeSymptomPatternsUseCase,
+            getBbtThermalShiftUseCase
         )
     }
 
@@ -116,6 +127,16 @@ class StatisticsViewModelTest {
         org.junit.jupiter.api.Assertions.assertNotNull(viewModel.uiState.value.patternReport)
         assertEquals(2, viewModel.uiState.value.patternReport?.completedCyclesCount)
         org.junit.jupiter.api.Assertions.assertTrue(viewModel.uiState.value.patternReport?.hasSufficientData == true)
+    }
+
+    @Test
+    fun `uiState emits bbtResult from GetBbtThermalShiftUseCase`() = runTest {
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val bbt = viewModel.uiState.value.bbtResult
+        org.junit.jupiter.api.Assertions.assertNotNull(bbt)
+        org.junit.jupiter.api.Assertions.assertTrue(bbt?.isOvulationConfirmed == true)
+        assertEquals(14, bbt?.ovulationCycleDay)
     }
 }
 

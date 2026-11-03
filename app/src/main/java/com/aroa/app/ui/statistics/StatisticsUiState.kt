@@ -1,5 +1,6 @@
 package com.aroa.app.ui.statistics
 
+import com.aroa.app.domain.model.BbtThermalShiftResult
 import com.aroa.app.domain.model.Cycle
 import com.aroa.app.domain.model.CyclePatternReport
 import com.aroa.app.domain.model.CycleStatistics
@@ -10,6 +11,7 @@ data class StatisticsUiState(
     val statistics: CycleStatistics? = null,
     val historyCycles: List<Cycle> = emptyList(),
     val patternReport: CyclePatternReport? = null,
+    val bbtResult: BbtThermalShiftResult? = null,
     val isLoading: Boolean = false
 )
 

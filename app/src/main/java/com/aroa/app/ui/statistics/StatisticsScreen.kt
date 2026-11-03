@@ -251,6 +251,12 @@ fun StatisticsScreen(
             Spacer(modifier = Modifier.height(24.dp))
         }
 
+        // Basal Body Temperature (BBT) & Thermal Shift Visualizer
+        uiState.bbtResult?.let { bbt ->
+            BbtCurveChart(result = bbt)
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
         // Cycle History Feed
         Text(
             text = stringResource(R.string.stats_history_title),
