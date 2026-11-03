@@ -191,6 +191,12 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
+        // Daily Hormonal Narrative & "Your Body Today" Guidance
+        uiState.hormonalInsight?.let { insight ->
+            DailyBodySignalCard(insight = insight)
+            Spacer(modifier = Modifier.height(20.dp))
+        }
+
         // Today's Vitals Glance Bar
         Card(
             shape = RoundedCornerShape(20.dp),

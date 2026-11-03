@@ -32,6 +32,7 @@ class DashboardViewModel(
             daysLate = data.daysLate,
             isCurrentlyBleeding = data.isCurrentlyBleeding,
             periodPrediction = data.periodPrediction,
+            hormonalInsight = data.hormonalInsight,
             isPeriodLogSheetOpen = isLogSheetOpen,
             isLoading = false
         )
