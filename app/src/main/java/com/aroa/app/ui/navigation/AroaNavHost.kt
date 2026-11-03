@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import com.aroa.app.ui.calendar.CalendarScreen
 import com.aroa.app.ui.clinical.ClinicianGlanceScreen
 import com.aroa.app.ui.dashboard.DashboardScreen
+import com.aroa.app.ui.health.HealthLibraryScreen
 import com.aroa.app.ui.onboarding.OnboardingScreen
 import com.aroa.app.ui.settings.SettingsScreen
 import com.aroa.app.ui.statistics.StatisticsScreen
@@ -46,7 +47,11 @@ fun AroaNavHost(
                 )
             }
             composable(route = AroaDestination.Dashboard.route) {
-                DashboardScreen()
+                DashboardScreen(
+                    onNavigateToHealthLibrary = {
+                        navController.navigate(AroaDestination.HealthLibrary.route)
+                    }
+                )
             }
             composable(route = AroaDestination.Calendar.route) {
                 CalendarScreen()
@@ -68,11 +73,21 @@ fun AroaNavHost(
                     },
                     onNavigateToClinicianGlance = {
                         navController.navigate(AroaDestination.ClinicianGlance.route)
+                    },
+                    onNavigateToHealthLibrary = {
+                        navController.navigate(AroaDestination.HealthLibrary.route)
                     }
                 )
             }
             composable(route = AroaDestination.ClinicianGlance.route) {
                 ClinicianGlanceScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+            composable(route = AroaDestination.HealthLibrary.route) {
+                HealthLibraryScreen(
                     onNavigateBack = {
                         navController.popBackStack()
                     }

@@ -52,6 +52,11 @@ import com.aroa.app.ui.reminder.ReminderViewModel
 import com.aroa.app.ui.settings.SettingsViewModel
 import com.aroa.app.ui.symptom.SymptomViewModel
 import com.aroa.app.ui.statistics.StatisticsViewModel
+import com.aroa.app.data.repository.HealthLibraryRepositoryImpl
+import com.aroa.app.domain.repository.HealthLibraryRepository
+import com.aroa.app.domain.usecase.health.GetHealthTopicDetailUseCase
+import com.aroa.app.domain.usecase.health.GetHealthTopicsUseCase
+import com.aroa.app.ui.health.HealthLibraryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -113,6 +118,7 @@ val appModules = module {
     single<DailyLogRepository> { DailyLogRepositoryImpl(get(), get()) }
     single<SymptomRepository> { SymptomRepositoryImpl(get()) }
     single<ReminderRepository> { ReminderRepositoryImpl(get(), get()) }
+    single<HealthLibraryRepository> { HealthLibraryRepositoryImpl() }
 
     // 5. Use Cases
     single { CompleteOnboardingUseCase(get(), get(), get(), get()) }
@@ -140,6 +146,8 @@ val appModules = module {
     single { ImportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get(), get()) }
     single { GetClinicalReportUseCase(get(), get(), get(), get()) }
     single { com.aroa.app.domain.usecase.pregnancy.GetPregnancyStatusUseCase(get()) }
+    single { GetHealthTopicsUseCase(get()) }
+    single { GetHealthTopicDetailUseCase(get()) }
 
     // 6. ViewModels (Cross-Platform)
     viewModel { OnboardingViewModel(get()) }
@@ -150,4 +158,5 @@ val appModules = module {
     viewModel { ReminderViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get()) }
     viewModel { ClinicianGlanceViewModel(get()) }
+    viewModel { HealthLibraryViewModel(get()) }
 }
