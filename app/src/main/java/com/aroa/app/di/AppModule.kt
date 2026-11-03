@@ -38,6 +38,7 @@ import com.aroa.app.domain.usecase.symptom.GetDailyLogUseCase
 import com.aroa.app.domain.usecase.symptom.GetSymptomCatalogUseCase
 import com.aroa.app.domain.usecase.symptom.SaveDailyLogDetailsUseCase
 import com.aroa.app.domain.usecase.symptom.ToggleSymptomUseCase
+import com.aroa.app.domain.usecase.statistics.AnalyzeSymptomPatternsUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleHistoryUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleStatisticsUseCase
 import com.aroa.app.domain.usecase.statistics.ToggleExcludeCycleUseCase
@@ -126,6 +127,7 @@ val appModules = module {
     single { GetCycleHistoryUseCase(get()) }
     single { GetCycleStatisticsUseCase(get()) }
     single { ToggleExcludeCycleUseCase(get()) }
+    single { AnalyzeSymptomPatternsUseCase(get(), get(), get(), get()) }
     single { GetRemindersUseCase(get()) }
     single { ToggleReminderUseCase(get()) }
     single { UpdateReminderTimeUseCase(get()) }
@@ -141,7 +143,7 @@ val appModules = module {
     viewModel { CalendarViewModel(get(), get(), get(), get()) }
     viewModel { DashboardViewModel(get(), get()) }
     viewModel { SymptomViewModel(get(), get(), get(), get()) }
-    viewModel { StatisticsViewModel(get(), get(), get()) }
+    viewModel { StatisticsViewModel(get(), get(), get(), get()) }
     viewModel { ReminderViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get()) }
     viewModel { ClinicianGlanceViewModel(get()) }

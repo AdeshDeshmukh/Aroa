@@ -245,6 +245,12 @@ fun StatisticsScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Symptom Pattern & Anomaly Screening
+        uiState.patternReport?.let { report ->
+            CyclePatternsCard(report = report)
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
         // Cycle History Feed
         Text(
             text = stringResource(R.string.stats_history_title),
