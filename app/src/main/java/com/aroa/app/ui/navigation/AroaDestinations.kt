@@ -56,6 +56,11 @@ sealed class AroaDestination(
         titleResId = R.string.nav_clinician_glance
     )
 
+    data object HealthLibrary : AroaDestination(
+        route = "health_library",
+        titleResId = R.string.nav_health_library
+    )
+
     companion object {
         val bottomNavDestinations = listOf(Dashboard, Calendar, Statistics, Settings)
     }

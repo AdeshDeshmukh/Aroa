@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
@@ -82,6 +83,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onDataDeleted: () -> Unit = {},
     onNavigateToClinicianGlance: (() -> Unit)? = null,
+    onNavigateToHealthLibrary: (() -> Unit)? = null,
     viewModel: SettingsViewModel = koinViewModel(),
     reminderViewModel: ReminderViewModel = koinViewModel()
 ) {
@@ -290,6 +292,23 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Open Clinician View & PDF Export")
+                }
+
+                if (onNavigateToHealthLibrary != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { onNavigateToHealthLibrary.invoke() },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoStories,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Open Health Sanctuary Library")
+                    }
                 }
             }
         }

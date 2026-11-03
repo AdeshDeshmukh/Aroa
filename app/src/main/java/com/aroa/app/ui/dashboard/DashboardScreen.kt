@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
@@ -71,6 +72,7 @@ import java.time.format.FormatStyle
 @Composable
 fun DashboardScreen(
     modifier: Modifier = Modifier,
+    onNavigateToHealthLibrary: (() -> Unit)? = null,
     viewModel: DashboardViewModel = koinViewModel(),
     symptomViewModel: SymptomViewModel = koinViewModel(),
     userPreferencesDataStore: UserPreferencesDataStore = koinInject()
@@ -492,6 +494,73 @@ fun DashboardScreen(
                 shareSymptoms = userPrefs?.partnerShareSymptoms ?: false,
                 onManageSharing = {}
             )
+        }
+
+        // Health Sanctuary Library Card (Paywall-free medical wisdom)
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color(0xFFFFF7ED)
+            ),
+            border = BorderStroke(1.dp, Color(0xFFF4A261).copy(alpha = 0.35f)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onNavigateToHealthLibrary?.invoke() }
+        ) {
+            Row(
+                modifier = Modifier.padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFF4A261).copy(alpha = 0.18f),
+                    modifier = Modifier.size(46.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.AutoStories,
+                            contentDescription = null,
+                            tint = Color(0xFFD96B82),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Health Sanctuary Library",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF2D2522)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color(0xFF10B981).copy(alpha = 0.15f)
+                        ) {
+                            Text(
+                                text = "PAYWALL-FREE",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF047857),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Explore 7 clinically vetted, offline medical guides on hormonal phases, spotting vs period, BBT rules, PMDD & advocacy.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF5D534F)
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
