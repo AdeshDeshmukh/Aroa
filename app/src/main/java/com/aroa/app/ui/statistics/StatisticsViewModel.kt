@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aroa.app.domain.model.enums.TimeWindow
 import com.aroa.app.domain.usecase.statistics.AnalyzeSymptomPatternsUseCase
+import com.aroa.app.domain.usecase.statistics.GetBbtThermalShiftUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleHistoryUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleStatisticsUseCase
 import com.aroa.app.domain.usecase.statistics.ToggleExcludeCycleUseCase
@@ -21,7 +22,8 @@ class StatisticsViewModel(
     private val getCycleStatisticsUseCase: GetCycleStatisticsUseCase,
     getCycleHistoryUseCase: GetCycleHistoryUseCase,
     private val toggleExcludeCycleUseCase: ToggleExcludeCycleUseCase,
-    analyzeSymptomPatternsUseCase: AnalyzeSymptomPatternsUseCase
+    analyzeSymptomPatternsUseCase: AnalyzeSymptomPatternsUseCase,
+    getBbtThermalShiftUseCase: GetBbtThermalShiftUseCase
 ) : ViewModel() {
 
     private val _selectedTimeWindow = MutableStateFlow(TimeWindow.SIX_MONTHS)
@@ -30,13 +32,15 @@ class StatisticsViewModel(
         _selectedTimeWindow,
         _selectedTimeWindow.flatMapLatest { getCycleStatisticsUseCase(it) },
         getCycleHistoryUseCase(),
-        analyzeSymptomPatternsUseCase()
-    ) { window, stats, history, patternReport ->
+        analyzeSymptomPatternsUseCase(),
+        getBbtThermalShiftUseCase()
+    ) { window, stats, history, patternReport, bbtResult ->
         StatisticsUiState(
             selectedTimeWindow = window,
             statistics = stats,
             historyCycles = history,
             patternReport = patternReport,
+            bbtResult = bbtResult,
             isLoading = false
         )
     }.stateIn(

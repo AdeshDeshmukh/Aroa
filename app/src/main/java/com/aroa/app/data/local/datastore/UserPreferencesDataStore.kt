@@ -104,6 +104,8 @@ class UserPreferencesDataStore(
         preferences[KEY_DISCREET_NOTIFICATIONS] ?: true
     }
 
+    val temperatureUnit: Flow<TemperatureUnit> = userPreferences.map { it.temperatureUnit }
+
     suspend fun setLutealPhaseLength(length: Int) {
         dataStore.edit { it[KEY_LUTEAL_PHASE_LENGTH] = length }
     }
