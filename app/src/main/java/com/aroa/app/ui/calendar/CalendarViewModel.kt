@@ -39,63 +39,69 @@ class CalendarViewModel(
     private val _shortCycleWarningDays = MutableStateFlow<Int?>(null)
     private val _pendingFlowToConfirm = MutableStateFlow<FlowIntensity?>(null)
 
-    private data class CalendarInternalState(
+    private data class CalendarDateState(
         val yearMonth: YearMonth,
-        val selectedDate: LocalDate,
+        val selectedDate: LocalDate
+    )
+
+    private val _dateState = combine(_currentYearMonth, _selectedDate) { ym, sd ->
+        CalendarDateState(ym, sd)
+    }
+
+    private data class CalendarDialogState(
         val isPeriodLogOpen: Boolean,
         val isDayDetailOpen: Boolean,
         val warningDays: Int?,
         val pendingFlow: FlowIntensity?
     )
 
-    private val _internalState = combine(
-        _currentYearMonth,
-        _selectedDate,
+    private val _dialogState = combine(
         _isPeriodLogSheetOpen,
         _isDayDetailSheetOpen,
         _shortCycleWarningDays,
         _pendingFlowToConfirm
-    ) { ym, sd, periodLogOpen, dayDetailOpen, warn, flow ->
-        CalendarInternalState(ym, sd, periodLogOpen, dayDetailOpen, warn, flow)
+    ) { periodLogOpen, dayDetailOpen, warn, flow ->
+        CalendarDialogState(periodLogOpen, dayDetailOpen, warn, flow)
     }
 
     private val userPreferencesFlow = userPreferencesDataStore?.userPreferences ?: flowOf(null)
 
     val uiState: StateFlow<CalendarUiState> = combine(
-        _internalState,
+        _dateState,
+        _dialogState,
         periodDayRepository.getAllPeriodDays(),
         cycleRepository.getAllCycles(),
         userPreferencesFlow
-    ) { state, periodDays, cycles, preferences ->
+    ) { dateState, dialogState, periodDays, cycles, preferences ->
         val suppressFertility = preferences?.suppressFertilityEstimates ?: false
         val lutealPhase = preferences?.lutealPhaseLength ?: 14
 
         val daysMap = buildCalendarDaysMap(
-            yearMonth = state.yearMonth,
+            yearMonth = dateState.yearMonth,
             periodDays = periodDays,
             cycles = cycles,
-            selectedDate = state.selectedDate,
+            selectedDate = dateState.selectedDate,
             suppressFertility = suppressFertility,
             lutealPhaseLength = lutealPhase
         )
 
-        val selectedPeriod = periodDays.firstOrNull { it.date == state.selectedDate }
-        val selectedCycleNumber = computeCycleDayNumber(state.selectedDate, cycles)
-        val selectedDayState = daysMap[state.selectedDate]
+        val selectedPeriod = periodDays.firstOrNull { it.date == dateState.selectedDate }
+        val selectedCycleNumber = computeCycleDayNumber(dateState.selectedDate, cycles)
+        val selectedDayState = daysMap[dateState.selectedDate]
 
         CalendarUiState(
-            currentYearMonth = state.yearMonth,
-            selectedDate = state.selectedDate,
+            currentYearMonth = dateState.yearMonth,
+            selectedDate = dateState.selectedDate,
             daysMap = daysMap,
             selectedDayPeriod = selectedPeriod,
             selectedDayCycleNumber = selectedCycleNumber,
             selectedDayPhase = selectedDayState?.cyclePhase,
             selectedDayIsOvulation = selectedDayState?.isOvulationPredicted ?: false,
             selectedDayIsFertile = selectedDayState?.isFertileWindow ?: false,
-            isPeriodLogSheetOpen = state.isPeriodLogOpen,
-            isDayDetailSheetOpen = state.isDayDetailOpen,
-            shortCycleWarningDays = state.warningDays,
-            pendingFlowToConfirm = state.pendingFlow,
+            isPeriodLogSheetOpen = dialogState.isPeriodLogOpen,
+            isDayDetailSheetOpen = dialogState.isDayDetailOpen,
+            shortCycleWarningDays = dialogState.warningDays,
+            pendingFlowToConfirm = dialogState.pendingFlow,
             isFertilitySuppressed = suppressFertility
         )
     }.stateIn(
