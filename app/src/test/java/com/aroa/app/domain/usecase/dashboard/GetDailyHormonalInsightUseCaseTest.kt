@@ -59,7 +59,7 @@ class GetDailyHormonalInsightUseCaseTest {
             lutealPhaseLength = 14
         )
 
-        assertEquals(CyclePhase.OVULATION, insight.phase)
+        assertEquals(CyclePhase.OVULATORY, insight.phase)
         assertEquals("Peak Ovulatory Radiance", insight.subPhaseTitle)
         assertTrue(insight.headline.contains("Peak Ovulatory Surge"))
         assertTrue(insight.bodySignal.contains("spinnbarkeit") || insight.bodySignal.contains("stretchy"))
@@ -131,6 +131,7 @@ class GetDailyHormonalInsightUseCaseTest {
             periodDuration = 5,
             lutealPhaseLength = 14
         )
-        assertEquals(CyclePhase.OVULATION, insightDay21.phase)
+        assertEquals(CyclePhase.OVULATORY, insightDay21.phase)
     }
 }
+

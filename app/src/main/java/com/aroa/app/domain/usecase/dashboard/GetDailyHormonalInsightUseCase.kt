@@ -73,7 +73,7 @@ class GetDailyHormonalInsightUseCase {
                 DailyHormonalInsight(
                     cycleDay = safeDay,
                     cycleLength = safeCycleLength,
-                    phase = CyclePhase.OVULATION,
+                    phase = CyclePhase.OVULATORY,
                     subPhaseTitle = "Peak Ovulatory Radiance",
                     headline = "Peak Ovulatory Surge: Maximum Stamina & Magnetic Vitality",
                     energyNarrative = "Estrogen reaches its apex alongside a brief testosterone micro-surge, unlocking peak verbal fluency, confident expression, and cellular strength.",
@@ -133,3 +133,4 @@ class GetDailyHormonalInsightUseCase {
         }
     }
 }
+

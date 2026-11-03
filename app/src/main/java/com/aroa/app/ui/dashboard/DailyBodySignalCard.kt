@@ -72,8 +72,9 @@ fun DailyBodySignalCard(
     val phaseColor = when (insight.phase) {
         CyclePhase.MENSTRUAL -> AroaRose
         CyclePhase.FOLLICULAR -> AroaSunriseLilac
-        CyclePhase.OVULATION -> AroaSunsetNectar
+        CyclePhase.OVULATORY -> AroaSunsetNectar
         CyclePhase.LUTEAL -> AroaCashmereTerracotta
+        CyclePhase.UNKNOWN -> AroaSunriseLilac
     }
 
     Card(
@@ -328,3 +329,4 @@ private fun HormoneGauge(
         )
     }
 }
+
