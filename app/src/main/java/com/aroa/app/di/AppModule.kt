@@ -139,6 +139,7 @@ val appModules = module {
     single { ExportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get()) }
     single { ImportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get(), get()) }
     single { GetClinicalReportUseCase(get(), get(), get(), get()) }
+    single { com.aroa.app.domain.usecase.pregnancy.GetPregnancyStatusUseCase(get()) }
 
     // 6. ViewModels (Cross-Platform)
     viewModel { OnboardingViewModel(get()) }

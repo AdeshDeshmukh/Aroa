@@ -31,9 +31,17 @@ class AnalyzeSymptomPatternsUseCase(
             cycleRepository.getAllCycles(),
             dailyLogRepository.getDailyLogsInRange(evaluationPeriodStart, today),
             symptomRepository.getCategoriesWithOptions(),
-            userPreferencesDataStore.lutealPhaseLength
-        ) { allCycles, dailyLogs, categories, lutealPhaseLength ->
-            analyze(allCycles, dailyLogs, categories, lutealPhaseLength)
+            userPreferencesDataStore.userPreferences
+        ) { allCycles, dailyLogs, categories, prefs ->
+            if (prefs.trackingMode == com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY) {
+                CyclePatternReport(
+                    evaluatedCycleCount = 0,
+                    anomalies = emptyList(),
+                    recurringSymptoms = emptyList()
+                )
+            } else {
+                analyze(allCycles, dailyLogs, categories, prefs.lutealPhaseLength)
+            }
         }
     }
 

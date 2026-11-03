@@ -218,5 +218,35 @@ class SettingsViewModelTest {
         viewModel.clearErrorMessage()
         assertEquals(null, viewModel.uiState.value.errorMessage)
     }
+
+    @Test
+    fun `setTrackingMode updates datastore`() = runTest(testDispatcher) {
+        coEvery { userPreferencesDataStore.setTrackingMode(any()) } returns Unit
+
+        viewModel.setTrackingMode(com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { userPreferencesDataStore.setTrackingMode(com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY) }
+    }
+
+    @Test
+    fun `setPregnancyDates calls datastore`() = runTest(testDispatcher) {
+        coEvery { userPreferencesDataStore.setPregnancyDates(any(), any()) } returns Unit
+
+        viewModel.setPregnancyDates("2026-01-01", "2026-10-08")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { userPreferencesDataStore.setPregnancyDates("2026-01-01", "2026-10-08") }
+    }
+
+    @Test
+    fun `setPostpartumDeliveryDate calls datastore`() = runTest(testDispatcher) {
+        coEvery { userPreferencesDataStore.setPostpartumDeliveryDate(any()) } returns Unit
+
+        viewModel.setPostpartumDeliveryDate("2026-10-01")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { userPreferencesDataStore.setPostpartumDeliveryDate("2026-10-01") }
+    }
 }
 

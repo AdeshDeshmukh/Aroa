@@ -51,10 +51,32 @@ class SettingsViewModel(
                         partnerPairingCode = prefs.partnerPairingCode,
                         partnerShareCyclePhase = prefs.partnerShareCyclePhase,
                         partnerShareMood = prefs.partnerShareMood,
-                        partnerShareSymptoms = prefs.partnerShareSymptoms
+                        partnerShareSymptoms = prefs.partnerShareSymptoms,
+                        trackingMode = prefs.trackingMode,
+                        pregnancyLmpDate = prefs.pregnancyLmpDate,
+                        pregnancyDueDate = prefs.pregnancyDueDate,
+                        postpartumDeliveryDate = prefs.postpartumDeliveryDate
                     )
                 }
             }
+        }
+    }
+
+    fun setTrackingMode(mode: com.aroa.app.domain.model.enums.TrackingMode) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setTrackingMode(mode)
+        }
+    }
+
+    fun setPregnancyDates(lmpDate: String, dueDate: String) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPregnancyDates(lmpDate, dueDate)
+        }
+    }
+
+    fun setPostpartumDeliveryDate(deliveryDate: String) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPostpartumDeliveryDate(deliveryDate)
         }
     }
 
