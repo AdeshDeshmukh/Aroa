@@ -1,6 +1,8 @@
 package com.aroa.app.ui.settings
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
@@ -28,6 +31,8 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -78,14 +83,49 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let {
+            try {
+                context.contentResolver.openOutputStream(it)?.use { outputStream ->
+                    uiState.exportedJson?.let { json ->
+                        outputStream.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                }
+                Toast.makeText(context, "Encrypted backup saved securely.", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, "Export failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            } finally {
+                viewModel.clearExportedDataNotice()
+            }
+        } ?: viewModel.clearExportedDataNotice()
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let {
+            try {
+                val json = context.contentResolver.openInputStream(it)?.use { inputStream ->
+                    inputStream.bufferedReader().readText()
+                }
+                if (!json.isNullOrBlank()) {
+                    viewModel.importData(json)
+                } else {
+                    Toast.makeText(context, "Selected backup file was empty.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(context, "Failed to read backup: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     LaunchedEffect(uiState.exportedJson) {
         val exported = uiState.exportedJson
         if (exported != null) {
-            Toast.makeText(
-                context,
-                context.getString(R.string.settings_data_exported_success, exported.length),
-                Toast.LENGTH_LONG
-            ).show()
+            val fileName = "aroa_backup_${System.currentTimeMillis()}.json"
+            exportLauncher.launch(fileName)
         }
     }
 
@@ -483,7 +523,7 @@ fun SettingsScreen(
             // Export Backup Button
             OutlinedButton(
                 onClick = { viewModel.exportData() },
-                enabled = !uiState.isExporting,
+                enabled = !uiState.isExporting && !uiState.isImporting,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
@@ -493,6 +533,7 @@ fun SettingsScreen(
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
+                    Text("Exporting Backup...")
                 } else {
                     Icon(
                         imageVector = Icons.Default.Download,
@@ -500,8 +541,37 @@ fun SettingsScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_export_data))
                 }
-                Text(stringResource(R.string.action_export_data))
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Import / Restore Backup Button
+            OutlinedButton(
+                onClick = {
+                    importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+                },
+                enabled = !uiState.isImporting && !uiState.isExporting,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                if (uiState.isImporting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Restoring Health Data...")
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Upload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_import_data))
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -560,6 +630,73 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { viewModel.showDeleteConfirmation(false) }) {
                     Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    // Import Success Dialog
+    if (uiState.importSuccessMessage != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.clearImportSuccessNotice() },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(36.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.import_backup_success_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = uiState.importSuccessMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.clearImportSuccessNotice() },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(stringResource(R.string.action_confirm))
+                }
+            }
+        )
+    }
+
+    // Generic Error Dialog
+    if (uiState.errorMessage != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.clearErrorMessage() },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(36.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "Notice",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = uiState.errorMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.clearErrorMessage() }) {
+                    Text("OK")
                 }
             }
         )

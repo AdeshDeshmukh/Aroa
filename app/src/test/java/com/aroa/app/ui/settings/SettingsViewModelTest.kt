@@ -6,6 +6,8 @@ import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
+import com.aroa.app.domain.usecase.settings.ImportEncryptedBackupUseCase
+import com.aroa.app.domain.usecase.settings.RestoreResult
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -30,6 +32,7 @@ class SettingsViewModelTest {
     private val userPreferencesDataStore = mockk<UserPreferencesDataStore>(relaxed = true)
     private val deleteAllDataUseCase = mockk<DeleteAllDataUseCase>(relaxed = true)
     private val exportEncryptedBackupUseCase = mockk<ExportEncryptedBackupUseCase>(relaxed = true)
+    private val importEncryptedBackupUseCase = mockk<ImportEncryptedBackupUseCase>(relaxed = true)
 
     private val preferencesFlow = MutableStateFlow(
         UserPreferences(
@@ -51,7 +54,8 @@ class SettingsViewModelTest {
         viewModel = SettingsViewModel(
             userPreferencesDataStore = userPreferencesDataStore,
             deleteAllDataUseCase = deleteAllDataUseCase,
-            exportEncryptedBackupUseCase = exportEncryptedBackupUseCase
+            exportEncryptedBackupUseCase = exportEncryptedBackupUseCase,
+            importEncryptedBackupUseCase = importEncryptedBackupUseCase
         )
     }
 
@@ -172,6 +176,46 @@ class SettingsViewModelTest {
         assertTrue(code.startsWith("AROA-"))
         assertEquals(11, code.length) // "AROA-" (5) + 6 chars = 11
         coVerify { userPreferencesDataStore.setPartnerConnection(false, "", code) }
+    }
+
+    @Test
+    fun `importData success updates importSuccessMessage`() = runTest(testDispatcher) {
+        val mockResult = RestoreResult(
+            cyclesRestored = 3,
+            periodDaysRestored = 12,
+            dailyLogsRestored = 45,
+            symptomsRestored = 18,
+            remindersRestored = 2,
+            profileRestored = true
+        )
+        coEvery { importEncryptedBackupUseCase(any()) } returns mockResult
+
+        viewModel.importData("{}")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isImporting)
+        assertNotNull(state.importSuccessMessage)
+        assertTrue(state.importSuccessMessage!!.contains("3 cycles"))
+        assertTrue(state.importSuccessMessage!!.contains("12 period days"))
+
+        viewModel.clearImportSuccessNotice()
+        assertEquals(null, viewModel.uiState.value.importSuccessMessage)
+    }
+
+    @Test
+    fun `importData failure updates errorMessage`() = runTest(testDispatcher) {
+        coEvery { importEncryptedBackupUseCase(any()) } throws IllegalArgumentException("Invalid payload")
+
+        viewModel.importData("invalid")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertFalse(state.isImporting)
+        assertEquals("Invalid payload", state.errorMessage)
+
+        viewModel.clearErrorMessage()
+        assertEquals(null, viewModel.uiState.value.errorMessage)
     }
 }
 
