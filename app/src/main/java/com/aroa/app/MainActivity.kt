@@ -85,7 +85,11 @@ class MainActivity : FragmentActivity() {
                             AroaNavHost(startDestination = AroaDestination.Onboarding.route)
                         }
                         true -> {
-                            AroaNavHost(startDestination = AroaDestination.Dashboard.route)
+                            val openPeriodLog = intent?.getBooleanExtra(com.aroa.app.widget.AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
+                            AroaNavHost(
+                                startDestination = AroaDestination.Dashboard.route,
+                                initialOpenPeriodLog = openPeriodLog
+                            )
                         }
                     }
                 }
@@ -96,6 +100,7 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         lastBackgroundTimestamp = System.currentTimeMillis()
+        com.aroa.app.widget.AroaWidgetUpdater.updateAllWidgets(this)
     }
 
     override fun onResume() {

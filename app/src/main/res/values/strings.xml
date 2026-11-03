@@ -188,4 +188,11 @@
     <!-- Clinician & Doctor Export -->
     <string name="nav_clinician_glance">Doctor &amp; Clinical Glance</string>
     <string name="clinical_report_title">Clinical Cycle Summary</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_name">Aroa Cycle Glance</string>
+    <string name="widget_description">Glance cycle day, phase estimates, and quick-log today\'s flow.</string>
+    <string name="widget_log_flow">+ Log Flow</string>
+    <string name="widget_flow_logged">Flow Logged</string>
+    <string name="widget_discreet_title">Cycle Day %1$d</string>
 </resources>

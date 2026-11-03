@@ -53,6 +53,19 @@
             </intent-filter>
         </receiver>
 
+        <!-- Home Screen Cycle Glance Widget -->
+        <receiver
+            android:name=".widget.AroaCycleWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.aroa.app.ACTION_UPDATE_ALL_WIDGETS" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aroa_cycle_widget_info" />
+        </receiver>
+
     </application>
 
 </manifest>
