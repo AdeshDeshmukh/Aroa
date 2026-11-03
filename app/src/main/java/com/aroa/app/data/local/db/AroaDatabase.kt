@@ -69,6 +69,13 @@ abstract class AroaDatabase : RoomDatabase() {
                 isEnabled = false,
                 timeOfDay = java.time.LocalTime.of(21, 0),
                 isDiscreet = true
+            ),
+            ReminderEntity(
+                id = "rem_pill_reminder",
+                type = com.aroa.app.domain.model.enums.ReminderType.PILL_REMINDER,
+                isEnabled = false,
+                timeOfDay = java.time.LocalTime.of(20, 0),
+                isDiscreet = true
             )
         )
         val DEFAULT_CATEGORIES = listOf(

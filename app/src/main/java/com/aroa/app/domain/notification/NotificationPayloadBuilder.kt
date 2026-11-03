@@ -12,6 +12,7 @@ object NotificationPayloadBuilder {
 
     const val CHANNEL_PERIOD = "aroa_period_reminders"
     const val CHANNEL_SYMPTOMS = "aroa_symptom_reminders"
+    const val CHANNEL_PILL = "aroa_pill_reminders"
 
     const val DISCREET_TITLE = "Aroa"
     const val DISCREET_BODY = "You have a reminder"
@@ -31,6 +32,7 @@ object NotificationPayloadBuilder {
             ReminderType.PERIOD_APPROACHING,
             ReminderType.PERIOD_LATE,
             ReminderType.FERTILE_WINDOW -> CHANNEL_PERIOD
+            ReminderType.PILL_REMINDER -> CHANNEL_PILL
             else -> CHANNEL_SYMPTOMS
         }
 

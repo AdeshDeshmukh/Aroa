@@ -6,6 +6,7 @@ import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.usecase.reminder.GetRemindersUseCase
 import com.aroa.app.domain.usecase.reminder.ToggleReminderUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateDiscreetModeUseCase
+import com.aroa.app.domain.usecase.reminder.UpdateReminderDaysBeforeUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateReminderTimeUseCase
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +19,8 @@ class ReminderViewModel(
     getRemindersUseCase: GetRemindersUseCase,
     private val toggleReminderUseCase: ToggleReminderUseCase,
     private val updateReminderTimeUseCase: UpdateReminderTimeUseCase,
-    private val updateDiscreetModeUseCase: UpdateDiscreetModeUseCase
+    private val updateDiscreetModeUseCase: UpdateDiscreetModeUseCase,
+    private val updateReminderDaysBeforeUseCase: UpdateReminderDaysBeforeUseCase
 ) : ViewModel() {
 
     val uiState: StateFlow<ReminderUiState> = getRemindersUseCase().map { list ->
@@ -40,6 +42,12 @@ class ReminderViewModel(
     fun onUpdateTime(type: ReminderType, time: LocalTime) {
         viewModelScope.launch {
             updateReminderTimeUseCase(type, time)
+        }
+    }
+
+    fun onUpdateDaysBefore(type: ReminderType, daysBefore: Int) {
+        viewModelScope.launch {
+            updateReminderDaysBeforeUseCase(type, daysBefore)
         }
     }
 

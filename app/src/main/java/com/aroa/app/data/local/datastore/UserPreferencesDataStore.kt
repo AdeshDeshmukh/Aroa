@@ -100,6 +100,10 @@ class UserPreferencesDataStore(
         preferences[KEY_LUTEAL_PHASE_LENGTH] ?: 14
     }
 
+    val discreetNotifications: Flow<Boolean> = dataStore.data.map { preferences ->
+        preferences[KEY_DISCREET_NOTIFICATIONS] ?: true
+    }
+
     suspend fun setLutealPhaseLength(length: Int) {
         dataStore.edit { it[KEY_LUTEAL_PHASE_LENGTH] = length }
     }
