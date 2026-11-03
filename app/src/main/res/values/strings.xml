@@ -101,8 +101,10 @@
     <string name="privacy_title">Privacy &amp; Security</string>
     <string name="privacy_guarantee">All your health data is stored encrypted on this device.</string>
     <string name="action_export_data">Export Health Data</string>
+    <string name="action_import_data">Import / Restore Backup</string>
     <string name="action_export_diagnostics">Export Diagnostic Log</string>
     <string name="action_delete_all_data">Delete All Data</string>
+    <string name="import_backup_success_title">Data Sovereignty Restored</string>
     <string name="confirm_delete_title">Permanently delete all data?</string>
     <string name="confirm_delete_message">This will erase all historical cycles, logs, and preferences. This action cannot be undone.</string>
 

@@ -25,6 +25,8 @@ data class SettingsUiState(
     val partnerShareSymptoms: Boolean = false,
     val isExporting: Boolean = false,
     val exportedJson: String? = null,
+    val isImporting: Boolean = false,
+    val importSuccessMessage: String? = null,
     val showDeleteConfirmDialog: Boolean = false,
     val isDeleting: Boolean = false,
     val isDataDeleted: Boolean = false,

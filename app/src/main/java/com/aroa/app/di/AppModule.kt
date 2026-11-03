@@ -32,6 +32,7 @@ import com.aroa.app.notification.AndroidReminderScheduler
 import com.aroa.app.notification.ReminderScheduler
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
+import com.aroa.app.domain.usecase.settings.ImportEncryptedBackupUseCase
 import com.aroa.app.domain.usecase.symptom.GetDailyLogUseCase
 import com.aroa.app.domain.usecase.symptom.GetSymptomCatalogUseCase
 import com.aroa.app.domain.usecase.symptom.SaveDailyLogDetailsUseCase
@@ -130,6 +131,7 @@ val appModules = module {
     single { UpdateDiscreetModeUseCase(get()) }
     single { DeleteAllDataUseCase(get(), get(), get(), get(), get(), get(), get()) }
     single { ExportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get()) }
+    single { ImportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get(), get()) }
     single { GetClinicalReportUseCase(get(), get(), get(), get()) }
 
     // 6. ViewModels (Cross-Platform)
@@ -139,6 +141,6 @@ val appModules = module {
     viewModel { SymptomViewModel(get(), get(), get(), get()) }
     viewModel { StatisticsViewModel(get(), get(), get()) }
     viewModel { ReminderViewModel(get(), get(), get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get()) }
     viewModel { ClinicianGlanceViewModel(get()) }
 }
