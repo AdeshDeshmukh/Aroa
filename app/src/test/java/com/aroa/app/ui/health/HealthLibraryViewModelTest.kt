@@ -30,11 +30,11 @@ class HealthLibraryViewModelTest {
         id = "test_topic",
         title = "Test Guide",
         subtitle = "Test Subtitle",
-        category = HealthCategory.CYCLE_HORMONES,
-        readingTimeMinutes = 4,
-        summary = "Test summary",
+        category = HealthCategory.HORMONES,
+        readTimeMinutes = 4,
         sections = emptyList(),
-        citations = listOf("ACOG 2023"),
+        clinicalTakeaway = "Test clinical takeaway",
+        whenToConsultDoctor = "Contact doctor when needed",
         tags = listOf("tag1")
     )
 
@@ -63,13 +63,13 @@ class HealthLibraryViewModelTest {
 
     @Test
     fun `onCategorySelected toggles category selection`() = runTest {
-        every { getHealthTopicsUseCase(HealthCategory.CYCLE_HORMONES, "") } returns flowOf(listOf(mockTopic))
+        every { getHealthTopicsUseCase(HealthCategory.HORMONES, "") } returns flowOf(listOf(mockTopic))
 
-        viewModel.onCategorySelected(HealthCategory.CYCLE_HORMONES)
-        assertEquals(HealthCategory.CYCLE_HORMONES, viewModel.uiState.value.selectedCategory)
+        viewModel.onCategorySelected(HealthCategory.HORMONES)
+        assertEquals(HealthCategory.HORMONES, viewModel.uiState.value.selectedCategory)
 
         // Toggling same category unselects it (turns into null)
-        viewModel.onCategorySelected(HealthCategory.CYCLE_HORMONES)
+        viewModel.onCategorySelected(HealthCategory.HORMONES)
         assertNull(viewModel.uiState.value.selectedCategory)
     }
 

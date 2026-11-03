@@ -23,17 +23,17 @@ class HealthLibraryRepositoryImplTest {
         val topics = repository.getAllTopics()
         assertEquals(7, topics.size)
         assertTrue(topics.all { it.sections.isNotEmpty() })
-        assertTrue(topics.all { it.citations.isNotEmpty() })
+        assertTrue(topics.all { it.clinicalTakeaway.isNotBlank() })
     }
 
     @Test
     fun `getTopicById with valid id returns complete topic`() = runTest {
-        val topic = repository.getTopicById("spotting_vs_period")
+        val topic = repository.getTopicById("topic_spotting_vs_period")
         assertNotNull(topic)
-        assertEquals("spotting_vs_period", topic?.id)
-        assertEquals("Spotting vs. Period Bleeding: Clinical Distinctions", topic?.title)
+        assertEquals("topic_spotting_vs_period", topic?.id)
+        assertTrue(topic?.title?.contains("Spotting vs. Period Flow") == true)
         assertTrue(topic?.sections?.isNotEmpty() == true)
-        assertTrue(topic?.citations?.isNotEmpty() == true)
+        assertTrue(topic?.clinicalTakeaway?.isNotBlank() == true)
     }
 
     @Test
@@ -44,25 +44,25 @@ class HealthLibraryRepositoryImplTest {
 
     @Test
     fun `getTopicsByCategory returns only matching category`() = runTest {
-        val fertTopics = repository.getTopicsByCategory(HealthCategory.FERTILITY_CONCEPTION)
+        val fertTopics = repository.getTopicsByCategory(HealthCategory.FERTILITY)
         assertTrue(fertTopics.isNotEmpty())
-        assertTrue(fertTopics.all { it.category == HealthCategory.FERTILITY_CONCEPTION })
+        assertTrue(fertTopics.all { it.category == HealthCategory.FERTILITY })
 
-        val conditionTopics = repository.getTopicsByCategory(HealthCategory.CONDITIONS_ADVOCACY)
-        assertTrue(conditionTopics.isNotEmpty())
-        assertTrue(conditionTopics.all { it.category == HealthCategory.CONDITIONS_ADVOCACY })
+        val clinicalTopics = repository.getTopicsByCategory(HealthCategory.CLINICAL_GUIDES)
+        assertTrue(clinicalTopics.isNotEmpty())
+        assertTrue(clinicalTopics.all { it.category == HealthCategory.CLINICAL_GUIDES })
     }
 
     @Test
-    fun `searchTopics filters by title, subtitle, summary or tags`() = runTest {
+    fun `searchTopics filters by title, subtitle, or tags`() = runTest {
         val cortisolResults = repository.searchTopics("cortisol")
-        assertTrue(cortisolResults.any { it.id == "stress_cortisol_ovulation" })
+        assertTrue(cortisolResults.any { it.id == "topic_cortisol_delayed_ovulation" })
 
         val bbtResults = repository.searchTopics("3-over-6")
-        assertTrue(bbtResults.any { it.id == "bbt_3_over_6_rule" })
+        assertTrue(bbtResults.any { it.id == "topic_bbt_3_over_6_rule" })
 
-        val cervicalResults = repository.searchTopics("egg-white")
-        assertTrue(cervicalResults.any { it.id == "cervical_mucus_grading" })
+        val cervicalResults = repository.searchTopics("cervical")
+        assertTrue(cervicalResults.any { it.id == "topic_cervical_mucus_grading" })
 
         val emptyResults = repository.searchTopics("completely_irrelevant_query_12345")
         assertTrue(emptyResults.isEmpty())
