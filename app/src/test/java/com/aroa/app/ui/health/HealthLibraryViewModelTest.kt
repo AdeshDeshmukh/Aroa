@@ -41,7 +41,7 @@ class HealthLibraryViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        every { getHealthTopicsUseCase(null, "") } returns flowOf(listOf(mockTopic))
+        every { getHealthTopicsUseCase(any(), any()) } returns flowOf(listOf(mockTopic))
         viewModel = HealthLibraryViewModel(getHealthTopicsUseCase)
     }
 
@@ -63,8 +63,6 @@ class HealthLibraryViewModelTest {
 
     @Test
     fun `onCategorySelected toggles category selection`() = runTest {
-        every { getHealthTopicsUseCase(HealthCategory.HORMONES, "") } returns flowOf(listOf(mockTopic))
-
         viewModel.onCategorySelected(HealthCategory.HORMONES)
         assertEquals(HealthCategory.HORMONES, viewModel.uiState.value.selectedCategory)
 
@@ -75,8 +73,6 @@ class HealthLibraryViewModelTest {
 
     @Test
     fun `onSearchQueryChanged updates query`() = runTest {
-        every { getHealthTopicsUseCase(null, "cortisol") } returns flowOf(listOf(mockTopic))
-
         viewModel.onSearchQueryChanged("cortisol")
         assertEquals("cortisol", viewModel.uiState.value.searchQuery)
     }

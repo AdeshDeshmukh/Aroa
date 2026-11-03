@@ -40,7 +40,7 @@ class HealthLibraryViewModel(
         }
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = SharingStarted.Eagerly,
         initialValue = HealthLibraryUiState(isLoading = true)
     )
 
@@ -56,3 +56,4 @@ class HealthLibraryViewModel(
         _selectedTopic.value = topic
     }
 }
+
