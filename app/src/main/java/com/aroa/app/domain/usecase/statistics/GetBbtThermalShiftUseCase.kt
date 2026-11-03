@@ -3,6 +3,7 @@ package com.aroa.app.domain.usecase.statistics
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.calculator.BbtThermalShiftCalculator
 import com.aroa.app.domain.model.BbtThermalShiftResult
+import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.DailyLogRepository
 import kotlinx.coroutines.flow.Flow
@@ -14,7 +15,7 @@ import java.time.LocalDate
 private data class BbtCycleParams(
     val cycleStart: LocalDate,
     val cycleEnd: LocalDate,
-    val unit: com.aroa.app.data.local.datastore.TemperatureUnit
+    val unit: TemperatureUnit
 )
 
 class GetBbtThermalShiftUseCase(
