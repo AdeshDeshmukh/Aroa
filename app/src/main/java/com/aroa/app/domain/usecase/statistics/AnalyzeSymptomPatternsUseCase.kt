@@ -35,7 +35,8 @@ class AnalyzeSymptomPatternsUseCase(
         ) { allCycles, dailyLogs, categories, prefs ->
             if (prefs.trackingMode == com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY) {
                 CyclePatternReport(
-                    evaluatedCycleCount = 0,
+                    completedCyclesCount = 0,
+                    hasSufficientData = false,
                     anomalies = emptyList(),
                     recurringSymptoms = emptyList()
                 )

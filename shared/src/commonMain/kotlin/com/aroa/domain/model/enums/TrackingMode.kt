@@ -5,3 +5,4 @@ enum class TrackingMode {
     PREGNANCY,
     POSTPARTUM
 }
+

@@ -47,3 +47,4 @@ data class KickCounterRecord(
     val durationMinutes: Int = 0,
     val isCompleted: Boolean = false
 )
+
