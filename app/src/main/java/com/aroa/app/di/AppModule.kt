@@ -36,7 +36,9 @@ import com.aroa.app.domain.usecase.symptom.ToggleSymptomUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleHistoryUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleStatisticsUseCase
 import com.aroa.app.domain.usecase.statistics.ToggleExcludeCycleUseCase
+import com.aroa.app.domain.usecase.clinical.GetClinicalReportUseCase
 import com.aroa.app.ui.calendar.CalendarViewModel
+import com.aroa.app.ui.clinical.ClinicianGlanceViewModel
 import com.aroa.app.ui.dashboard.DashboardViewModel
 import com.aroa.app.ui.onboarding.OnboardingViewModel
 import com.aroa.app.ui.reminder.ReminderViewModel
@@ -122,6 +124,7 @@ val appModules = module {
     single { UpdateDiscreetModeUseCase(get()) }
     single { DeleteAllDataUseCase(get(), get(), get(), get(), get(), get(), get()) }
     single { ExportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get()) }
+    single { GetClinicalReportUseCase(get(), get(), get(), get()) }
 
     // 6. ViewModels (Cross-Platform)
     viewModel { OnboardingViewModel(get()) }
@@ -131,4 +134,5 @@ val appModules = module {
     viewModel { StatisticsViewModel(get(), get(), get()) }
     viewModel { ReminderViewModel(get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get()) }
+    viewModel { ClinicianGlanceViewModel(get()) }
 }

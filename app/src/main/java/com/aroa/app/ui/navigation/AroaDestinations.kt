@@ -51,6 +51,11 @@ sealed class AroaDestination(
         unselectedIcon = Icons.Outlined.Settings
     )
 
+    data object ClinicianGlance : AroaDestination(
+        route = "clinician_glance",
+        titleResId = R.string.nav_clinician_glance
+    )
+
     companion object {
         val bottomNavDestinations = listOf(Dashboard, Calendar, Statistics, Settings)
     }
