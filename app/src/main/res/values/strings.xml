@@ -174,4 +174,8 @@
     <string name="partner_share_mood_desc">Helps partner offer better comfort and empathy</string>
     <string name="partner_share_symptoms">Share Physical Symptoms</string>
     <string name="partner_share_symptoms_desc">Share general cramps, fatigue, and headache status</string>
+
+    <!-- Clinician & Doctor Export -->
+    <string name="nav_clinician_glance">Doctor &amp; Clinical Glance</string>
+    <string name="clinical_report_title">Clinical Cycle Summary</string>
 </resources>
