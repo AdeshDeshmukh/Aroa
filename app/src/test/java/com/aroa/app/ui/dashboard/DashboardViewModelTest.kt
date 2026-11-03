@@ -66,6 +66,28 @@ class DashboardViewModelTest {
         assertEquals(CyclePhase.FOLLICULAR, viewModel.uiState.value.currentPhase)
         assertEquals(16, viewModel.uiState.value.countdownDays)
         assertFalse(viewModel.uiState.value.isCurrentlyBleeding)
+        assertEquals(com.aroa.app.domain.model.enums.TrackingMode.MENSTRUAL, viewModel.uiState.value.trackingMode)
+    }
+
+    @Test
+    fun `uiState emits pregnancy status when in pregnancy tracking mode`() = runTest {
+        val pregnancyData = mockDashboardData.copy(
+            trackingMode = com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY,
+            periodPrediction = null,
+            countdownDays = null,
+            daysLate = null,
+            pregnancyStatus = com.aroa.app.domain.calculator.PregnancyCalculator.calculatePregnancyStatus(
+                lmpDate = LocalDate.now().minusWeeks(10),
+                today = LocalDate.now()
+            )
+        )
+        coEvery { getDashboardDataUseCase.invoke(any()) } returns flowOf(pregnancyData)
+        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY, vm.uiState.value.trackingMode)
+        org.junit.jupiter.api.Assertions.assertNotNull(vm.uiState.value.pregnancyStatus)
+        assertEquals(10, vm.uiState.value.pregnancyStatus?.gestationalAgeWeeks)
     }
 
     @Test

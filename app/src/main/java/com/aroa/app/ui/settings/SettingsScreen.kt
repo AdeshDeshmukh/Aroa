@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MedicalServices
@@ -44,6 +45,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -52,12 +54,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.aroa.app.domain.model.enums.TrackingMode
 import androidx.compose.ui.unit.dp
 import com.aroa.app.R
 import com.aroa.app.domain.model.enums.TemperatureUnit
@@ -289,6 +296,139 @@ fun SettingsScreen(
 
         // Section: Clinical Disclaimer (Mandatory)
         MedicalDisclaimerCard()
+
+        // Section: Life Stage & Sanctuary Mode
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFF59E0B).copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Favorite,
+                            contentDescription = null,
+                            tint = Color(0xFFF59E0B),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Life Stage & Tracking Sanctuary",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = uiState.trackingMode.title,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFF59E0B)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Mode Chips
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TrackingMode.values().forEach { mode ->
+                        val isSelected = uiState.trackingMode == mode
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { viewModel.setTrackingMode(mode) },
+                            label = { Text(mode.title, style = MaterialTheme.typography.labelSmall) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(0xFFF59E0B).copy(alpha = 0.2f),
+                                selectedLabelColor = Color(0xFFB45309)
+                            )
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = uiState.trackingMode.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+
+                if (uiState.trackingMode == TrackingMode.PREGNANCY) {
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    var lmpInput by remember(uiState.pregnancyLmpDate) { mutableStateOf(uiState.pregnancyLmpDate) }
+                    var dueInput by remember(uiState.pregnancyDueDate) { mutableStateOf(uiState.pregnancyDueDate) }
+
+                    OutlinedTextField(
+                        value = lmpInput,
+                        onValueChange = { lmpInput = it },
+                        label = { Text("Last Menstrual Period (YYYY-MM-DD)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = dueInput,
+                        onValueChange = { dueInput = it },
+                        label = { Text("Estimated Due Date (Optional, YYYY-MM-DD)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = { viewModel.setPregnancyDates(lmpInput, dueInput) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B))
+                    ) {
+                        Text("Save Pregnancy Milestone Dates")
+                    }
+                }
+
+                if (uiState.trackingMode == TrackingMode.POSTPARTUM) {
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    var deliveryInput by remember(uiState.postpartumDeliveryDate) { mutableStateOf(uiState.postpartumDeliveryDate) }
+
+                    OutlinedTextField(
+                        value = deliveryInput,
+                        onValueChange = { deliveryInput = it },
+                        label = { Text("Delivery Date (YYYY-MM-DD)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = { viewModel.setPostpartumDeliveryDate(deliveryInput) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9F7AEA))
+                    ) {
+                        Text("Save Postpartum Healing Date")
+                    }
+                }
+            }
+        }
 
         // Section 1: Appearance
         SettingsSection(

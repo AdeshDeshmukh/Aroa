@@ -1,6 +1,7 @@
 package com.aroa.app.ui.settings
 
 import com.aroa.app.domain.model.enums.TemperatureUnit
+import com.aroa.app.domain.model.enums.TrackingMode
 
 data class SettingsUiState(
     val themeMode: String = "SYSTEM",
@@ -23,6 +24,10 @@ data class SettingsUiState(
     val partnerShareCyclePhase: Boolean = true,
     val partnerShareMood: Boolean = true,
     val partnerShareSymptoms: Boolean = false,
+    val trackingMode: TrackingMode = TrackingMode.MENSTRUAL,
+    val pregnancyLmpDate: String = "",
+    val pregnancyDueDate: String = "",
+    val postpartumDeliveryDate: String = "",
     val isExporting: Boolean = false,
     val exportedJson: String? = null,
     val isImporting: Boolean = false,

@@ -54,6 +54,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aroa.app.R
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.model.enums.FlowIntensity
+import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.ui.calendar.PeriodLogSheet
 import com.aroa.app.ui.common.MedicalDisclaimerCard
 import com.aroa.app.ui.partner.PartnerStatusCard
@@ -127,27 +128,37 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Hero Component: Aroa Cycle Ring
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AroaCycleRing(
-                    cycleDay = uiState.cycleDay,
-                    totalCycleDays = uiState.totalCycleDays,
-                    currentPhase = uiState.currentPhase,
-                    countdownDays = uiState.countdownDays,
-                    daysLate = uiState.daysLate
-                )
+        // Hero Component: Mode-Specific Sanctuary Hero
+        when {
+            uiState.trackingMode == TrackingMode.PREGNANCY && uiState.pregnancyStatus != null -> {
+                PregnancyDashboardCard(status = uiState.pregnancyStatus!!)
+            }
+            uiState.trackingMode == TrackingMode.POSTPARTUM && uiState.postpartumStatus != null -> {
+                PostpartumDashboardCard(status = uiState.postpartumStatus!!)
+            }
+            else -> {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AroaCycleRing(
+                            cycleDay = uiState.cycleDay,
+                            totalCycleDays = uiState.totalCycleDays,
+                            currentPhase = uiState.currentPhase,
+                            countdownDays = uiState.countdownDays,
+                            daysLate = uiState.daysLate
+                        )
+                    }
+                }
             }
         }
 
@@ -158,20 +169,22 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(
-                onClick = viewModel::onOpenPeriodLogSheet,
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Icon(Icons.Filled.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    text = stringResource(R.string.action_log_period),
-                    fontWeight = FontWeight.SemiBold
-                )
+            if (uiState.trackingMode == TrackingMode.MENSTRUAL) {
+                Button(
+                    onClick = viewModel::onOpenPeriodLogSheet,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Icon(Icons.Filled.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_log_period),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
 
             OutlinedButton(
@@ -183,7 +196,7 @@ fun DashboardScreen(
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
-                    text = stringResource(R.string.action_log_symptoms),
+                    text = if (uiState.trackingMode == TrackingMode.MENSTRUAL) stringResource(R.string.action_log_symptoms) else "Log Daily Vitals",
                     fontWeight = FontWeight.SemiBold
                 )
             }
