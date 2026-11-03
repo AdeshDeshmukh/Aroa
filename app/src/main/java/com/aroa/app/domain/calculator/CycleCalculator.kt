@@ -134,8 +134,55 @@ object CycleCalculator {
         else -> CycleRegularity.HIGHLY_IRREGULAR
     }
 
+    data class OutlierDetectionResult(
+        val inliers: List<Cycle>,
+        val outliers: List<Cycle>
+    )
+
     /**
-     * Predicts the next period start, end, estimated ovulation, and fertile window.
+     * Filters anomalous cycle lengths (e.g. from acute stress, illness, travel, emergency contraception)
+     * using Interquartile Range (IQR) when >= 4 cycles exist, or physiological bounds [18, 55] when < 4.
+     */
+    fun filterCycleOutliers(cycles: List<Cycle>): OutlierDetectionResult {
+        val usable = cycles.filter { !it.isExcludedFromCalculations && it.cycleLength != null }
+        if (usable.size < 4) {
+            val inliers = usable.filter { it.cycleLength!! in 18..55 }
+            val outliers = usable.filter { it.cycleLength!! !in 18..55 }
+            return OutlierDetectionResult(inliers = inliers, outliers = outliers)
+        }
+
+        val sortedLengths = usable.map { it.cycleLength!! }.sorted()
+        val q1Index = (sortedLengths.size * 0.25).toInt().coerceIn(0, sortedLengths.lastIndex)
+        val q3Index = (sortedLengths.size * 0.75).toInt().coerceIn(0, sortedLengths.lastIndex)
+        val q1 = sortedLengths[q1Index]
+        val q3 = sortedLengths[q3Index]
+        val iqr = maxOf(q3 - q1, 2)
+
+        val lowerBound = maxOf(18.0, q1 - 1.5 * iqr)
+        val upperBound = minOf(55.0, q3 + 1.5 * iqr)
+
+        val inliers = mutableListOf<Cycle>()
+        val outliers = mutableListOf<Cycle>()
+
+        for (cycle in usable) {
+            val length = cycle.cycleLength!!
+            if (length in lowerBound.roundToInt()..upperBound.roundToInt()) {
+                inliers.add(cycle)
+            } else {
+                outliers.add(cycle)
+            }
+        }
+
+        if (inliers.isEmpty()) {
+            return OutlierDetectionResult(inliers = usable, outliers = emptyList())
+        }
+
+        return OutlierDetectionResult(inliers = inliers, outliers = outliers)
+    }
+
+    /**
+     * Predicts the next period start, end, estimated ovulation, and fertile window
+     * with adaptive outlier rejection and confidence interval windows.
      */
     fun predictNextPeriod(
         lastPeriodStart: LocalDate,
@@ -144,24 +191,30 @@ object CycleCalculator {
         userDefaultPeriodDuration: Int = 5,
         lutealPhaseLength: Int = DEFAULT_LUTEAL_PHASE_DAYS
     ): PeriodPrediction {
-        val cycleCount = completedCycles.count { !it.isExcludedFromCalculations && it.cycleLength != null }
+        val outlierResult = filterCycleOutliers(completedCycles)
+        val cleanCycles = outlierResult.inliers
+        val outlierCount = outlierResult.outliers.size
+        val isOutlierAdjusted = outlierCount > 0
+
+        val cycleCount = cleanCycles.size
         val avgCycleLength = calculateWeightedAverageCycleLength(
-            completedCycles = completedCycles,
+            completedCycles = cleanCycles,
             fallbackCycleLength = userDefaultCycleLength
         )
         val avgPeriodDuration = calculateAveragePeriodDuration(
-            cycles = completedCycles,
+            cycles = cleanCycles,
             fallbackDuration = userDefaultPeriodDuration
         )
-        val sd = calculateCycleLengthSD(completedCycles)
+        val sd = calculateCycleLengthSD(cleanCycles)
         val regularity = getCycleRegularity(sd)
 
-        val confidenceInterval = when {
+        val baseConfidenceInterval = when {
             cycleCount == 0 -> 4
             cycleCount == 1 -> 4
             cycleCount == 2 -> 3
             else -> maxOf(2, sd.roundToInt())
         }
+        val confidenceInterval = if (isOutlierAdjusted) baseConfidenceInterval + 1 else baseConfidenceInterval
 
         val predictedStart = lastPeriodStart.plusDays(avgCycleLength.roundToLong())
         val predictedEnd = predictedStart.plusDays((avgPeriodDuration.roundToLong() - 1).coerceAtLeast(0))
@@ -177,7 +230,12 @@ object CycleCalculator {
             fertileWindowEnd = fertileWindow.second,
             confidenceIntervalDays = confidenceInterval,
             basedOnCycleCount = cycleCount,
-            regularity = regularity
+            regularity = regularity,
+            algorithmVersion = "aroa-v2.0-adaptive",
+            earliestExpectedDate = predictedStart.minusDays(confidenceInterval.toLong()),
+            latestExpectedDate = predictedStart.plusDays(confidenceInterval.toLong()),
+            isOutlierAdjusted = isOutlierAdjusted,
+            outlierCycleCount = outlierCount
         )
     }
 
