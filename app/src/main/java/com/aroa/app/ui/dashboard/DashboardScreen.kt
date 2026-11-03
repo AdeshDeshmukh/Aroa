@@ -146,9 +146,9 @@ fun DashboardScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                        contentAlignment = Alignment.Center
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         AroaCycleRing(
                             cycleDay = uiState.cycleDay,
@@ -157,6 +157,36 @@ fun DashboardScreen(
                             countdownDays = uiState.countdownDays,
                             daysLate = uiState.daysLate
                         )
+
+                        uiState.periodPrediction?.let { prediction ->
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFF4A261).copy(alpha = 0.12f),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Expected Window: ${prediction.earliestExpectedDate.format(dateFormatter)} – ${prediction.latestExpectedDate.format(dateFormatter)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFFB45309)
+                                    )
+                                }
+                            }
+
+                            if (prediction.isOutlierAdjusted) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Adaptive smoothing active: ${prediction.outlierCycleCount} outlier cycle(s) filtered",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
                     }
                 }
             }
