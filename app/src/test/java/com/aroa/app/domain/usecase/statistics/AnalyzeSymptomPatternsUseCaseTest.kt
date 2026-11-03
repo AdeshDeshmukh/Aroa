@@ -31,18 +31,22 @@ class AnalyzeSymptomPatternsUseCaseTest {
         SymptomCategory(
             id = "cat_pain",
             name = "Pain & Discomfort",
-            iconName = "pain",
+            icon = "pain",
+            color = "#E57373",
+            sortOrder = 1,
             options = listOf(
-                SymptomOption(id = "cramps_pelvic", name = "Pelvic Cramps", categoryId = "cat_pain"),
-                SymptomOption(id = "headache_tension", name = "Headache", categoryId = "cat_pain")
+                SymptomOption(id = "cramps_pelvic", categoryId = "cat_pain", name = "Pelvic Cramps", sortOrder = 1),
+                SymptomOption(id = "headache_tension", categoryId = "cat_pain", name = "Headache", sortOrder = 2)
             )
         ),
         SymptomCategory(
             id = "cat_digestive",
             name = "Digestion",
-            iconName = "digestion",
+            icon = "digestion",
+            color = "#81C784",
+            sortOrder = 2,
             options = listOf(
-                SymptomOption(id = "bloating_mild", name = "Bloating", categoryId = "cat_digestive")
+                SymptomOption(id = "bloating_mild", categoryId = "cat_digestive", name = "Bloating", sortOrder = 1)
             )
         )
     )
@@ -264,3 +268,4 @@ class AnalyzeSymptomPatternsUseCaseTest {
         assertEquals(null, bloatPattern)
     }
 }
+
