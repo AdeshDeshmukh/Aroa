@@ -114,9 +114,9 @@ fun PartnerStatusCard(
             val supportiveNote = when (currentPhase) {
                 CyclePhase.MENSTRUAL -> "Period days: gentle rest, warm tea, and low physical stress are especially comforting right now."
                 CyclePhase.FOLLICULAR -> "Follicular phase: energy and mental clarity naturally rise — a great time for shared outings and activities."
-                CyclePhase.OVULATION -> "Peak fertile window: body energy and confidence are at monthly peak."
+                CyclePhase.OVULATORY -> "Peak fertile window: body energy and confidence are at monthly peak."
                 CyclePhase.LUTEAL -> "Luteal phase: progesterone rises; patience, reassurance, and restful evenings are most supportive."
-                CyclePhase.UNKNOWN -> "Aroa is calibrating cycle timing and keeping your partner seamlessly in tune."
+                else -> "Aroa is calibrating cycle timing and keeping your partner seamlessly in tune."
             }
 
             Text(
