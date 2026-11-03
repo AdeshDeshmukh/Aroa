@@ -36,3 +36,4 @@ data class ClinicalReportSummary(
     val cycleStrips: List<ClinicalCycleStrip> = emptyList(),
     val topSymptoms: List<ClinicalSymptomFrequency> = emptyList()
 )
+
