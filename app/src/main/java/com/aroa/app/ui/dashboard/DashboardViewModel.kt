@@ -25,6 +25,7 @@ class DashboardViewModel(
         _isPeriodLogSheetOpen
     ) { data, isLogSheetOpen ->
         DashboardUiState(
+            trackingMode = data.trackingMode,
             cycleDay = data.cycleDayNumber,
             totalCycleDays = data.totalCycleDays,
             currentPhase = data.currentPhase,
@@ -32,6 +33,9 @@ class DashboardViewModel(
             daysLate = data.daysLate,
             isCurrentlyBleeding = data.isCurrentlyBleeding,
             periodPrediction = data.periodPrediction,
+            hormonalInsight = data.hormonalInsight,
+            pregnancyStatus = data.pregnancyStatus,
+            postpartumStatus = data.postpartumStatus,
             isPeriodLogSheetOpen = isLogSheetOpen,
             isLoading = false
         )

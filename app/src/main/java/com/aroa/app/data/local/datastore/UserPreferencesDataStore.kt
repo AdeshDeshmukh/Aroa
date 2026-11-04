@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.aroa.app.domain.model.enums.TemperatureUnit
+import com.aroa.app.domain.model.enums.TrackingMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -35,7 +36,11 @@ data class UserPreferences(
     val partnerPairingCode: String = "",
     val partnerShareCyclePhase: Boolean = true,
     val partnerShareMood: Boolean = true,
-    val partnerShareSymptoms: Boolean = false
+    val partnerShareSymptoms: Boolean = false,
+    val trackingMode: TrackingMode = TrackingMode.MENSTRUAL,
+    val pregnancyLmpDate: String = "",
+    val pregnancyDueDate: String = "",
+    val postpartumDeliveryDate: String = ""
 )
 
 class UserPreferencesDataStore(
@@ -71,6 +76,16 @@ class UserPreferencesDataStore(
         val partnerShareMood = preferences[KEY_PARTNER_SHARE_MOOD] ?: true
         val partnerShareSymptoms = preferences[KEY_PARTNER_SHARE_SYMPTOMS] ?: false
 
+        val trackingModeName = preferences[KEY_TRACKING_MODE] ?: TrackingMode.MENSTRUAL.name
+        val trackingMode = try {
+            TrackingMode.valueOf(trackingModeName)
+        } catch (e: Exception) {
+            TrackingMode.MENSTRUAL
+        }
+        val pregnancyLmpDate = preferences[KEY_PREGNANCY_LMP] ?: ""
+        val pregnancyDueDate = preferences[KEY_PREGNANCY_DUE_DATE] ?: ""
+        val postpartumDeliveryDate = preferences[KEY_POSTPARTUM_DELIVERY_DATE] ?: ""
+
         UserPreferences(
             onboardingCompleted = onboardingCompleted,
             themeMode = themeMode,
@@ -92,12 +107,41 @@ class UserPreferencesDataStore(
             partnerPairingCode = partnerPairingCode,
             partnerShareCyclePhase = partnerShareCyclePhase,
             partnerShareMood = partnerShareMood,
-            partnerShareSymptoms = partnerShareSymptoms
+            partnerShareSymptoms = partnerShareSymptoms,
+            trackingMode = trackingMode,
+            pregnancyLmpDate = pregnancyLmpDate,
+            pregnancyDueDate = pregnancyDueDate,
+            postpartumDeliveryDate = postpartumDeliveryDate
         )
     }
 
     val lutealPhaseLength: Flow<Int> = dataStore.data.map { preferences ->
         preferences[KEY_LUTEAL_PHASE_LENGTH] ?: 14
+    }
+
+    val discreetNotifications: Flow<Boolean> = dataStore.data.map { preferences ->
+        preferences[KEY_DISCREET_NOTIFICATIONS] ?: true
+    }
+
+    val temperatureUnit: Flow<TemperatureUnit> = userPreferences.map { it.temperatureUnit }
+
+    val trackingMode: Flow<TrackingMode> = userPreferences.map { it.trackingMode }
+
+    suspend fun setTrackingMode(mode: TrackingMode) {
+        dataStore.edit { it[KEY_TRACKING_MODE] = mode.name }
+    }
+
+    suspend fun setPregnancyDates(lmpDate: String, dueDate: String) {
+        dataStore.edit {
+            it[KEY_PREGNANCY_LMP] = lmpDate
+            it[KEY_PREGNANCY_DUE_DATE] = dueDate
+        }
+    }
+
+    suspend fun setPostpartumDeliveryDate(deliveryDate: String) {
+        dataStore.edit {
+            it[KEY_POSTPARTUM_DELIVERY_DATE] = deliveryDate
+        }
     }
 
     suspend fun setLutealPhaseLength(length: Int) {
@@ -208,6 +252,10 @@ class UserPreferencesDataStore(
         private val KEY_PARTNER_SHARE_PHASE = booleanPreferencesKey("partner_share_phase")
         private val KEY_PARTNER_SHARE_MOOD = booleanPreferencesKey("partner_share_mood")
         private val KEY_PARTNER_SHARE_SYMPTOMS = booleanPreferencesKey("partner_share_symptoms")
+        private val KEY_TRACKING_MODE = stringPreferencesKey("tracking_mode")
+        private val KEY_PREGNANCY_LMP = stringPreferencesKey("pregnancy_lmp")
+        private val KEY_PREGNANCY_DUE_DATE = stringPreferencesKey("pregnancy_due_date")
+        private val KEY_POSTPARTUM_DELIVERY_DATE = stringPreferencesKey("postpartum_delivery_date")
     }
 }
 

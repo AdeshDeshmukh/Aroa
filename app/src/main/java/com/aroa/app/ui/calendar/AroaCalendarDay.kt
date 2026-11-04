@@ -6,11 +6,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -31,6 +35,10 @@ import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.ui.theme.AroaBerry
 import com.aroa.app.ui.theme.AroaMauve
 import com.aroa.app.ui.theme.AroaRose
+import com.aroa.app.ui.theme.AroaRoseSubtle
+import com.aroa.app.ui.theme.CalendarFertileWindow
+import com.aroa.app.ui.theme.CalendarFertileWindowGlow
+import com.aroa.app.ui.theme.CalendarOvulationDay
 
 @Composable
 fun AroaCalendarDay(
@@ -45,6 +53,8 @@ fun AroaCalendarDay(
         state.date.dayOfMonth
     )
 
+    val isFlowLogged = state.flowIntensity != null
+
     val flowColor = when (state.flowIntensity) {
         FlowIntensity.SPOTTING -> AroaMauve.copy(alpha = 0.5f)
         FlowIntensity.LIGHT -> AroaRose.copy(alpha = 0.65f)
@@ -53,62 +63,103 @@ fun AroaCalendarDay(
         null -> Color.Transparent
     }
 
-    val isFlowLogged = state.flowIntensity != null
     val contentColor = when {
         isFlowLogged -> Color.White
+        state.isOvulationPredicted -> CalendarOvulationDay
+        state.isPeriodPredicted -> AroaRose
         !state.isCurrentMonth -> MaterialTheme.colorScheme.outline.copy(alpha = 0.38f)
         state.isToday -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.onSurface
     }
 
+    val fertileShape = when (state.fertileStripPosition) {
+        FertileStripPosition.START -> RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp)
+        FertileStripPosition.END -> RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp)
+        FertileStripPosition.MIDDLE -> RoundedCornerShape(0.dp)
+        FertileStripPosition.SINGLE -> CircleShape
+        null -> CircleShape
+    }
+
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .padding(2.dp)
-            .clip(CircleShape)
-            .then(
-                if (state.isSelected && !state.isToday) {
-                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                } else if (state.isToday) {
-                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                } else {
-                    Modifier
-                }
-            )
-            .background(flowColor, CircleShape)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, radius = 20.dp),
-                onClick = onClick
-            )
+            .padding(vertical = 2.dp)
             .semantics { contentDescription = dayDescription },
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = state.date.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (state.isToday || isFlowLogged) FontWeight.Bold else FontWeight.Normal,
-                color = contentColor
+        // 1. Continuous Connected Fertile Window Strip Layer
+        if (state.isFertileWindow && !isFlowLogged) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(vertical = 3.dp)
+                    .background(CalendarFertileWindowGlow, fertileShape)
             )
+        }
 
-            // Cycle day indicator or small dot if available and not full bleeding day
-            if (state.cycleDayNumber != null && !isFlowLogged && state.isCurrentMonth) {
+        // 2. Day Cell Circle / Pill
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .then(
+                    when {
+                        state.isSelected -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                        state.isToday -> Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                        state.isPeriodPredicted -> Modifier.border(1.5.dp, AroaRose.copy(alpha = 0.6f), CircleShape)
+                        state.isOvulationPredicted -> Modifier.border(1.5.dp, CalendarOvulationDay, CircleShape)
+                        else -> Modifier
+                    }
+                )
+                .background(
+                    when {
+                        isFlowLogged -> flowColor
+                        state.isPeriodPredicted -> AroaRoseSubtle
+                        state.isOvulationPredicted -> CalendarFertileWindowGlow
+                        else -> Color.Transparent
+                    },
+                    CircleShape
+                )
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = ripple(bounded = true, radius = 18.dp),
+                    onClick = onClick
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(1.dp)
+            ) {
                 Text(
-                    text = state.cycleDayNumber.toString(),
-                    fontSize = 9.sp,
-                    color = MaterialTheme.colorScheme.outline
+                    text = state.date.dayOfMonth.toString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (state.isToday || isFlowLogged || state.isOvulationPredicted) FontWeight.Bold else FontWeight.Normal,
+                    color = contentColor
                 )
-            } else if (state.flowIntensity == FlowIntensity.SPOTTING) {
-                Box(
-                    modifier = Modifier
-                        .size(4.dp)
-                        .background(AroaRose, CircleShape)
-                )
+
+                // Sub-indicator: Cycle Day Number or Ovulation Beacon
+                if (state.isOvulationPredicted && !isFlowLogged) {
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .background(CalendarOvulationDay, CircleShape)
+                    )
+                } else if (state.cycleDayNumber != null && !isFlowLogged && state.isCurrentMonth) {
+                    Text(
+                        text = state.cycleDayNumber.toString(),
+                        fontSize = 8.sp,
+                        color = if (state.isFertileWindow) CalendarFertileWindow else MaterialTheme.colorScheme.outline
+                    )
+                } else if (state.isPeriodPredicted) {
+                    Text(
+                        text = "exp",
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = AroaRose
+                    )
+                }
             }
         }
     }
 }
-

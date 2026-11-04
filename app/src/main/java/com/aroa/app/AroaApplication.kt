@@ -51,12 +51,22 @@ class AroaApplication : Application() {
                 description = "Daily reminder to log physical and emotional symptoms"
             }
 
-            notificationManager?.createNotificationChannels(listOf(periodChannel, symptomsChannel))
+            val pillChannel = NotificationChannel(
+                CHANNEL_PILL_REMINDERS,
+                getString(R.string.notification_channel_pill),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Daily contraceptive pill and medication reminders"
+                enableLights(true)
+            }
+
+            notificationManager?.createNotificationChannels(listOf(periodChannel, symptomsChannel, pillChannel))
         }
     }
 
     companion object {
         const val CHANNEL_PERIOD_REMINDERS = "aroa_period_reminders"
         const val CHANNEL_SYMPTOM_REMINDERS = "aroa_symptom_reminders"
+        const val CHANNEL_PILL_REMINDERS = "aroa_pill_reminders"
     }
 }

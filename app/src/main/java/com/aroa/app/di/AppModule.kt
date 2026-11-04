@@ -20,29 +20,43 @@ import com.aroa.app.domain.repository.SymptomRepository
 import com.aroa.app.domain.repository.UserProfileRepository
 import com.aroa.app.domain.usecase.calendar.LogPeriodDayUseCase
 import com.aroa.app.domain.usecase.calendar.RemovePeriodDayUseCase
+import com.aroa.app.domain.usecase.dashboard.GetDailyHormonalInsightUseCase
 import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
 import com.aroa.app.domain.usecase.onboarding.CompleteOnboardingUseCase
 import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
 import com.aroa.app.domain.usecase.reminder.GetRemindersUseCase
 import com.aroa.app.domain.usecase.reminder.ToggleReminderUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateDiscreetModeUseCase
+import com.aroa.app.domain.usecase.reminder.UpdateReminderDaysBeforeUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateReminderTimeUseCase
+import com.aroa.app.notification.AndroidReminderScheduler
+import com.aroa.app.notification.ReminderScheduler
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
+import com.aroa.app.domain.usecase.settings.ImportEncryptedBackupUseCase
 import com.aroa.app.domain.usecase.symptom.GetDailyLogUseCase
 import com.aroa.app.domain.usecase.symptom.GetSymptomCatalogUseCase
 import com.aroa.app.domain.usecase.symptom.SaveDailyLogDetailsUseCase
 import com.aroa.app.domain.usecase.symptom.ToggleSymptomUseCase
+import com.aroa.app.domain.usecase.statistics.AnalyzeSymptomPatternsUseCase
+import com.aroa.app.domain.usecase.statistics.GetBbtThermalShiftUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleHistoryUseCase
 import com.aroa.app.domain.usecase.statistics.GetCycleStatisticsUseCase
 import com.aroa.app.domain.usecase.statistics.ToggleExcludeCycleUseCase
+import com.aroa.app.domain.usecase.clinical.GetClinicalReportUseCase
 import com.aroa.app.ui.calendar.CalendarViewModel
+import com.aroa.app.ui.clinical.ClinicianGlanceViewModel
 import com.aroa.app.ui.dashboard.DashboardViewModel
 import com.aroa.app.ui.onboarding.OnboardingViewModel
 import com.aroa.app.ui.reminder.ReminderViewModel
 import com.aroa.app.ui.settings.SettingsViewModel
 import com.aroa.app.ui.symptom.SymptomViewModel
 import com.aroa.app.ui.statistics.StatisticsViewModel
+import com.aroa.app.data.repository.HealthLibraryRepositoryImpl
+import com.aroa.app.domain.repository.HealthLibraryRepository
+import com.aroa.app.domain.usecase.health.GetHealthTopicDetailUseCase
+import com.aroa.app.domain.usecase.health.GetHealthTopicsUseCase
+import com.aroa.app.ui.health.HealthLibraryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,9 +65,10 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val appModules = module {
-    // 1. DataStore Preferences & Keystore Key Provider
+    // 1. DataStore Preferences, Keystore & Biometric Security
     single { UserPreferencesDataStore(get()) }
     single { DatabaseKeyProvider(get()) }
+    single { com.aroa.app.data.security.BiometricAuthManager(get()) }
 
     // 1b. Multiplatform Zero-Knowledge Sync Client & Manager
     single { com.aroa.sync.SyncClient() }
@@ -105,20 +120,23 @@ val appModules = module {
     single { get<AroaDatabase>().symptomEntryDao() }
     single { get<AroaDatabase>().reminderDao() }
 
-    // 4. Repositories
+    // 4. Repositories & Schedulers
+    single<ReminderScheduler> { AndroidReminderScheduler(get(), get(), get(), get()) }
     single<UserProfileRepository> { UserProfileRepositoryImpl(get()) }
     single<CycleRepository> { CycleRepositoryImpl(get()) }
     single<PeriodDayRepository> { PeriodDayRepositoryImpl(get()) }
     single<DailyLogRepository> { DailyLogRepositoryImpl(get(), get()) }
     single<SymptomRepository> { SymptomRepositoryImpl(get()) }
-    single<ReminderRepository> { ReminderRepositoryImpl(get()) }
+    single<ReminderRepository> { ReminderRepositoryImpl(get(), get()) }
+    single<HealthLibraryRepository> { HealthLibraryRepositoryImpl() }
 
     // 5. Use Cases
     single { CompleteOnboardingUseCase(get(), get(), get(), get()) }
     single { IsOnboardingCompletedUseCase(get()) }
     single { LogPeriodDayUseCase(get(), get()) }
     single { RemovePeriodDayUseCase(get(), get()) }
-    single { GetDashboardDataUseCase(get(), get(), get(), get()) }
+    single { GetDailyHormonalInsightUseCase() }
+    single { GetDashboardDataUseCase(get(), get(), get(), get(), get()) }
     single { ToggleSymptomUseCase(get()) }
     single { SaveDailyLogDetailsUseCase(get()) }
     single { GetSymptomCatalogUseCase(get()) }
@@ -126,19 +144,29 @@ val appModules = module {
     single { GetCycleHistoryUseCase(get()) }
     single { GetCycleStatisticsUseCase(get()) }
     single { ToggleExcludeCycleUseCase(get()) }
+    single { AnalyzeSymptomPatternsUseCase(get(), get(), get(), get()) }
+    single { GetBbtThermalShiftUseCase(get(), get(), get()) }
     single { GetRemindersUseCase(get()) }
     single { ToggleReminderUseCase(get()) }
     single { UpdateReminderTimeUseCase(get()) }
+    single { UpdateReminderDaysBeforeUseCase(get()) }
     single { UpdateDiscreetModeUseCase(get()) }
     single { DeleteAllDataUseCase(get(), get(), get(), get(), get(), get(), get()) }
     single { ExportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get()) }
+    single { ImportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get(), get()) }
+    single { GetClinicalReportUseCase(get(), get(), get(), get()) }
+    single { com.aroa.app.domain.usecase.pregnancy.GetPregnancyStatusUseCase(get()) }
+    single { GetHealthTopicsUseCase(get()) }
+    single { GetHealthTopicDetailUseCase(get()) }
 
     // 6. ViewModels (Cross-Platform)
     viewModel { OnboardingViewModel(get()) }
     viewModel { CalendarViewModel(get(), get(), get(), get()) }
     viewModel { DashboardViewModel(get(), get()) }
     viewModel { SymptomViewModel(get(), get(), get(), get()) }
-    viewModel { StatisticsViewModel(get(), get(), get()) }
-    viewModel { ReminderViewModel(get(), get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get()) }
+    viewModel { StatisticsViewModel(get(), get(), get(), get(), get()) }
+    viewModel { ReminderViewModel(get(), get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get()) }
+    viewModel { ClinicianGlanceViewModel(get()) }
+    viewModel { HealthLibraryViewModel(get()) }
 }

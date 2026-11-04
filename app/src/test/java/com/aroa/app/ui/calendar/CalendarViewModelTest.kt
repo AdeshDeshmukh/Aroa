@@ -116,5 +116,37 @@ class CalendarViewModelTest {
         coVerify { removePeriodDayUseCase(today) }
         assertFalse(viewModel.uiState.value.isPeriodLogSheetOpen)
     }
+
+    @Test
+    fun `onDateSelected opens day detail sheet and dismiss closes it`() = runTest {
+        val targetDate = LocalDate.now().plusDays(2)
+        assertFalse(viewModel.uiState.value.isDayDetailSheetOpen)
+
+        viewModel.onDateSelected(targetDate)
+        assertTrue(viewModel.uiState.value.isDayDetailSheetOpen)
+
+        viewModel.onDismissDayDetailSheet()
+        assertFalse(viewModel.uiState.value.isDayDetailSheetOpen)
+    }
+
+    @Test
+    fun `daysMap marks fertile window and ovulation when cycle history exists`() = runTest {
+        val startDate = LocalDate.of(2026, 11, 1)
+        val cycle = Cycle(id = "c-1", startDate = startDate, cycleLength = 28)
+        coEvery { cycleRepository.getAllCycles() } returns flowOf(listOf(cycle))
+
+        viewModel = CalendarViewModel(
+            cycleRepository,
+            periodDayRepository,
+            logPeriodDayUseCase,
+            removePeriodDayUseCase
+        )
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val map = viewModel.uiState.value.daysMap
+        val ovulationDay = map[LocalDate.of(2026, 11, 15)]
+        assertTrue(ovulationDay?.isOvulationPredicted == true)
+        assertTrue(ovulationDay?.isFertileWindow == true)
+    }
 }
 

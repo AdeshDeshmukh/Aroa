@@ -9,6 +9,7 @@
     <string name="nav_calendar">Calendar</string>
     <string name="nav_statistics">Statistics</string>
     <string name="nav_settings">Settings</string>
+    <string name="nav_health_library">Health Sanctuary</string>
 
     <!-- Cycle Phases -->
     <string name="phase_menstrual">Menstrual Phase</string>
@@ -101,8 +102,10 @@
     <string name="privacy_title">Privacy &amp; Security</string>
     <string name="privacy_guarantee">All your health data is stored encrypted on this device.</string>
     <string name="action_export_data">Export Health Data</string>
+    <string name="action_import_data">Import / Restore Backup</string>
     <string name="action_export_diagnostics">Export Diagnostic Log</string>
     <string name="action_delete_all_data">Delete All Data</string>
+    <string name="import_backup_success_title">Data Sovereignty Restored</string>
     <string name="confirm_delete_title">Permanently delete all data?</string>
     <string name="confirm_delete_message">This will erase all historical cycles, logs, and preferences. This action cannot be undone.</string>
 
@@ -122,12 +125,19 @@
     <string name="settings_discreet_notifications_desc">Hides sensitive cycle words from push notifications on lock screen</string>
     <string name="settings_biometric_lock">Biometric Lock</string>
     <string name="settings_biometric_lock_desc">Require fingerprint, face, or device PIN to access Aroa</string>
+    <string name="biometric_prompt_title">Unlock Aroa</string>
+    <string name="biometric_prompt_subtitle">Confirm identity to enter your private health sanctuary</string>
+    <string name="app_lock_title">Aroa is Protected</string>
+    <string name="app_lock_description">Your cycle history, intimate symptoms, and notes are encrypted and safe.</string>
+    <string name="app_lock_button_unlock">Unlock with Biometrics or PIN</string>
+    <string name="app_lock_failed">Authentication was not completed. Please try again.</string>
     <string name="settings_data_sovereignty">Data Sovereignty</string>
     <string name="settings_data_exported_success">Health backup exported successfully (%1$d bytes).</string>
 
     <!-- Discreet Notifications -->
     <string name="notification_channel_period">Period Reminders</string>
     <string name="notification_channel_symptoms">Daily Log Reminders</string>
+    <string name="notification_channel_pill">Pill &amp; Medication Reminders</string>
     <string name="notification_discreet_title">Aroa</string>
     <string name="notification_discreet_body">You have a reminder</string>
 
@@ -174,4 +184,15 @@
     <string name="partner_share_mood_desc">Helps partner offer better comfort and empathy</string>
     <string name="partner_share_symptoms">Share Physical Symptoms</string>
     <string name="partner_share_symptoms_desc">Share general cramps, fatigue, and headache status</string>
+
+    <!-- Clinician & Doctor Export -->
+    <string name="nav_clinician_glance">Doctor &amp; Clinical Glance</string>
+    <string name="clinical_report_title">Clinical Cycle Summary</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_name">Aroa Cycle Glance</string>
+    <string name="widget_description">Glance cycle day, phase estimates, and quick-log today\'s flow.</string>
+    <string name="widget_log_flow">+ Log Flow</string>
+    <string name="widget_flow_logged">Flow Logged</string>
+    <string name="widget_discreet_title">Cycle Day %1$d</string>
 </resources>

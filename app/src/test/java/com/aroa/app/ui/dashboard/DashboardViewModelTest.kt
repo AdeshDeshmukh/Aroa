@@ -66,6 +66,28 @@ class DashboardViewModelTest {
         assertEquals(CyclePhase.FOLLICULAR, viewModel.uiState.value.currentPhase)
         assertEquals(16, viewModel.uiState.value.countdownDays)
         assertFalse(viewModel.uiState.value.isCurrentlyBleeding)
+        assertEquals(com.aroa.app.domain.model.enums.TrackingMode.MENSTRUAL, viewModel.uiState.value.trackingMode)
+    }
+
+    @Test
+    fun `uiState emits pregnancy status when in pregnancy tracking mode`() = runTest {
+        val pregnancyData = mockDashboardData.copy(
+            trackingMode = com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY,
+            periodPrediction = null,
+            countdownDays = null,
+            daysLate = null,
+            pregnancyStatus = com.aroa.app.domain.calculator.PregnancyCalculator.calculatePregnancyStatus(
+                lmpDate = LocalDate.now().minusWeeks(10),
+                today = LocalDate.now()
+            )
+        )
+        coEvery { getDashboardDataUseCase.invoke(any()) } returns flowOf(pregnancyData)
+        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY, vm.uiState.value.trackingMode)
+        org.junit.jupiter.api.Assertions.assertNotNull(vm.uiState.value.pregnancyStatus)
+        assertEquals(10, vm.uiState.value.pregnancyStatus?.gestationalAgeWeeks)
     }
 
     @Test
@@ -92,6 +114,39 @@ class DashboardViewModelTest {
             )
         }
         assertFalse(viewModel.uiState.value.isPeriodLogSheetOpen)
+    }
+
+    @Test
+    fun `uiState emits hormonalInsight when provided by GetDashboardDataUseCase`() = runTest {
+        val mockInsight = com.aroa.app.domain.model.DailyHormonalInsight(
+            cycleDay = 12,
+            cycleLength = 28,
+            phase = CyclePhase.FOLLICULAR,
+            subPhaseTitle = "Follicular Awakening",
+            headline = "Estrogen Ascending",
+            energyNarrative = "High focus",
+            bodySignal = "Creamy cervical fluid",
+            nutritionTip = "Cruciferous greens",
+            movementTip = "Strength training",
+            hormonalLevels = com.aroa.app.domain.model.HormonalLevelEstimates(
+                estrogenPercent = 65,
+                progesteronePercent = 10,
+                lhPercent = 22,
+                fshPercent = 45
+            )
+        )
+
+        coEvery { getDashboardDataUseCase.invoke(any()) } returns flowOf(
+            mockDashboardData.copy(hormonalInsight = mockInsight)
+        )
+
+        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val insight = vm.uiState.value.hormonalInsight
+        org.junit.jupiter.api.Assertions.assertNotNull(insight)
+        assertEquals("Follicular Awakening", insight?.subPhaseTitle)
+        assertEquals(65, insight?.hormonalLevels?.estrogenPercent)
     }
 }
 

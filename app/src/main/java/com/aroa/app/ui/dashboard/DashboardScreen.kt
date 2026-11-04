@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aroa.app.R
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.model.enums.FlowIntensity
+import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.ui.calendar.PeriodLogSheet
 import com.aroa.app.ui.common.MedicalDisclaimerCard
 import com.aroa.app.ui.partner.PartnerStatusCard
@@ -69,6 +72,8 @@ import java.time.format.FormatStyle
 @Composable
 fun DashboardScreen(
     modifier: Modifier = Modifier,
+    initialOpenPeriodLog: Boolean = false,
+    onNavigateToHealthLibrary: (() -> Unit)? = null,
     viewModel: DashboardViewModel = koinViewModel(),
     symptomViewModel: SymptomViewModel = koinViewModel(),
     userPreferencesDataStore: UserPreferencesDataStore = koinInject()
@@ -81,6 +86,12 @@ fun DashboardScreen(
     var isSymptomSheetOpen by remember { mutableStateOf(false) }
     val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val headerDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMMM d") }
+
+    androidx.compose.runtime.LaunchedEffect(initialOpenPeriodLog) {
+        if (initialOpenPeriodLog) {
+            viewModel.onOpenPeriodLogSheet()
+        }
+    }
 
     Column(
         modifier = modifier
@@ -127,27 +138,67 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Hero Component: Aroa Cycle Ring
-        Card(
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AroaCycleRing(
-                    cycleDay = uiState.cycleDay,
-                    totalCycleDays = uiState.totalCycleDays,
-                    currentPhase = uiState.currentPhase,
-                    countdownDays = uiState.countdownDays,
-                    daysLate = uiState.daysLate
-                )
+        // Hero Component: Mode-Specific Sanctuary Hero
+        when {
+            uiState.trackingMode == TrackingMode.PREGNANCY && uiState.pregnancyStatus != null -> {
+                PregnancyDashboardCard(status = uiState.pregnancyStatus!!)
+            }
+            uiState.trackingMode == TrackingMode.POSTPARTUM && uiState.postpartumStatus != null -> {
+                PostpartumDashboardCard(status = uiState.postpartumStatus!!)
+            }
+            else -> {
+                Card(
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        AroaCycleRing(
+                            cycleDay = uiState.cycleDay,
+                            totalCycleDays = uiState.totalCycleDays,
+                            currentPhase = uiState.currentPhase,
+                            countdownDays = uiState.countdownDays,
+                            daysLate = uiState.daysLate
+                        )
+
+                        uiState.periodPrediction?.let { prediction ->
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFF4A261).copy(alpha = 0.12f),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Expected Window: ${prediction.earliestExpectedDate.format(dateFormatter)} – ${prediction.latestExpectedDate.format(dateFormatter)}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFFB45309)
+                                    )
+                                }
+                            }
+
+                            if (prediction.isOutlierAdjusted) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Adaptive smoothing active: ${prediction.outlierCycleCount} outlier cycle(s) filtered",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -158,20 +209,22 @@ fun DashboardScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(
-                onClick = viewModel::onOpenPeriodLogSheet,
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Icon(Icons.Filled.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    text = stringResource(R.string.action_log_period),
-                    fontWeight = FontWeight.SemiBold
-                )
+            if (uiState.trackingMode == TrackingMode.MENSTRUAL) {
+                Button(
+                    onClick = viewModel::onOpenPeriodLogSheet,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Icon(Icons.Filled.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_log_period),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
 
             OutlinedButton(
@@ -183,13 +236,19 @@ fun DashboardScreen(
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(
-                    text = stringResource(R.string.action_log_symptoms),
+                    text = if (uiState.trackingMode == TrackingMode.MENSTRUAL) stringResource(R.string.action_log_symptoms) else "Log Daily Vitals",
                     fontWeight = FontWeight.SemiBold
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
+
+        // Daily Hormonal Narrative & "Your Body Today" Guidance
+        uiState.hormonalInsight?.let { insight ->
+            DailyBodySignalCard(insight = insight)
+            Spacer(modifier = Modifier.height(20.dp))
+        }
 
         // Today's Vitals Glance Bar
         Card(
@@ -442,6 +501,73 @@ fun DashboardScreen(
                 shareSymptoms = userPrefs?.partnerShareSymptoms ?: false,
                 onManageSharing = {}
             )
+        }
+
+        // Health Sanctuary Library Card (Paywall-free medical wisdom)
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color(0xFFFFF7ED)
+            ),
+            border = BorderStroke(1.dp, Color(0xFFF4A261).copy(alpha = 0.35f)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onNavigateToHealthLibrary?.invoke() }
+        ) {
+            Row(
+                modifier = Modifier.padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFF4A261).copy(alpha = 0.18f),
+                    modifier = Modifier.size(46.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.AutoStories,
+                            contentDescription = null,
+                            tint = Color(0xFFD96B82),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "Health Sanctuary Library",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF2D2522)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = Color(0xFF10B981).copy(alpha = 0.15f)
+                        ) {
+                            Text(
+                                text = "PAYWALL-FREE",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF047857),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "Explore 7 clinically vetted, offline medical guides on hormonal phases, spotting vs period, BBT rules, PMDD & advocacy.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF5D534F)
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

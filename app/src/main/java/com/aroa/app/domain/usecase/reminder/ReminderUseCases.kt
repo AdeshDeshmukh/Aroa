@@ -28,6 +28,14 @@ class UpdateReminderTimeUseCase constructor(
     }
 }
 
+class UpdateReminderDaysBeforeUseCase constructor(
+    private val reminderRepository: ReminderRepository
+) {
+    suspend operator fun invoke(type: ReminderType, daysBefore: Int) {
+        reminderRepository.updateDaysBefore(type, daysBefore)
+    }
+}
+
 class UpdateDiscreetModeUseCase constructor(
     private val reminderRepository: ReminderRepository
 ) {

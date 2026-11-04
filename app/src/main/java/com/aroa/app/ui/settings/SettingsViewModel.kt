@@ -6,6 +6,7 @@ import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
+import com.aroa.app.domain.usecase.settings.ImportEncryptedBackupUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,7 +16,8 @@ import kotlinx.coroutines.launch
 class SettingsViewModel(
     private val userPreferencesDataStore: UserPreferencesDataStore,
     private val deleteAllDataUseCase: DeleteAllDataUseCase,
-    private val exportEncryptedBackupUseCase: ExportEncryptedBackupUseCase
+    private val exportEncryptedBackupUseCase: ExportEncryptedBackupUseCase,
+    private val importEncryptedBackupUseCase: ImportEncryptedBackupUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -49,10 +51,32 @@ class SettingsViewModel(
                         partnerPairingCode = prefs.partnerPairingCode,
                         partnerShareCyclePhase = prefs.partnerShareCyclePhase,
                         partnerShareMood = prefs.partnerShareMood,
-                        partnerShareSymptoms = prefs.partnerShareSymptoms
+                        partnerShareSymptoms = prefs.partnerShareSymptoms,
+                        trackingMode = prefs.trackingMode,
+                        pregnancyLmpDate = prefs.pregnancyLmpDate,
+                        pregnancyDueDate = prefs.pregnancyDueDate,
+                        postpartumDeliveryDate = prefs.postpartumDeliveryDate
                     )
                 }
             }
+        }
+    }
+
+    fun setTrackingMode(mode: com.aroa.app.domain.model.enums.TrackingMode) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setTrackingMode(mode)
+        }
+    }
+
+    fun setPregnancyDates(lmpDate: String, dueDate: String) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPregnancyDates(lmpDate, dueDate)
+        }
+    }
+
+    fun setPostpartumDeliveryDate(deliveryDate: String) {
+        viewModelScope.launch {
+            userPreferencesDataStore.setPostpartumDeliveryDate(deliveryDate)
         }
     }
 
@@ -185,6 +209,40 @@ class SettingsViewModel(
 
     fun clearExportedDataNotice() {
         _uiState.update { it.copy(exportedJson = null) }
+    }
+
+    fun importData(jsonContent: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isImporting = true, errorMessage = null, importSuccessMessage = null) }
+            try {
+                val result = importEncryptedBackupUseCase(jsonContent)
+                val summary = buildString {
+                    append("Backup restored successfully!\n")
+                    if (result.profileRestored) append("• Profile settings updated\n")
+                    append("• ${result.cyclesRestored} cycles restored\n")
+                    append("• ${result.periodDaysRestored} period days restored\n")
+                    append("• ${result.dailyLogsRestored} daily logs restored\n")
+                    append("• ${result.symptomsRestored} symptom logs restored\n")
+                    append("• ${result.remindersRestored} reminder configurations restored")
+                }
+                _uiState.update { it.copy(isImporting = false, importSuccessMessage = summary) }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isImporting = false,
+                        errorMessage = e.localizedMessage ?: "Failed to restore backup"
+                    )
+                }
+            }
+        }
+    }
+
+    fun clearImportSuccessNotice() {
+        _uiState.update { it.copy(importSuccessMessage = null) }
+    }
+
+    fun clearErrorMessage() {
+        _uiState.update { it.copy(errorMessage = null) }
     }
 
     fun showDeleteConfirmation(show: Boolean) {

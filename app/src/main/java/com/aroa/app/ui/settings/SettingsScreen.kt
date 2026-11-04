@@ -1,8 +1,12 @@
 package com.aroa.app.ui.settings
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,15 +20,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +46,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -44,11 +55,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.aroa.app.domain.model.enums.TrackingMode
 import androidx.compose.ui.unit.dp
 import com.aroa.app.R
 import com.aroa.app.domain.model.enums.TemperatureUnit
@@ -64,23 +81,60 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier,
+    onDataDeleted: () -> Unit = {},
+    onNavigateToClinicianGlance: (() -> Unit)? = null,
+    onNavigateToHealthLibrary: (() -> Unit)? = null,
     viewModel: SettingsViewModel = koinViewModel(),
-    reminderViewModel: ReminderViewModel = koinViewModel(),
-    onDataDeleted: () -> Unit = {}
+    reminderViewModel: ReminderViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val reminderState by reminderViewModel.uiState.collectAsState()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        uri?.let {
+            try {
+                context.contentResolver.openOutputStream(it)?.use { outputStream ->
+                    uiState.exportedJson?.let { json ->
+                        outputStream.write(json.toByteArray(Charsets.UTF_8))
+                    }
+                }
+                Toast.makeText(context, "Encrypted backup saved securely.", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, "Export failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            } finally {
+                viewModel.clearExportedDataNotice()
+            }
+        } ?: viewModel.clearExportedDataNotice()
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let {
+            try {
+                val json = context.contentResolver.openInputStream(it)?.use { inputStream ->
+                    inputStream.bufferedReader().readText()
+                }
+                if (!json.isNullOrBlank()) {
+                    viewModel.importData(json)
+                } else {
+                    Toast.makeText(context, "Selected backup file was empty.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(context, "Failed to read backup: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     LaunchedEffect(uiState.exportedJson) {
         val exported = uiState.exportedJson
         if (exported != null) {
-            Toast.makeText(
-                context,
-                context.getString(R.string.settings_data_exported_success, exported.length),
-                Toast.LENGTH_LONG
-            ).show()
+            val fileName = "aroa_backup_${System.currentTimeMillis()}.json"
+            exportLauncher.launch(fileName)
         }
     }
 
@@ -172,8 +226,228 @@ fun SettingsScreen(
             }
         )
 
+        // Section: Doctor & Clinical Consultation Report
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MedicalServices,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Doctor & Clinical Reports",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Executive 30s glance & printable PDF",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Generate a structured, clinical-grade summary of your cycle variance, bleeding days, and pain frequency to share with your gynecologist.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Button(
+                    onClick = { onNavigateToClinicianGlance?.invoke() },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MedicalServices,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Open Clinician View & PDF Export")
+                }
+
+                if (onNavigateToHealthLibrary != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = { onNavigateToHealthLibrary.invoke() },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AutoStories,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Open Health Sanctuary Library")
+                    }
+                }
+            }
+        }
+
         // Section: Clinical Disclaimer (Mandatory)
         MedicalDisclaimerCard()
+
+        // Section: Life Stage & Sanctuary Mode
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFFF59E0B).copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Favorite,
+                            contentDescription = null,
+                            tint = Color(0xFFF59E0B),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "Life Stage & Tracking Sanctuary",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = uiState.trackingMode.title,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFF59E0B)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Mode Chips
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    TrackingMode.values().forEach { mode ->
+                        val isSelected = uiState.trackingMode == mode
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { viewModel.setTrackingMode(mode) },
+                            label = { Text(mode.title, style = MaterialTheme.typography.labelSmall) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(0xFFF59E0B).copy(alpha = 0.2f),
+                                selectedLabelColor = Color(0xFFB45309)
+                            )
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = uiState.trackingMode.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+
+                if (uiState.trackingMode == TrackingMode.PREGNANCY) {
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    var lmpInput by remember(uiState.pregnancyLmpDate) { mutableStateOf(uiState.pregnancyLmpDate) }
+                    var dueInput by remember(uiState.pregnancyDueDate) { mutableStateOf(uiState.pregnancyDueDate) }
+
+                    OutlinedTextField(
+                        value = lmpInput,
+                        onValueChange = { lmpInput = it },
+                        label = { Text("Last Menstrual Period (YYYY-MM-DD)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedTextField(
+                        value = dueInput,
+                        onValueChange = { dueInput = it },
+                        label = { Text("Estimated Due Date (Optional, YYYY-MM-DD)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = { viewModel.setPregnancyDates(lmpInput, dueInput) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF59E0B))
+                    ) {
+                        Text("Save Pregnancy Milestone Dates")
+                    }
+                }
+
+                if (uiState.trackingMode == TrackingMode.POSTPARTUM) {
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    var deliveryInput by remember(uiState.postpartumDeliveryDate) { mutableStateOf(uiState.postpartumDeliveryDate) }
+
+                    OutlinedTextField(
+                        value = deliveryInput,
+                        onValueChange = { deliveryInput = it },
+                        label = { Text("Delivery Date (YYYY-MM-DD)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = { viewModel.setPostpartumDeliveryDate(deliveryInput) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9F7AEA))
+                    ) {
+                        Text("Save Postpartum Healing Date")
+                    }
+                }
+            }
+        }
 
         // Section 1: Appearance
         SettingsSection(
@@ -380,6 +654,12 @@ fun SettingsScreen(
                         },
                         onToggleDiscreet = { discreet ->
                             reminderViewModel.updateDiscreetMode(reminder.type, discreet)
+                        },
+                        onUpdateTime = { time ->
+                            reminderViewModel.onUpdateTime(reminder.type, time)
+                        },
+                        onUpdateDaysBefore = { days ->
+                            reminderViewModel.onUpdateDaysBefore(reminder.type, days)
                         }
                     )
                 }
@@ -402,7 +682,7 @@ fun SettingsScreen(
             // Export Backup Button
             OutlinedButton(
                 onClick = { viewModel.exportData() },
-                enabled = !uiState.isExporting,
+                enabled = !uiState.isExporting && !uiState.isImporting,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
@@ -412,6 +692,7 @@ fun SettingsScreen(
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
+                    Text("Exporting Backup...")
                 } else {
                     Icon(
                         imageVector = Icons.Default.Download,
@@ -419,8 +700,37 @@ fun SettingsScreen(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_export_data))
                 }
-                Text(stringResource(R.string.action_export_data))
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Import / Restore Backup Button
+            OutlinedButton(
+                onClick = {
+                    importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+                },
+                enabled = !uiState.isImporting && !uiState.isExporting,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                if (uiState.isImporting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Restoring Health Data...")
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Upload,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_import_data))
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -479,6 +789,73 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(onClick = { viewModel.showDeleteConfirmation(false) }) {
                     Text(stringResource(R.string.action_cancel))
+                }
+            }
+        )
+    }
+
+    // Import Success Dialog
+    if (uiState.importSuccessMessage != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.clearImportSuccessNotice() },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(36.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(R.string.import_backup_success_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = uiState.importSuccessMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.clearImportSuccessNotice() },
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(stringResource(R.string.action_confirm))
+                }
+            }
+        )
+    }
+
+    // Generic Error Dialog
+    if (uiState.errorMessage != null) {
+        AlertDialog(
+            onDismissRequest = { viewModel.clearErrorMessage() },
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(36.dp)
+                )
+            },
+            title = {
+                Text(
+                    text = "Notice",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = uiState.errorMessage.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { viewModel.clearErrorMessage() }) {
+                    Text("OK")
                 }
             }
         )

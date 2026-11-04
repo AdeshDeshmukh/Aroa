@@ -131,4 +131,44 @@ class CycleCalculatorTest {
         assertEquals(CyclePhase.LUTEAL, CycleCalculator.determineCyclePhase(cycleDay = 15))
         assertEquals(CyclePhase.LUTEAL, CycleCalculator.determineCyclePhase(cycleDay = 28))
     }
+
+    @Test
+    fun `filterCycleOutliers filters acute 45-day outlier in 28-day history`() {
+        val cycles = listOf(
+            Cycle(id = "1", startDate = LocalDate.of(2026, 9, 1), cycleLength = 28),
+            Cycle(id = "2", startDate = LocalDate.of(2026, 8, 1), cycleLength = 29),
+            Cycle(id = "3", startDate = LocalDate.of(2026, 7, 1), cycleLength = 28),
+            Cycle(id = "4", startDate = LocalDate.of(2026, 6, 1), cycleLength = 48),
+            Cycle(id = "5", startDate = LocalDate.of(2026, 5, 1), cycleLength = 27)
+        )
+
+        val result = CycleCalculator.filterCycleOutliers(cycles)
+        assertEquals(4, result.inliers.size)
+        assertEquals(1, result.outliers.size)
+        assertEquals(48, result.outliers.first().cycleLength)
+    }
+
+    @Test
+    fun `predictNextPeriod detects outliers and computes adaptive soft window`() {
+        val lastStart = LocalDate.of(2026, 10, 1)
+        val cycles = listOf(
+            Cycle(id = "1", startDate = LocalDate.of(2026, 9, 1), cycleLength = 28),
+            Cycle(id = "2", startDate = LocalDate.of(2026, 8, 1), cycleLength = 28),
+            Cycle(id = "3", startDate = LocalDate.of(2026, 7, 1), cycleLength = 29),
+            Cycle(id = "4", startDate = LocalDate.of(2026, 6, 1), cycleLength = 48),
+            Cycle(id = "5", startDate = LocalDate.of(2026, 5, 1), cycleLength = 28)
+        )
+
+        val prediction = CycleCalculator.predictNextPeriod(
+            lastPeriodStart = lastStart,
+            completedCycles = cycles
+        )
+
+        assertTrue(prediction.isOutlierAdjusted)
+        assertEquals(1, prediction.outlierCycleCount)
+        assertEquals(4, prediction.basedOnCycleCount)
+        assertEquals(lastStart.plusDays(28), prediction.predictedStartDate)
+        assertTrue(prediction.earliestExpectedDate.isBefore(prediction.predictedStartDate))
+        assertTrue(prediction.latestExpectedDate.isAfter(prediction.predictedStartDate))
+    }
 }

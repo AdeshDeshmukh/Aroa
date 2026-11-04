@@ -2,9 +2,14 @@ package com.aroa.app.domain.usecase.dashboard
 
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.calculator.CycleCalculator
+import com.aroa.app.domain.calculator.PregnancyCalculator
 import com.aroa.app.domain.model.Cycle
+import com.aroa.app.domain.model.DailyHormonalInsight
 import com.aroa.app.domain.model.PeriodPrediction
+import com.aroa.app.domain.model.PostpartumStatus
+import com.aroa.app.domain.model.PregnancyStatus
 import com.aroa.app.domain.model.enums.CyclePhase
+import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.PeriodDayRepository
 import com.aroa.app.domain.repository.UserProfileRepository
@@ -22,14 +27,19 @@ data class DashboardData(
     val daysLate: Int?,
     val isCurrentlyBleeding: Boolean,
     val totalCycleDays: Int,
-    val periodDuration: Int
+    val periodDuration: Int,
+    val hormonalInsight: DailyHormonalInsight? = null,
+    val trackingMode: TrackingMode = TrackingMode.MENSTRUAL,
+    val pregnancyStatus: PregnancyStatus? = null,
+    val postpartumStatus: PostpartumStatus? = null
 )
 
 class GetDashboardDataUseCase(
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository,
     private val userProfileRepository: UserProfileRepository,
-    private val userPreferencesDataStore: UserPreferencesDataStore
+    private val userPreferencesDataStore: UserPreferencesDataStore,
+    private val getDailyHormonalInsightUseCase: GetDailyHormonalInsightUseCase = GetDailyHormonalInsightUseCase()
 ) {
 
     operator fun invoke(today: LocalDate = LocalDate.now()): Flow<DashboardData> {
@@ -37,10 +47,11 @@ class GetDashboardDataUseCase(
             cycleRepository.observeCurrentCycle(),
             cycleRepository.getAllCycles(),
             userProfileRepository.getUserProfile(),
-            userPreferencesDataStore.lutealPhaseLength
-        ) { currentCycle, allCycles, userProfile, lutealPhaseLength ->
+            userPreferencesDataStore.userPreferences
+        ) { currentCycle, allCycles, userProfile, prefs ->
             val fallbackCycleLength = userProfile?.averageCycleLength ?: 28
             val fallbackPeriodDuration = userProfile?.averagePeriodDuration ?: 5
+            val lutealPhaseLength = prefs.lutealPhaseLength
 
             val completedCycles = allCycles.filter { it.endDate != null }
 
@@ -71,26 +82,106 @@ class GetDashboardDataUseCase(
                 lutealPhaseLength = lutealPhaseLength
             )
 
-            // Calculate countdown / late days
-            val daysLate = CycleCalculator.computeLateDays(prediction.predictedStartDate, today)
-            val countdownDays = if (daysLate == null) {
-                val remaining = ChronoUnit.DAYS.between(today, prediction.predictedStartDate).toInt()
-                remaining.coerceAtLeast(0)
-            } else {
-                null
-            }
-
-            DashboardData(
-                currentCycle = currentCycle,
-                cycleDayNumber = cycleDay,
-                currentPhase = phase,
-                periodPrediction = prediction,
-                countdownDays = countdownDays,
-                daysLate = daysLate,
-                isCurrentlyBleeding = isBleeding,
+            val insight = getDailyHormonalInsightUseCase(
+                cycleDay = cycleDay,
                 totalCycleDays = fallbackCycleLength,
-                periodDuration = currentCyclePeriodDuration
+                periodDuration = currentCyclePeriodDuration,
+                lutealPhaseLength = lutealPhaseLength
             )
+
+            when (prefs.trackingMode) {
+                TrackingMode.PREGNANCY -> {
+                    val lmp = try {
+                        if (prefs.pregnancyLmpDate.isNotBlank()) LocalDate.parse(prefs.pregnancyLmpDate)
+                        else cycleStart
+                    } catch (e: Exception) {
+                        cycleStart
+                    }
+
+                    val edd = try {
+                        if (prefs.pregnancyDueDate.isNotBlank()) LocalDate.parse(prefs.pregnancyDueDate)
+                        else null
+                    } catch (e: Exception) {
+                        null
+                    }
+
+                    val pregnancyStatus = PregnancyCalculator.calculatePregnancyStatus(
+                        lmpDate = lmp,
+                        customDueDate = edd,
+                        today = today
+                    )
+
+                    DashboardData(
+                        currentCycle = currentCycle,
+                        cycleDayNumber = cycleDay,
+                        currentPhase = phase,
+                        periodPrediction = null,
+                        countdownDays = null,
+                        daysLate = null,
+                        isCurrentlyBleeding = false,
+                        totalCycleDays = fallbackCycleLength,
+                        periodDuration = currentCyclePeriodDuration,
+                        hormonalInsight = insight,
+                        trackingMode = TrackingMode.PREGNANCY,
+                        pregnancyStatus = pregnancyStatus,
+                        postpartumStatus = null
+                    )
+                }
+                TrackingMode.POSTPARTUM -> {
+                    val deliveryDate = try {
+                        if (prefs.postpartumDeliveryDate.isNotBlank()) LocalDate.parse(prefs.postpartumDeliveryDate)
+                        else today.minusWeeks(1)
+                    } catch (e: Exception) {
+                        today.minusWeeks(1)
+                    }
+
+                    val postpartumStatus = PregnancyCalculator.calculatePostpartumStatus(
+                        deliveryDate = deliveryDate,
+                        today = today
+                    )
+
+                    DashboardData(
+                        currentCycle = currentCycle,
+                        cycleDayNumber = cycleDay,
+                        currentPhase = phase,
+                        periodPrediction = null,
+                        countdownDays = null,
+                        daysLate = null,
+                        isCurrentlyBleeding = isBleeding,
+                        totalCycleDays = fallbackCycleLength,
+                        periodDuration = currentCyclePeriodDuration,
+                        hormonalInsight = insight,
+                        trackingMode = TrackingMode.POSTPARTUM,
+                        pregnancyStatus = null,
+                        postpartumStatus = postpartumStatus
+                    )
+                }
+                TrackingMode.MENSTRUAL -> {
+                    val daysLate = CycleCalculator.computeLateDays(prediction.predictedStartDate, today)
+                    val countdownDays = if (daysLate == null) {
+                        val remaining = ChronoUnit.DAYS.between(today, prediction.predictedStartDate).toInt()
+                        remaining.coerceAtLeast(0)
+                    } else {
+                        null
+                    }
+
+                    DashboardData(
+                        currentCycle = currentCycle,
+                        cycleDayNumber = cycleDay,
+                        currentPhase = phase,
+                        periodPrediction = prediction,
+                        countdownDays = countdownDays,
+                        daysLate = daysLate,
+                        isCurrentlyBleeding = isBleeding,
+                        totalCycleDays = fallbackCycleLength,
+                        periodDuration = currentCyclePeriodDuration,
+                        hormonalInsight = insight,
+                        trackingMode = TrackingMode.MENSTRUAL,
+                        pregnancyStatus = null,
+                        postpartumStatus = null
+                    )
+                }
+            }
         }
     }
 }

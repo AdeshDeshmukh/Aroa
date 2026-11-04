@@ -5,6 +5,7 @@ import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.usecase.reminder.GetRemindersUseCase
 import com.aroa.app.domain.usecase.reminder.ToggleReminderUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateDiscreetModeUseCase
+import com.aroa.app.domain.usecase.reminder.UpdateReminderDaysBeforeUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateReminderTimeUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -31,6 +32,7 @@ class ReminderViewModelTest {
     private val toggleReminderUseCase: ToggleReminderUseCase = mockk(relaxed = true)
     private val updateReminderTimeUseCase: UpdateReminderTimeUseCase = mockk(relaxed = true)
     private val updateDiscreetModeUseCase: UpdateDiscreetModeUseCase = mockk(relaxed = true)
+    private val updateReminderDaysBeforeUseCase: UpdateReminderDaysBeforeUseCase = mockk(relaxed = true)
 
     private lateinit var viewModel: ReminderViewModel
 
@@ -54,7 +56,8 @@ class ReminderViewModelTest {
             getRemindersUseCase,
             toggleReminderUseCase,
             updateReminderTimeUseCase,
-            updateDiscreetModeUseCase
+            updateDiscreetModeUseCase,
+            updateReminderDaysBeforeUseCase
         )
     }
 
@@ -94,6 +97,14 @@ class ReminderViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         coVerify { updateDiscreetModeUseCase(ReminderType.PERIOD_APPROACHING, false) }
+    }
+
+    @Test
+    fun `onUpdateDaysBefore invokes updateReminderDaysBeforeUseCase`() = runTest {
+        viewModel.onUpdateDaysBefore(ReminderType.PERIOD_APPROACHING, 3)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { updateReminderDaysBeforeUseCase(ReminderType.PERIOD_APPROACHING, 3) }
     }
 }
 
