@@ -10,8 +10,11 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.model.enums.TrackingMode
+import androidx.datastore.preferences.core.emptyPreferences
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
 
@@ -48,15 +51,27 @@ class UserPreferencesDataStore(
 ) {
     private val dataStore = context.dataStore
 
-    val userPreferences: Flow<UserPreferences> = dataStore.data.map { preferences ->
-        val onboardingCompleted = preferences[KEY_ONBOARDING_COMPLETED] ?: false
-        val themeMode = preferences[KEY_THEME_MODE] ?: "SYSTEM"
-        val tempUnitName = preferences[KEY_TEMPERATURE_UNIT]
-        val temperatureUnit = if (tempUnitName != null) {
-            TemperatureUnit.valueOf(tempUnitName)
-        } else {
-            TemperatureUnit.defaultForCurrentLocale()
+    val userPreferences: Flow<UserPreferences> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
         }
+        .map { preferences ->
+            val onboardingCompleted = preferences[KEY_ONBOARDING_COMPLETED] ?: false
+            val themeMode = preferences[KEY_THEME_MODE] ?: "SYSTEM"
+            val tempUnitName = preferences[KEY_TEMPERATURE_UNIT]
+            val temperatureUnit = if (tempUnitName != null) {
+                try {
+                    TemperatureUnit.valueOf(tempUnitName)
+                } catch (e: Exception) {
+                    TemperatureUnit.defaultForCurrentLocale()
+                }
+            } else {
+                TemperatureUnit.defaultForCurrentLocale()
+            }
         val lutealPhaseLength = preferences[KEY_LUTEAL_PHASE_LENGTH] ?: 14
         val discreetNotifications = preferences[KEY_DISCREET_NOTIFICATIONS] ?: true
         val useBiometricLock = preferences[KEY_BIOMETRIC_LOCK] ?: false

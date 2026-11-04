@@ -122,22 +122,27 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun requestBiometricUnlock() {
-        if (!biometricAuthManager.canAuthenticate()) {
-            // If device has no biometrics or PIN enrolled, allow entry safely
-            isUnlocked = true
-            return
-        }
-
-        biometricAuthManager.authenticate(
-            activity = this,
-            onSuccess = {
+        try {
+            if (!biometricAuthManager.canAuthenticate()) {
+                // If device has no biometrics or PIN enrolled, allow entry safely
                 isUnlocked = true
-                lockErrorMessage = null
-            },
-            onError = { _, errString ->
-                isUnlocked = false
-                lockErrorMessage = errString.toString()
+                return
             }
-        )
+
+            biometricAuthManager.authenticate(
+                activity = this,
+                onSuccess = {
+                    isUnlocked = true
+                    lockErrorMessage = null
+                },
+                onError = { _, errString ->
+                    isUnlocked = false
+                    lockErrorMessage = errString.toString()
+                }
+            )
+        } catch (e: Throwable) {
+            // Defensive failsafe: never crash the activity if biometric subsystem throws
+            isUnlocked = true
+        }
     }
 }
