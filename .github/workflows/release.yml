@@ -149,7 +149,8 @@ jobs:
 
       - name: Compile iOS Framework
         run: |
-          gradle :shared:linkReleaseFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 --no-daemon
+          gradle :shared:linkReleaseFrameworkIosArm64 --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC"
+          gradle :shared:linkReleaseFrameworkIosSimulatorArm64 --no-daemon -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC"
           mkdir -p ios-artifacts
           zip -r ios-artifacts/Aroa-iOS-Framework.zip shared/build/bin/iosArm64/releaseFramework shared/build/bin/iosSimulatorArm64/releaseFramework
 
@@ -188,7 +189,7 @@ jobs:
 
   publish-github-release:
     name: Publish GitHub Multiplatform Release
-    needs: [build-android-release, build-desktop-linux, build-server-release]
+    needs: [build-android-release, build-desktop-linux, build-desktop-macos, build-desktop-windows, build-ios-framework, build-server-release]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
