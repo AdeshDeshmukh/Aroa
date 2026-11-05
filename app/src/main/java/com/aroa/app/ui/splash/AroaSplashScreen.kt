@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aroa.app.R
+import kotlinx.coroutines.launch
 
 @Composable
 fun AroaSplashScreen(
@@ -92,10 +93,10 @@ fun AroaSplashScreen(
     val entryAlpha = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.launch {
+        launch {
             entryScale.animateTo(1.0f, tween(750, easing = FastOutSlowInEasing))
         }
-        kotlinx.coroutines.launch {
+        launch {
             entryAlpha.animateTo(1.0f, tween(500))
         }
     }

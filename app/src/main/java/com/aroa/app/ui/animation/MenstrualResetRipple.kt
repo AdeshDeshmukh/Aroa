@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -44,7 +45,7 @@ fun MenstrualResetRipple(
 
         // Wave 2 (delayed 350ms)
         launch {
-            kotlinx.coroutines.delay(350)
+            delay(350)
             launch {
                 ripple2.animateTo(1f, tween((durationMillis * 0.85).toInt(), easing = FastOutSlowInEasing))
             }
@@ -55,7 +56,7 @@ fun MenstrualResetRipple(
 
         // Wave 3 (delayed 700ms)
         launch {
-            kotlinx.coroutines.delay(700)
+            delay(700)
             launch {
                 ripple3.animateTo(1f, tween((durationMillis * 0.75).toInt(), easing = FastOutSlowInEasing))
             }
