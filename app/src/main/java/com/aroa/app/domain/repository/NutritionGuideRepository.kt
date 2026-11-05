@@ -7,3 +7,4 @@ interface NutritionGuideRepository {
     fun getGuideForPhase(phase: CyclePhase): PhaseNutritionGuide
     fun getAllGuides(): List<PhaseNutritionGuide>
 }
+

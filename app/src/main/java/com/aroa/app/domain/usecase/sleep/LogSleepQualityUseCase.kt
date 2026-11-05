@@ -11,3 +11,4 @@ class LogSleepQualityUseCase(
         dailyLogRepository.logSleepQuality(date, quality)
     }
 }
+

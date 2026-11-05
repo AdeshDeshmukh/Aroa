@@ -9,3 +9,4 @@ interface HygieneRepository {
     fun getAllTips(): List<HygieneTip>
     fun getProductGuides(): List<HygieneProductGuide>
 }
+

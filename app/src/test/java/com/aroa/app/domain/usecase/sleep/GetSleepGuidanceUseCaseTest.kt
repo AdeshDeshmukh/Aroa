@@ -40,3 +40,4 @@ class GetSleepGuidanceUseCaseTest {
         assertNotNull(guidance.phaseWarning)
     }
 }
+

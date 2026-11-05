@@ -11,3 +11,4 @@ data class PhaseNutritionGuide(
     val whatToMinimize: List<String>,
     val hydrationTip: String
 )
+

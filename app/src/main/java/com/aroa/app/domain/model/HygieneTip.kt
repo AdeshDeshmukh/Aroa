@@ -12,3 +12,4 @@ data class HygieneTip(
     val emoji: String,
     val clinicalRationale: String
 )
+

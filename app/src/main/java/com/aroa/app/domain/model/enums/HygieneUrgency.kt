@@ -5,3 +5,4 @@ enum class HygieneUrgency {
     HEALTH_TIP,
     CLINICAL_NOTE
 }
+

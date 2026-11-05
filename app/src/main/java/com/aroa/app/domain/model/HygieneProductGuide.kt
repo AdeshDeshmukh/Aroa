@@ -11,3 +11,4 @@ data class HygieneProductGuide(
     val beginnerTip: String,
     val whatToAvoid: String
 )
+

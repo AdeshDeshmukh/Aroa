@@ -41,3 +41,4 @@ class GetDailyHygieneTipUseCaseTest {
         assertTrue(products.all { it.ecoScoreStars in 1..5 })
     }
 }
+

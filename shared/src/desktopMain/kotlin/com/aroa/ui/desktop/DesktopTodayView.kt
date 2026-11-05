@@ -27,7 +27,15 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.runtime.remember
+import com.aroa.data.repository.HygieneRepositoryImpl
+import com.aroa.data.repository.NutritionGuideRepositoryImpl
+import com.aroa.domain.usecase.sleep.GetSleepGuidanceUseCase
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,11 +92,23 @@ fun DesktopTodayView(
             }
         }
 
-        // Right Column: Insights, Vitals & Action Panel
+        // Right Column: Insights, Vitals & Action Panel (Scrollable)
+        val rightScrollState = rememberScrollState()
+        val sleepGuidance = remember(phase, currentDay) {
+            GetSleepGuidanceUseCase().invoke(phase, currentDay)
+        }
+        val nutritionGuide = remember(phase) {
+            NutritionGuideRepositoryImpl().getGuideForPhase(phase)
+        }
+        val hygieneTip = remember(phase, currentDay) {
+            HygieneRepositoryImpl().getDailyHygieneTip(phase, currentDay)
+        }
+
         Column(
             modifier = Modifier
                 .weight(1.2f)
-                .fillMaxHeight(),
+                .fillMaxHeight()
+                .verticalScroll(rightScrollState),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             // Action Buttons Row
@@ -134,7 +154,7 @@ fun DesktopTodayView(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Phase Insight: Ovulatory Phase",
+                            text = "Phase Insight: ${phase.name.lowercase().replaceFirstChar { it.uppercase() }} Phase",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -142,10 +162,160 @@ fun DesktopTodayView(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Estrogen levels reach peak concentration. A surge in luteinizing hormone triggers ovulation. Higher energy, clearer skin, and heightened social confidence are common.",
+                        text = "Estrogen and progesterone modulate energy, sleep architecture, and metabolic burn. aroa adapts guidance to support your natural rhythm.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         lineHeight = 22.sp
+                    )
+                }
+            }
+
+            // 1. Cycle-Aware Sleep Sanctuary
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Bedtime,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Sleep Sanctuary • ${sleepGuidance.idealHoursMin}–${sleepGuidance.idealHoursMax} hrs",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = sleepGuidance.phaseHeadline,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = sleepGuidance.hormonalWhy,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "🌙 Evening Protocol: ${sleepGuidance.eveningProtocols.firstOrNull() ?: ""}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "🌡️ Ideal Bedroom: ${sleepGuidance.temperatureRecommendation}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                }
+            }
+
+            // 2. Phase-Aware Nourishment Plate
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Restaurant,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Nourishment Plate • ${nutritionGuide.phaseTitle}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = nutritionGuide.metabolicSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        nutritionGuide.keyFoods.take(2).forEach { food ->
+                            Card(
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surface
+                                ),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text("${food.emoji} ${food.name}", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    Text(food.category, fontSize = 10.sp, color = MaterialTheme.colorScheme.outline)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "💧 Hydration: ${nutritionGuide.hydrationTip}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            // 3. Sanctuary Care & Hygiene
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Spa,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "${hygieneTip.emoji} Sanctuary Care • ${hygieneTip.title}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = hygieneTip.body,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "💡 Clinical Rationale: ${hygieneTip.clinicalRationale}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline
                     )
                 }
             }

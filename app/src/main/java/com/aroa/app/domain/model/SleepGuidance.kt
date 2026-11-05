@@ -12,3 +12,4 @@ data class SleepGuidance(
     val temperatureRecommendation: String,
     val phaseWarning: String? = null
 )
+

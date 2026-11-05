@@ -6,3 +6,4 @@ enum class SleepQuality(val label: String, val emoji: String) {
     DISTURBED("Restless / Woke Up", "⚡"),
     COULDNT_SLEEP("Insomnia / Sleepless", "😫")
 }
+

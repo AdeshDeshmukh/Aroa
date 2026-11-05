@@ -3,24 +3,184 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Aroa — Private Health & Cycle Tracker</title>
+    <title>Aroa — Private Health & Cycle Sanctuary</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <meta name="theme-color" content="#FAF7F8">
-    <meta name="description" content="Aroa is a 100% on-device, zero-knowledge private menstrual cycle tracker.">
+    <meta name="description" content="Aroa is a 100% on-device, zero-knowledge private menstrual cycle tracker and wellness sanctuary.">
     <style>
+        :root {
+            --rose: #E27B88;
+            --rose-light: #FDEEF0;
+            --rose-dark: #C95D6C;
+            --berry: #9E4770;
+            --mauve: #6B4E71;
+            --deep: #2C1930;
+            --bg: #FAF7F8;
+            --card-bg: #FFFFFF;
+            --border: #F0E6EA;
+            --text-secondary: #7A6977;
+            --shadow: 0 4px 20px rgba(44, 25, 48, 0.05);
+        }
+
         * {
             box-sizing: border-box;
-        }
-        html, body {
-            width: 100%;
-            height: 100%;
             margin: 0;
             padding: 0;
-            overflow: hidden;
-            background-color: #FAF7F8;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
         }
-        #loading-screen {
+
+        body {
+            background-color: var(--bg);
+            color: var(--deep);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        header {
+            background: #ffffff;
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+        }
+
+        .brand-text h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--rose);
+            line-height: 1.1;
+        }
+
+        .brand-text p {
+            font-size: 11px;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+
+        .privacy-pill {
+            background: var(--rose-light);
+            color: var(--rose-dark);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        main {
+            flex: 1;
+            max-width: 960px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 24px 16px 40px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 768px) {
+            main {
+                grid-template-columns: 340px 1fr;
+                padding: 32px 24px;
+                gap: 32px;
+            }
+        }
+
+        /* Hero Cycle Ring Card */
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            border: 1px solid var(--border);
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .hero-ring-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .phase-tabs {
+            display: flex;
+            background: var(--rose-light);
+            padding: 4px;
+            border-radius: 14px;
+            width: 100%;
+            margin-bottom: 20px;
+            gap: 4px;
+        }
+
+        .phase-tab {
+            flex: 1;
+            padding: 8px 4px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .phase-tab.active {
+            background: #ffffff;
+            color: var(--rose);
+            box-shadow: 0 2px 8px rgba(226, 123, 136, 0.15);
+        }
+
+        .cycle-visual {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 10px 0 16px;
+        }
+
+        .cycle-svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .cycle-circle-bg {
+            fill: none;
+            stroke: var(--rose-light);
+            stroke-width: 14;
+        }
+
+        .cycle-circle-progress {
+            fill: none;
+            stroke: var(--rose);
+            stroke-width: 14;
+            stroke-linecap: round;
+            stroke-dasharray: 440;
+            stroke-dashoffset: 220;
+            transition: stroke-dashoffset 0.6s ease;
+        }
+
+        .cycle-content {
             position: absolute;
             top: 0;
             left: 0;
@@ -30,57 +190,551 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background-color: #FAF7F8;
-            z-index: 10;
-            transition: opacity 0.4s ease-out;
         }
-        .spinner {
-            width: 48px;
-            height: 48px;
-            border: 4px solid rgba(226, 123, 136, 0.2);
-            border-left-color: #E27B88;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
+
+        .cycle-day-number {
+            font-size: 34px;
+            font-weight: 800;
+            color: var(--deep);
         }
-        @keyframes spin {
-            to { transform: rotate(360deg); }
+
+        .cycle-day-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
         }
-        .title {
-            margin-top: 18px;
-            font-size: 20px;
-            font-weight: 700;
-            color: #2C1930;
-        }
-        .subtitle {
-            margin-top: 6px;
+
+        .phase-badge {
+            display: inline-block;
+            background: var(--rose-light);
+            color: var(--rose-dark);
+            padding: 6px 16px;
+            border-radius: 16px;
             font-size: 13px;
-            color: #9E4770;
+            font-weight: 700;
+            margin-top: 6px;
         }
-        #ComposeTarget {
+
+        .prediction-pill {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 10px;
+        }
+
+        /* Action Buttons */
+        .actions-row {
+            display: flex;
+            gap: 12px;
+            margin-top: 18px;
             width: 100%;
-            height: 100%;
-            display: block;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--rose);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--rose-dark);
+        }
+
+        .btn-secondary {
+            background: #ffffff;
+            color: var(--deep);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--rose-light);
+        }
+
+        /* Wellness Pillar Cards */
+        .pillars-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .pillar-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .pillar-icon {
+            font-size: 20px;
+        }
+
+        .pillar-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--deep);
+        }
+
+        .pillar-headline {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--rose);
+            margin-bottom: 6px;
+        }
+
+        .pillar-body {
+            font-size: 13px;
+            line-height: 1.5;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .protocol-chip {
+            background: var(--bg);
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 12px;
+            color: var(--deep);
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .foods-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .food-item {
+            background: var(--rose-light);
+            padding: 10px 12px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .food-emoji {
+            font-size: 22px;
+        }
+
+        .food-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--deep);
+        }
+
+        .food-category {
+            font-size: 10px;
+            color: var(--rose-dark);
+        }
+
+        /* Modal Sheet */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(44, 25, 48, 0.4);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-sheet {
+            background: #ffffff;
+            border-radius: 28px 28px 0 0;
+            width: 100%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 24px;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close-btn {
+            background: var(--rose-light);
+            border: none;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            font-size: 16px;
+            cursor: pointer;
+            color: var(--rose-dark);
+        }
+
+        .product-card {
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 12px;
         }
     </style>
 </head>
 <body>
-    <div id="loading-screen">
-        <div class="spinner"></div>
-        <div class="title">Aroa</div>
-        <div class="subtitle">100% On-Device • Zero Telemetry</div>
+    <header>
+        <div class="brand">
+            <svg class="brand-logo" viewBox="0 0 108 108">
+                <!-- The Petal Drop Logo -->
+                <circle cx="54" cy="54" r="50" fill="#241113"/>
+                <path d="M54,26 C47,26 36,36 36,53 C36,68 44,79 54,79 C64,79 72,68 72,53 C72,39 65,30 57,26.5 C55.5,25.8 54.8,26 54,26 Z" fill="#E2738A"/>
+                <path d="M54,30 C58,34 68,43 68,54 C68,66 61,75 54,75 C47,75 42,68 42,57 C42,46 48,35 54,30 Z" fill="#F08EA3"/>
+                <path d="M54,42 C51,48 48,54 48,60 C48,66 50.8,69 54,69 C57.2,69 60,66 60,60 C60,54 57,48 54,42 Z" fill="#FFD3DE"/>
+                <circle cx="54" cy="61.5" r="3.5" fill="#FFFFFF"/>
+            </svg>
+            <div class="brand-text">
+                <h1>Aroa</h1>
+                <p>Private Health & Cycle Sanctuary</p>
+            </div>
+        </div>
+        <div class="privacy-pill">
+            <span>🔒</span> 100% Local & Private
+        </div>
+    </header>
+
+    <main>
+        <!-- Left Column: Interactive Cycle Glance -->
+        <div class="card hero-ring-container">
+            <div class="phase-tabs">
+                <button class="phase-tab" onclick="setPhase('MENSTRUAL', 2)">Menstrual</button>
+                <button class="phase-tab" onclick="setPhase('FOLLICULAR', 8)">Follicular</button>
+                <button class="phase-tab active" onclick="setPhase('OVULATORY', 14)">Ovulatory</button>
+                <button class="phase-tab" onclick="setPhase('LUTEAL', 22)">Luteal</button>
+            </div>
+
+            <div class="cycle-visual">
+                <svg class="cycle-svg" viewBox="0 0 160 160">
+                    <circle class="cycle-circle-bg" cx="80" cy="80" r="70"/>
+                    <circle class="cycle-circle-progress" id="cycleProgress" cx="80" cy="80" r="70"/>
+                </svg>
+                <div class="cycle-content">
+                    <span class="cycle-day-number" id="cycleDay">Day 14</span>
+                    <span class="cycle-day-label">of 28 days</span>
+                </div>
+            </div>
+
+            <div class="phase-badge" id="phaseBadge">Ovulatory Phase</div>
+            <div class="prediction-pill" id="countdownLabel">Next period predicted in 14 days</div>
+
+            <div class="actions-row">
+                <button class="btn btn-primary" onclick="logPeriod()">🩸 Log Period</button>
+                <button class="btn btn-secondary" onclick="openProductGuide()">🌸 Hygiene Guide</button>
+            </div>
+        </div>
+
+        <!-- Right Column: The 3 Wellness Pillars -->
+        <div class="pillars-column">
+            <!-- 1. Sleep Sanctuary -->
+            <div class="card">
+                <div class="pillar-header">
+                    <span class="pillar-icon">😴</span>
+                    <h2 class="pillar-title" id="sleepTitle">Sleep Sanctuary • 7.0–8.0 hrs</h2>
+                </div>
+                <div class="pillar-headline" id="sleepHeadline">Peak Vitality & High Sensory Energy</div>
+                <div class="pillar-body" id="sleepWhy">
+                    Estrogen apex and luteinizing hormone surge heighten stamina. You naturally experience vibrant mental alertness into the evening.
+                </div>
+                <div class="protocol-chip" id="sleepProtocol">
+                    <span>🌙</span> Dim lights 60 mins before sleep to support natural melatonin transition
+                </div>
+                <div class="protocol-chip" id="sleepTemp" style="margin-top: 6px;">
+                    <span>🌡️</span> Slightly cool bedroom (19°C) to balance elevated ovulatory body temperature
+                </div>
+            </div>
+
+            <!-- 2. Phase-Aware Nourishment Plate -->
+            <div class="card">
+                <div class="pillar-header">
+                    <span class="pillar-icon">🥗</span>
+                    <h2 class="pillar-title" id="nutritionTitle">Nourishment Plate • Ovulatory Phase</h2>
+                </div>
+                <div class="pillar-headline" id="nutritionHeadline">Antioxidant Shielding & Cellular Protection</div>
+                <div class="pillar-body" id="nutritionWhy">
+                    Prioritize glutathione, omega-3s, and colorful flavonoids to protect the maturing ovum and support healthy ovulation.
+                </div>
+                <div class="foods-grid" id="foodsGrid">
+                    <div class="food-item">
+                        <span class="food-emoji">🐟</span>
+                        <div>
+                            <div class="food-name">Wild Salmon</div>
+                            <div class="food-category">EPA/DHA & Bloodflow</div>
+                        </div>
+                    </div>
+                    <div class="food-item">
+                        <span class="food-emoji">🩸</span>
+                        <div>
+                            <div class="food-name">Pomegranate</div>
+                            <div class="food-category">Nitric Oxide Perfusion</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="protocol-chip" id="hydrationTip" style="margin-top: 12px;">
+                    <span>💧</span> Replenish with coconut water or electrolyte mineral water
+                </div>
+            </div>
+
+            <!-- 3. Menstrual Care & Hygiene Sanctuary -->
+            <div class="card">
+                <div class="pillar-header">
+                    <span class="pillar-icon">🌸</span>
+                    <h2 class="pillar-title" id="hygieneTitle">Sanctuary Care • Healthy Discharge Awareness</h2>
+                </div>
+                <div class="pillar-body" id="hygieneBody">
+                    Clear stretchy egg-white fluid (spinnbarkeit) is natural cervical moisture at peak fertility. Cleanse external skin with warm water only.
+                </div>
+                <div class="protocol-chip" id="hygieneRationale">
+                    <span>💡</span> Vaginal canal is entirely self-cleansing. Never use perfumed douches or internal soaps.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Product Comparison Modal -->
+    <div class="modal-overlay" id="productModal" onclick="closeProductGuide(event)">
+        <div class="modal-sheet" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2>Menstrual Sanctuary Care Guide</h2>
+                <button class="close-btn" onclick="closeProductGuide()">✕</button>
+            </div>
+            <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">
+                Find the right cycle protection for your flow, comfort, and active routine:
+            </p>
+
+            <div class="product-card">
+                <h3>🍷 Medical-Grade Menstrual Cup</h3>
+                <p style="font-size: 12px; color: var(--rose-dark); font-weight: 600;">8–12 hrs max wear • ⭐⭐⭐⭐⭐ Eco Rating</p>
+                <p style="font-size: 12px; margin-top: 6px;">Collects fluid rather than absorbing, preserving natural vaginal mucosal moisture. Clean with boiling water between cycles.</p>
+            </div>
+
+            <div class="product-card">
+                <h3>🪶 100% Organic Cotton Pads</h3>
+                <p style="font-size: 12px; color: var(--rose-dark); font-weight: 600;">4–6 hrs max wear • ⭐⭐⭐ Eco Rating</p>
+                <p style="font-size: 12px; margin-top: 6px;">Breathable plant fibers protect epidermal barrier from plastic friction. Change at least every 6 hours even on light flow.</p>
+            </div>
+
+            <div class="product-card">
+                <h3>🤍 Organic Cotton Tampons</h3>
+                <p style="font-size: 12px; color: var(--rose-dark); font-weight: 600;">4–8 hrs strict maximum • ⭐⭐ Eco Rating</p>
+                <p style="font-size: 12px; margin-top: 6px;">Ideal for swimming and high impact sports. Always select lowest absorbency needed and never wear overnight past 8 hours (TSS safeguard).</p>
+            </div>
+
+            <div class="product-card">
+                <h3>🫧 Silicone Menstrual Disc</h3>
+                <p style="font-size: 12px; color: var(--rose-dark); font-weight: 600;">Up to 12 hrs wear • ⭐⭐⭐⭐⭐ Eco Rating</p>
+                <p style="font-size: 12px; margin-top: 6px;">Rests comfortably in vaginal fornix beneath the cervix without suction seal. Excellent for heavy flow days.</p>
+            </div>
+
+            <div class="product-card">
+                <h3>🩲 Multi-Layer Period Underwear</h3>
+                <p style="font-size: 12px; color: var(--rose-dark); font-weight: 600;">8–12 hrs wear • ⭐⭐⭐⭐⭐ Eco Rating</p>
+                <p style="font-size: 12px; margin-top: 6px;">Leakproof antimicrobial polyurethane membrane. Rinse in cold water first, then wash without fabric softener.</p>
+            </div>
+        </div>
     </div>
-    <canvas id="ComposeTarget"></canvas>
+
     <script>
-        window.addEventListener('load', () => {
-            setTimeout(() => {
-                const loader = document.getElementById('loading-screen');
-                if (loader) {
-                    loader.style.opacity = '0';
-                    setTimeout(() => loader.remove(), 400);
+        const phaseData = {
+            MENSTRUAL: {
+                day: 2,
+                title: "Menstrual Phase",
+                countdown: "Period in progress (Day 2 of 5)",
+                progressOffset: 410,
+                sleep: {
+                    title: "Sleep Sanctuary • 8.5–9.5 hrs",
+                    headline: "Deep Cellular Restoration",
+                    why: "Estrogen and progesterone are at baseline. Cellular energy is focused on endometrial shedding and metabolic reset.",
+                    protocol: "🌙 Warm hot water pack on pelvis & chamomile tea 30 mins before sleep",
+                    temp: "🌡️ Keep bedroom cozy and comfortable during active bleeding"
+                },
+                nutrition: {
+                    title: "Nourishment Plate • Menstrual Phase",
+                    headline: "Iron Replenishment & Anti-Inflammatory Warming",
+                    why: "Restore ferritin reserves lost through bleeding with iron, zinc, and warm broths.",
+                    foods: [
+                        { emoji: "🍲", name: "Lentils & Broth", cat: "Iron & Collagen" },
+                        { emoji: "🥬", name: "Spinach & Kale", cat: "Magnesium Anti-Cramp" }
+                    ],
+                    hydration: "💧 Sip warm ginger tea or mineral water with pinch of sea salt"
+                },
+                hygiene: {
+                    title: "Sanctuary Care • Vulvar pH Preservation",
+                    body: "Menstrual blood raises local vaginal pH to 7.4. Wash external vulva with warm water only—never use douches or soaps internally.",
+                    rationale: "💡 Protective Lactobacillus thrive in acidic pH. Soaps multiply risk of bacterial imbalance."
                 }
-            }, 600);
-        });
+            },
+            FOLLICULAR: {
+                day: 8,
+                title: "Follicular Phase",
+                countdown: "Ovulation in ~6 days",
+                progressOffset: 320,
+                sleep: {
+                    title: "Sleep Sanctuary • 7.5–8.5 hrs",
+                    headline: "Efficient Neuroplastic REM Waves",
+                    why: "Rising estradiol elevates dopamine receptors, enhancing REM sleep efficiency and daytime cognitive sharpness.",
+                    protocol: "🌙 Morning sunlight within 30 mins of waking anchors circadian clock",
+                    temp: "🌡️ Cool comfortable baseline bedroom (19°C / 66°F)"
+                },
+                nutrition: {
+                    title: "Nourishment Plate • Follicular Phase",
+                    headline: "Estrogen Clearance & Estrobolome Priming",
+                    why: "Support liver cytochrome pathways and gut microbiome to smoothly modulate upward estrogen climb.",
+                    foods: [
+                        { emoji: "🥦", name: "Broccoli & Sprouts", cat: "Sulforaphane & DIM" },
+                        { emoji: "🫙", name: "Kimchi & Kefir", cat: "Probiotic Estrobolome" }
+                    ],
+                    hydration: "💧 Lemon water and matcha green tea provide clean antioxidant energy"
+                },
+                hygiene: {
+                    title: "Sanctuary Care • Breathable Cotton Fabrics",
+                    body: "Rising estrogen produces thin milky cervical discharge. This is clean, self-cleansing physiological fluid.",
+                    rationale: "💡 Wear breathable cotton underwear to prevent anaerobic bacterial moisture pockets."
+                }
+            },
+            OVULATORY: {
+                day: 14,
+                title: "Ovulatory Phase",
+                countdown: "Next period predicted in 14 days",
+                progressOffset: 220,
+                sleep: {
+                    title: "Sleep Sanctuary • 7.0–8.0 hrs",
+                    headline: "Peak Vitality & High Sensory Energy",
+                    why: "Estrogen apex and LH surge heighten stamina. You naturally experience vibrant alertness.",
+                    protocol: "🌙 Dim lights 60 mins before sleep to support natural melatonin transition",
+                    temp: "🌡️ Slightly cool bedroom (19°C) to balance elevated body temperature"
+                },
+                nutrition: {
+                    title: "Nourishment Plate • Ovulatory Phase",
+                    headline: "Antioxidant Shielding & Cellular Protection",
+                    why: "Prioritize glutathione, omega-3s, and flavonoids to protect maturing ovum.",
+                    foods: [
+                        { emoji: "🐟", name: "Wild Salmon", cat: "EPA/DHA & Bloodflow" },
+                        { emoji: "🩸", name: "Pomegranate", cat: "Nitric Oxide Perfusion" }
+                    ],
+                    hydration: "💧 Replenish with coconut water or electrolyte mineral water"
+                },
+                hygiene: {
+                    title: "Sanctuary Care • Healthy Discharge Awareness",
+                    body: "Clear stretchy egg-white fluid (spinnbarkeit) is natural cervical moisture at peak fertility.",
+                    rationale: "💡 Vaginal canal is entirely self-cleansing. Never use perfumed douches or internal soaps."
+                }
+            },
+            LUTEAL: {
+                day: 23,
+                title: "Luteal Phase",
+                countdown: "Period in ~5 days",
+                progressOffset: 80,
+                sleep: {
+                    title: "Sleep Sanctuary • 8.5–9.5 hrs",
+                    headline: "Progesterone Thermoregulation & Dreaming",
+                    why: "Progesterone raises core body temperature by +0.4°C and stimulates GABA drowsiness while fragmenting delta waves.",
+                    protocol: "🌙 Magnesium glycinate & drop bedroom temp to 18°C (64°F)",
+                    temp: "🌡️ Cool room (18°C) with breathable cotton bedding is essential"
+                },
+                nutrition: {
+                    title: "Nourishment Plate • Luteal Phase",
+                    headline: "Complex Carbs & Serotonin Stabilization",
+                    why: "Resting metabolic rate rises by 100–300 kcal/day. Slow-burn carbs prevent late afternoon mood crashes.",
+                    foods: [
+                        { emoji: "🍠", name: "Sweet Potato", cat: "Serotonin Buffer" },
+                        { emoji: "🍫", name: "Dark Chocolate", cat: "Magnesium & Dopamine" }
+                    ],
+                    hydration: "💧 Calming spearmint or dandelion root tea to reduce fluid retention"
+                },
+                hygiene: {
+                    title: "Sanctuary Care • Progesterone Thermoregulation",
+                    body: "Progesterone activates apocrine sweat glands. Change athletic clothes promptly after workouts.",
+                    rationale: "💡 Allowing pelvic skin nocturnal airflow prevents pre-menstrual friction irritation."
+                }
+            }
+        };
+
+        function setPhase(phaseKey, dayNum) {
+            document.querySelectorAll('.phase-tab').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+
+            const p = phaseData[phaseKey];
+            document.getElementById('cycleDay').textContent = `Day ${p.day}`;
+            document.getElementById('phaseBadge').textContent = p.title;
+            document.getElementById('countdownLabel').textContent = p.countdown;
+            document.getElementById('cycleProgress').style.strokeDashoffset = p.progressOffset;
+
+            // Update Sleep Sanctuary
+            document.getElementById('sleepTitle').textContent = p.sleep.title;
+            document.getElementById('sleepHeadline').textContent = p.sleep.headline;
+            document.getElementById('sleepWhy').textContent = p.sleep.why;
+            document.getElementById('sleepProtocol').innerHTML = p.sleep.protocol;
+            document.getElementById('sleepTemp').innerHTML = p.sleep.temp;
+
+            // Update Nutrition Plate
+            document.getElementById('nutritionTitle').textContent = p.nutrition.title;
+            document.getElementById('nutritionHeadline').textContent = p.nutrition.headline;
+            document.getElementById('nutritionWhy').textContent = p.nutrition.why;
+            document.getElementById('hydrationTip').innerHTML = p.nutrition.hydration;
+            
+            const foodsGrid = document.getElementById('foodsGrid');
+            foodsGrid.innerHTML = p.nutrition.foods.map(f => `
+                <div class="food-item">
+                    <span class="food-emoji">${f.emoji}</span>
+                    <div>
+                        <div class="food-name">${f.name}</div>
+                        <div class="food-category">${f.cat}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            // Update Hygiene
+            document.getElementById('hygieneTitle').textContent = p.hygiene.title;
+            document.getElementById('hygieneBody').textContent = p.hygiene.body;
+            document.getElementById('hygieneRationale').innerHTML = p.hygiene.rationale;
+        }
+
+        function logPeriod() {
+            const today = new Date().toISOString().split('T')[0];
+            localStorage.setItem('aroa_last_logged_period', today);
+            alert(`🩸 Period flow logged for today (${today}). Stored 100% locally on this device.`);
+        }
+
+        function openProductGuide() {
+            document.getElementById('productModal').classList.add('open');
+        }
+
+        function closeProductGuide(e) {
+            document.getElementById('productModal').classList.remove('open');
+        }
     </script>
 </body>
 </html>
-

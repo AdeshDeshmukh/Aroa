@@ -8,3 +8,4 @@ data class NutrientFood(
     val whyItHelps: String,
     val hormonalTarget: String
 )
+

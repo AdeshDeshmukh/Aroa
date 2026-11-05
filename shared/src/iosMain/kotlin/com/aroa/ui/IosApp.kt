@@ -29,7 +29,12 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.lightColorScheme
+import com.aroa.data.repository.HygieneRepositoryImpl
+import com.aroa.data.repository.NutritionGuideRepositoryImpl
+import com.aroa.domain.usecase.sleep.GetSleepGuidanceUseCase
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -125,9 +130,23 @@ fun IosAppRoot() {
 fun IosTodayTab(
     onNavigateCalendar: () -> Unit
 ) {
+    val scrollState = rememberScrollState()
+    val phase = CyclePhase.OVULATORY
+    val currentDay = 14
+    val sleepGuidance = remember(phase, currentDay) {
+        GetSleepGuidanceUseCase().invoke(phase, currentDay)
+    }
+    val nutritionGuide = remember(phase) {
+        NutritionGuideRepositoryImpl().getGuideForPhase(phase)
+    }
+    val hygieneTip = remember(phase, currentDay) {
+        HygieneRepositoryImpl().getDailyHygieneTip(phase, currentDay)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(scrollState)
             .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp)
@@ -264,6 +283,123 @@ fun IosTodayTab(
                         color = MaterialTheme.colorScheme.outline
                     )
                 }
+            }
+        }
+
+        // 1. Cycle-Aware Sleep Sanctuary
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = "😴 Sleep Sanctuary • ${sleepGuidance.idealHoursMin}–${sleepGuidance.idealHoursMax} hrs",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = sleepGuidance.phaseHeadline,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = sleepGuidance.hormonalWhy,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "🌙 Evening Protocol: ${sleepGuidance.eveningProtocols.firstOrNull() ?: ""}",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "🌡️ Bedroom: ${sleepGuidance.temperatureRecommendation}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        }
+
+        // 2. Phase-Aware Nourishment Plate
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = "🥗 Nourishment Plate • ${nutritionGuide.phaseTitle}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = nutritionGuide.metabolicSummary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    nutritionGuide.keyFoods.take(2).forEach { food ->
+                        Card(
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text("${food.emoji} ${food.name}", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(food.category, fontSize = 10.sp, color = MaterialTheme.colorScheme.outline)
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "💧 ${nutritionGuide.hydrationTip}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        // 3. Sanctuary Care & Hygiene
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = "${hygieneTip.emoji} Sanctuary Care • ${hygieneTip.title}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = hygieneTip.body,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "💡 ${hygieneTip.clinicalRationale}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
             }
         }
     }
