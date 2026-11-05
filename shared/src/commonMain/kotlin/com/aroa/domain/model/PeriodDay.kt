@@ -1,7 +1,7 @@
 package com.aroa.domain.model
 
 import com.aroa.domain.model.enums.FlowIntensity
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 data class PeriodDay(
     val id: String,

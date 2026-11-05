@@ -2,7 +2,7 @@ package com.aroa.domain.repository
 
 import com.aroa.domain.model.PeriodDay
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 interface PeriodDayRepository {
     fun getAllPeriodDays(): Flow<List<PeriodDay>>

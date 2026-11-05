@@ -1,7 +1,7 @@
 package com.aroa.domain.model
 
 import com.aroa.util.currentTimeMillis
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 data class Cycle(
     val id: String,

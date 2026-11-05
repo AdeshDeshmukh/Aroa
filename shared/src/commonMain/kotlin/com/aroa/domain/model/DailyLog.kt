@@ -1,6 +1,6 @@
 package com.aroa.domain.model
 
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 data class DailyLog(
     val id: String,

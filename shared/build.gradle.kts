@@ -41,8 +41,9 @@ kotlin {
             implementation(libs.koin.compose)
             implementation(libs.koin.compose.viewmodel)
 
-            // Coroutines
+            // Coroutines & DateTime
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.datetime)
 
             // Ktor Client
             implementation(libs.ktor.client.core)

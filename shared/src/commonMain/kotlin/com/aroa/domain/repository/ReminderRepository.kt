@@ -3,7 +3,7 @@ package com.aroa.domain.repository
 import com.aroa.domain.model.Reminder
 import com.aroa.domain.model.enums.ReminderType
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalTime
+import kotlinx.datetime.LocalTime
 
 interface ReminderRepository {
     fun getAllReminders(): Flow<List<Reminder>>

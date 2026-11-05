@@ -4,8 +4,14 @@ import com.aroa.domain.model.Cycle
 import com.aroa.domain.model.PeriodPrediction
 import com.aroa.domain.model.enums.CyclePhase
 import com.aroa.domain.model.enums.CycleRegularity
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
+import kotlinx.datetime.Clock
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.todayIn
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -27,7 +33,7 @@ object CycleCalculator {
      * Calculates cycle length: next_cycle.startDate - current_cycle.startDate in days.
      */
     fun calculateCycleLength(cycleStart: LocalDate, nextCycleStart: LocalDate): Int {
-        return ChronoUnit.DAYS.between(cycleStart, nextCycleStart).toInt()
+        return cycleStart.daysUntil(nextCycleStart)
     }
 
     /**
@@ -43,8 +49,8 @@ object CycleCalculator {
      * Returns null if targetDate is before cycleStartDate.
      */
     fun calculateCycleDayNumber(cycleStartDate: LocalDate, targetDate: LocalDate): Int? {
-        if (targetDate.isBefore(cycleStartDate)) return null
-        return ChronoUnit.DAYS.between(cycleStartDate, targetDate).toInt() + 1
+        if (targetDate < cycleStartDate) return null
+        return cycleStartDate.daysUntil(targetDate) + 1
     }
 
     /**
@@ -57,7 +63,7 @@ object CycleCalculator {
         gapToleranceDays: Int = DEFAULT_GAP_TOLERANCE_DAYS
     ): Int {
         if (periodDays.isEmpty()) return 0
-        val sorted = periodDays.filter { !it.isBefore(cycleStartDate) }.sorted()
+        val sorted = periodDays.filter { it >= cycleStartDate }.sorted()
         if (sorted.isEmpty()) return 0
 
         var duration = 1
@@ -65,7 +71,7 @@ object CycleCalculator {
 
         for (i in 1 until sorted.size) {
             val current = sorted[i]
-            val gap = ChronoUnit.DAYS.between(lastDate, current).toInt()
+            val gap = lastDate.daysUntil(current)
             if (gap <= gapToleranceDays + 1) {
                 duration += gap
                 lastDate = current
@@ -216,8 +222,8 @@ object CycleCalculator {
         }
         val confidenceInterval = if (isOutlierAdjusted) baseConfidenceInterval + 1 else baseConfidenceInterval
 
-        val predictedStart = lastPeriodStart.plusDays(avgCycleLength.roundToLong())
-        val predictedEnd = predictedStart.plusDays((avgPeriodDuration.roundToLong() - 1).coerceAtLeast(0))
+        val predictedStart = lastPeriodStart.plus(avgCycleLength.roundToInt(), DateTimeUnit.DAY)
+        val predictedEnd = predictedStart.plus((avgPeriodDuration.roundToInt() - 1).coerceAtLeast(0), DateTimeUnit.DAY)
 
         val ovulationDate = estimateOvulationDate(predictedStart, lutealPhaseLength)
         val fertileWindow = estimateFertileWindow(ovulationDate)
@@ -232,8 +238,8 @@ object CycleCalculator {
             basedOnCycleCount = cycleCount,
             regularity = regularity,
             algorithmVersion = "aroa-v2.0-adaptive",
-            earliestExpectedDate = predictedStart.minusDays(confidenceInterval.toLong()),
-            latestExpectedDate = predictedStart.plusDays(confidenceInterval.toLong()),
+            earliestExpectedDate = predictedStart.minus(confidenceInterval, DateTimeUnit.DAY),
+            latestExpectedDate = predictedStart.plus(confidenceInterval, DateTimeUnit.DAY),
             isOutlierAdjusted = isOutlierAdjusted,
             outlierCycleCount = outlierCount
         )
@@ -243,8 +249,11 @@ object CycleCalculator {
      * Calculates days late if today has passed the predicted period start.
      * Returns null if period is not late (today <= predictedStart).
      */
-    fun computeLateDays(predictedStart: LocalDate, today: LocalDate = LocalDate.now()): Int? {
-        val diff = ChronoUnit.DAYS.between(predictedStart, today).toInt()
+    fun computeLateDays(
+        predictedStart: LocalDate,
+        today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
+    ): Int? {
+        val diff = predictedStart.daysUntil(today)
         return if (diff > 0) diff else null
     }
 
@@ -255,14 +264,14 @@ object CycleCalculator {
         predictedNextPeriodStart: LocalDate,
         lutealPhaseLength: Int = DEFAULT_LUTEAL_PHASE_DAYS
     ): LocalDate {
-        return predictedNextPeriodStart.minusDays(lutealPhaseLength.toLong())
+        return predictedNextPeriodStart.minus(lutealPhaseLength, DateTimeUnit.DAY)
     }
 
     /**
      * Fertile window = 6 days (5 days before ovulation + ovulation day).
      */
     fun estimateFertileWindow(ovulationDate: LocalDate): Pair<LocalDate, LocalDate> {
-        return Pair(ovulationDate.minusDays(5), ovulationDate)
+        return Pair(ovulationDate.minus(5, DateTimeUnit.DAY), ovulationDate)
     }
 
     /**

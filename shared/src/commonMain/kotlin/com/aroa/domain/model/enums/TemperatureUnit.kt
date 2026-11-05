@@ -1,6 +1,6 @@
 package com.aroa.domain.model.enums
 
-import java.util.Locale
+import com.aroa.util.getCurrentCountryCode
 
 enum class TemperatureUnit(val symbol: String) {
     CELSIUS("°C"),
@@ -8,7 +8,7 @@ enum class TemperatureUnit(val symbol: String) {
 
     companion object {
         fun defaultForCurrentLocale(): TemperatureUnit {
-            val country = Locale.getDefault().country.uppercase()
+            val country = getCurrentCountryCode()
             // Countries that officially use Fahrenheit: US, Bahamas, Belize, Cayman Islands, Liberia, Palau
             return if (country in setOf("US", "BS", "BZ", "KY", "LR", "PW")) {
                 FAHRENHEIT

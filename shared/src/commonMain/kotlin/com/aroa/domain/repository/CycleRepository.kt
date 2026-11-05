@@ -2,7 +2,7 @@ package com.aroa.domain.repository
 
 import com.aroa.domain.model.Cycle
 import kotlinx.coroutines.flow.Flow
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 interface CycleRepository {
     fun getAllCycles(): Flow<List<Cycle>>

@@ -1,7 +1,7 @@
 package com.aroa.domain.model
 
 import com.aroa.domain.model.enums.ReminderType
-import java.time.LocalTime
+import kotlinx.datetime.LocalTime
 
 data class Reminder(
     val id: String,
