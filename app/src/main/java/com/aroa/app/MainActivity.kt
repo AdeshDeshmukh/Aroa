@@ -4,6 +4,11 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -80,20 +85,28 @@ class MainActivity : FragmentActivity() {
                         errorMessage = lockErrorMessage
                     )
                 } else {
-                    // Wait until DataStore emits initial onboarding status
-                    when (isOnboardingCompleted) {
-                        null -> {
-                            com.aroa.app.ui.splash.AroaSplashScreen()
-                        }
-                        false -> {
-                            AroaNavHost(startDestination = AroaDestination.Onboarding.route)
-                        }
-                        true -> {
-                            val openPeriodLog = intent?.getBooleanExtra(com.aroa.app.widget.AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
-                            AroaNavHost(
-                                startDestination = AroaDestination.Dashboard.route,
-                                initialOpenPeriodLog = openPeriodLog
-                            )
+                    // Smooth, organic transition from the dawn splash into the sanctuary
+                    AnimatedContent(
+                        targetState = isOnboardingCompleted,
+                        transitionSpec = {
+                            fadeIn(animationSpec = tween(650)) togetherWith fadeOut(animationSpec = tween(450))
+                        },
+                        label = "sanctuary_entrance_transition"
+                    ) { onboardingState ->
+                        when (onboardingState) {
+                            null -> {
+                                com.aroa.app.ui.splash.AroaSplashScreen()
+                            }
+                            false -> {
+                                AroaNavHost(startDestination = AroaDestination.Onboarding.route)
+                            }
+                            true -> {
+                                val openPeriodLog = intent?.getBooleanExtra(com.aroa.app.widget.AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
+                                AroaNavHost(
+                                    startDestination = AroaDestination.Dashboard.route,
+                                    initialOpenPeriodLog = openPeriodLog
+                                )
+                            }
                         }
                     }
                 }
