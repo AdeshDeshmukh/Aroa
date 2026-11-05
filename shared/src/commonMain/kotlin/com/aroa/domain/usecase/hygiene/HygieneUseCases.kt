@@ -20,3 +20,4 @@ class GetHygieneProductsUseCase(
         return hygieneRepository.getProductGuides()
     }
 }
+

@@ -668,4 +668,12 @@ fun DashboardScreen(
             onDismiss = { isHygieneSheetOpen = false }
         )
     }
+
+    // Somatic Cycle Ceremony Overlay (Period Start / Period End)
+    uiState.activeCeremony?.let { ceremony ->
+        com.aroa.app.ui.animation.CycleCeremonyOverlay(
+            ceremonyType = ceremony,
+            onDismiss = viewModel::onDismissCeremony
+        )
+    }
 }

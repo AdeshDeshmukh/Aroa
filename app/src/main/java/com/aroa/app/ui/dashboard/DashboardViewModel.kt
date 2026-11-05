@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.usecase.calendar.LogPeriodDayUseCase
 import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
+import com.aroa.app.ui.animation.CeremonyType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,11 +20,13 @@ class DashboardViewModel(
 ) : ViewModel() {
 
     private val _isPeriodLogSheetOpen = MutableStateFlow(false)
+    private val _activeCeremony = MutableStateFlow<CeremonyType?>(null)
 
     val uiState: StateFlow<DashboardUiState> = combine(
         getDashboardDataUseCase(),
-        _isPeriodLogSheetOpen
-    ) { data, isLogSheetOpen ->
+        _isPeriodLogSheetOpen,
+        _activeCeremony
+    ) { data, isLogSheetOpen, ceremony ->
         DashboardUiState(
             trackingMode = data.trackingMode,
             cycleDay = data.cycleDayNumber,
@@ -37,6 +40,7 @@ class DashboardViewModel(
             pregnancyStatus = data.pregnancyStatus,
             postpartumStatus = data.postpartumStatus,
             isPeriodLogSheetOpen = isLogSheetOpen,
+            activeCeremony = ceremony,
             isLoading = false
         )
     }.stateIn(
@@ -55,13 +59,27 @@ class DashboardViewModel(
 
     fun onSavePeriodLog(intensity: FlowIntensity) {
         viewModelScope.launch {
+            val wasBleeding = uiState.value.isCurrentlyBleeding
             logPeriodDayUseCase(
                 date = LocalDate.now(),
                 flowIntensity = intensity,
                 forceCreateCycle = false
             )
             _isPeriodLogSheetOpen.value = false
+
+            // Trigger Period Start ceremony if bleeding was previously not active
+            if (!wasBleeding) {
+                _activeCeremony.value = CeremonyType.PERIOD_START
+            }
         }
+    }
+
+    fun onConcludePeriod() {
+        _activeCeremony.value = CeremonyType.PERIOD_END
+    }
+
+    fun onDismissCeremony() {
+        _activeCeremony.value = null
     }
 }
 

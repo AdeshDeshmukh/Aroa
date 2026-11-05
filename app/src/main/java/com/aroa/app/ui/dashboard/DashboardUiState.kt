@@ -20,6 +20,7 @@ data class DashboardUiState(
     val pregnancyStatus: PregnancyStatus? = null,
     val postpartumStatus: PostpartumStatus? = null,
     val isPeriodLogSheetOpen: Boolean = false,
+    val activeCeremony: com.aroa.app.ui.animation.CeremonyType? = null,
     val isLoading: Boolean = false
 )
 

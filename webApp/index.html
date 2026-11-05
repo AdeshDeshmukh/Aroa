@@ -566,6 +566,23 @@
         </div>
     </div>
 
+    <!-- Somatic Ceremony Modal (Period Start & End) -->
+    <div class="modal-overlay" id="ceremonyModal" onclick="closeCeremony()">
+        <div class="modal-sheet" style="text-align: center; border-radius: 28px; background: #2B161B; color: #ffffff;" onclick="event.stopPropagation()">
+            <div style="font-size: 48px; margin-bottom: 12px;" id="ceremonyEmoji">🌸</div>
+            <h2 id="ceremonyTitle" style="color: #ffffff; font-size: 22px; margin-bottom: 8px;">New Cycle Reset</h2>
+            <p id="ceremonyBody" style="font-size: 14px; color: rgba(255,255,255,0.85); line-height: 1.5; margin-bottom: 18px;">
+                Your period has begun. Flow is your body's innate renewal mechanism. Give yourself permission to slow down.
+            </p>
+            <div id="ceremonyPill" style="display: inline-block; background: rgba(226,115,138,0.25); color: #FFD3DE; padding: 8px 16px; border-radius: 16px; font-size: 12px; font-weight: 600; margin-bottom: 20px;">
+                🍵 Warmth • Hydration • Soft Rest
+            </div>
+            <div>
+                <button class="btn btn-primary" style="margin: 0 auto; min-width: 180px;" onclick="closeCeremony()">Enter Sanctuary</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const phaseData = {
             MENSTRUAL: {
@@ -725,7 +742,27 @@
         function logPeriod() {
             const today = new Date().toISOString().split('T')[0];
             localStorage.setItem('aroa_last_logged_period', today);
-            alert(`🩸 Period flow logged for today (${today}). Stored 100% locally on this device.`);
+            showCeremony('START');
+        }
+
+        function showCeremony(type) {
+            const modal = document.getElementById('ceremonyModal');
+            if (type === 'START') {
+                document.getElementById('ceremonyEmoji').textContent = '🩸';
+                document.getElementById('ceremonyTitle').textContent = 'New Cycle Reset';
+                document.getElementById('ceremonyBody').textContent = "Your period has begun. Flow is your body's innate renewal mechanism. Give yourself permission to slow down and rest.";
+                document.getElementById('ceremonyPill').textContent = '🍵 Warmth • Hydration • Soft Rest';
+            } else {
+                document.getElementById('ceremonyEmoji').textContent = '✨';
+                document.getElementById('ceremonyTitle').textContent = 'Menstrual Phase Complete';
+                document.getElementById('ceremonyBody').textContent = "Bleeding concluded. Entering your Follicular Renewal Phase. Your energy and focus are ascending.";
+                document.getElementById('ceremonyPill').textContent = '🕊️ Lightness • Focus • Rising Vitality';
+            }
+            modal.classList.add('open');
+        }
+
+        function closeCeremony() {
+            document.getElementById('ceremonyModal').classList.remove('open');
         }
 
         function openProductGuide() {

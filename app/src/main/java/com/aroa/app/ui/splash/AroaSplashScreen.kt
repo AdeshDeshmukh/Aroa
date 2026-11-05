@@ -1,14 +1,12 @@
 package com.aroa.app.ui.splash
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,49 +14,75 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aroa.app.R
-import com.aroa.app.ui.theme.AroaRose
 
 @Composable
 fun AroaSplashScreen(
     modifier: Modifier = Modifier
 ) {
-    val transition = rememberInfiniteTransition(label = "petal_bloom")
-    val pulseScale by transition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.06f,
+    val transition = rememberInfiniteTransition(label = "somatic_breath")
+
+    // Slow, 4-second box breathing cadence
+    val outerHaloScale by transition.animateFloat(
+        initialValue = 0.90f,
+        targetValue = 1.15f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "pulse_scale"
+        label = "outer_halo"
+    )
+
+    val innerHaloScale by transition.animateFloat(
+        initialValue = 0.95f,
+        targetValue = 1.05f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2000, easing = LinearOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "inner_halo"
     )
 
     val haloAlpha by transition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.65f,
+        initialValue = 0.18f,
+        targetValue = 0.55f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "halo_alpha"
     )
+
+    val affirmations = remember {
+        listOf(
+            "Take a gentle, slow breath. You are in your sanctuary.",
+            "Honor your body's rhythm and wisdom today.",
+            "100% on-device • Zero knowledge • Always private."
+        )
+    }
+    val randomAffirmation = remember { affirmations.random() }
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -69,33 +93,52 @@ fun AroaSplashScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Blooming Halo behind Logo
+            // Dual Concentric Breathing Halos
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(140.dp)
+                modifier = Modifier.size(170.dp)
             ) {
+                // Outer Diffuse Halo
                 Box(
                     modifier = Modifier
-                        .size(130.dp)
-                        .scale(pulseScale)
+                        .size(160.dp)
+                        .scale(outerHaloScale)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = haloAlpha))
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.primary.copy(alpha = haloAlpha * 0.45f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
                 )
 
-                // Aroa Sanctuary Petal Drop Emblem
+                // Inner Luminous Halo
+                Box(
+                    modifier = Modifier
+                        .size(126.dp)
+                        .scale(innerHaloScale)
+                        .clip(CircleShape)
+                        .background(
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = haloAlpha)
+                        )
+                )
+
+                // The Petal Drop Emblem
                 Icon(
                     painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                    contentDescription = "Aroa Logo",
-                    tint = androidx.compose.ui.graphics.Color.Unspecified,
+                    contentDescription = "Aroa Petal Drop",
+                    tint = Color.Unspecified,
                     modifier = Modifier
-                        .size(100.dp)
-                        .scale(pulseScale)
+                        .size(108.dp)
+                        .scale(innerHaloScale)
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            // Aesthetic App Title & Tagline
+            // App Title
             Text(
                 text = "Aroa",
                 style = MaterialTheme.typography.headlineMedium.copy(
@@ -108,11 +151,28 @@ fun AroaSplashScreen(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "Your Private Health Sanctuary",
+                text = "Health & Cycle Sanctuary",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.outline
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.primary
             )
+
+            Spacer(modifier = Modifier.height(36.dp))
+
+            // Somatic Grounding Affirmation Card
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier.padding(horizontal = 32.dp)
+            ) {
+                Text(
+                    text = randomAffirmation,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                )
+            }
         }
     }
 }
-
