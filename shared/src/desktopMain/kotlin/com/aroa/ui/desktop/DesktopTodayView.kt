@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import com.aroa.data.repository.HygieneRepositoryImpl
 import com.aroa.data.repository.NutritionGuideRepositoryImpl
 import com.aroa.domain.usecase.sleep.GetSleepGuidanceUseCase
+import com.aroa.domain.usecase.nutrition.GetSeedCyclingProtocolUseCase
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -278,6 +279,50 @@ fun DesktopTodayView(
                         text = "💧 Hydration: ${nutritionGuide.hydrationTip}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            // 2b. Functional Seed Cycling Ritual
+            val seedProtocol = remember(phase, currentDay) {
+                GetSeedCyclingProtocolUseCase().invoke(phase, currentDay)
+            }
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(seedProtocol.emoji, fontSize = 20.sp)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Seed Cycling • ${seedProtocol.seeds}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = seedProtocol.dailyDose,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = seedProtocol.hormonalTarget,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "🥄 Culinary Tip: ${seedProtocol.culinaryTip}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

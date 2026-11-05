@@ -65,4 +65,8 @@ class SyncManager(
             null
         }
     }
+
+    fun generatePairingCode(): String {
+        return (100000..999999).random().toString()
+    }
 }

@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Aroa — Private Health & Cycle Sanctuary</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Aroa">
+    <link rel="apple-touch-icon" href="favicon.svg">
     <meta name="theme-color" content="#FAF7F8">
     <meta name="description" content="Aroa is a 100% on-device, zero-knowledge private menstrual cycle tracker and wellness sanctuary.">
     <style>
@@ -507,6 +512,21 @@
                 </div>
             </div>
 
+            <!-- 2b. Functional Seed Cycling Ritual -->
+            <div class="card">
+                <div class="pillar-header">
+                    <span class="pillar-icon" id="seedEmoji">🌰</span>
+                    <h2 class="pillar-title" id="seedTitle">Seed Cycling • Pumpkin & Flax</h2>
+                </div>
+                <div class="pillar-headline" id="seedDose">1 tbsp ground flaxseeds + 1 tbsp ground pumpkin seeds daily</div>
+                <div class="pillar-body" id="seedTarget">
+                    Binds excess circulating estrogen while zinc primes follicular maturation and supports healthy progesterone production.
+                </div>
+                <div class="protocol-chip" id="seedTip">
+                    <span>🥄</span> Grind fresh and sprinkle over warm oatmeal, smoothies, or chia pudding
+                </div>
+            </div>
+
             <!-- 3. Menstrual Care & Hygiene Sanctuary -->
             <div class="card">
                 <div class="pillar-header">
@@ -737,6 +757,22 @@
             document.getElementById('hygieneTitle').textContent = p.hygiene.title;
             document.getElementById('hygieneBody').textContent = p.hygiene.body;
             document.getElementById('hygieneRationale').innerHTML = p.hygiene.rationale;
+
+            // Update Seed Cycling
+            const isPhase1 = (phaseKey === 'MENSTRUAL' || phaseKey === 'FOLLICULAR');
+            if (isPhase1) {
+                document.getElementById('seedEmoji').textContent = '🌰';
+                document.getElementById('seedTitle').textContent = 'Seed Cycling • Pumpkin & Flax (Days 1–14)';
+                document.getElementById('seedDose').textContent = '1 tbsp ground flaxseeds + 1 tbsp ground pumpkin seeds daily';
+                document.getElementById('seedTarget').textContent = 'Binds excess circulating estrogen while zinc primes follicular maturation and supports healthy progesterone production.';
+                document.getElementById('seedTip').innerHTML = '<span>🥄</span> Grind fresh and sprinkle over warm oatmeal, smoothies, or chia pudding';
+            } else {
+                document.getElementById('seedEmoji').textContent = '🌻';
+                document.getElementById('seedTitle').textContent = 'Seed Cycling • Sunflower & Sesame (Days 15–28+)';
+                document.getElementById('seedDose').textContent = '1 tbsp raw sunflower seeds + 1 tbsp sesame seeds (or tahini) daily';
+                document.getElementById('seedTarget').textContent = 'Selenium and Vitamin E actively stimulate corpus luteum progesterone synthesis and assist liver estrogen clearance.';
+                document.getElementById('seedTip').innerHTML = '<span>🥄</span> Mix into coconut yogurt, salad dressings, or homemade energy bites';
+            }
         }
 
         function logPeriod() {
@@ -771,6 +807,13 @@
 
         function closeProductGuide(e) {
             document.getElementById('productModal').classList.remove('open');
+        }
+
+        // PWA Offline Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
         }
     </script>
 </body>

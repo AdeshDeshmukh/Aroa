@@ -80,7 +80,8 @@ fun DashboardScreen(
     getSleepGuidanceUseCase: com.aroa.app.domain.usecase.sleep.GetSleepGuidanceUseCase = koinInject(),
     getPhaseNutritionGuideUseCase: com.aroa.app.domain.usecase.nutrition.GetPhaseNutritionGuideUseCase = koinInject(),
     getDailyHygieneTipUseCase: com.aroa.app.domain.usecase.hygiene.GetDailyHygieneTipUseCase = koinInject(),
-    getHygieneProductsUseCase: com.aroa.app.domain.usecase.hygiene.GetHygieneProductsUseCase = koinInject()
+    getHygieneProductsUseCase: com.aroa.app.domain.usecase.hygiene.GetHygieneProductsUseCase = koinInject(),
+    getSeedCyclingProtocolUseCase: com.aroa.app.domain.usecase.nutrition.GetSeedCyclingProtocolUseCase = koinInject()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val symptomUiState by symptomViewModel.uiState.collectAsStateWithLifecycle()
@@ -277,6 +278,13 @@ fun DashboardScreen(
             guide = nutritionGuide,
             onOpenFullGuide = { isNutritionSheetOpen = true }
         )
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // 2b. Functional Seed Cycling Ritual
+        val seedProtocol = remember(uiState.currentPhase, uiState.cycleDay) {
+            getSeedCyclingProtocolUseCase(uiState.currentPhase, uiState.cycleDay)
+        }
+        SeedCyclingCard(protocol = seedProtocol)
         Spacer(modifier = Modifier.height(20.dp))
 
         // 3. Sanctuary Care & Hygiene

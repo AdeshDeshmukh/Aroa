@@ -69,6 +69,7 @@ val appModules = module {
     single { UserPreferencesDataStore(get()) }
     single { DatabaseKeyProvider(get()) }
     single { com.aroa.app.data.security.BiometricAuthManager(get()) }
+    single { com.aroa.app.ui.animation.SomaticHapticManager(get()) }
 
     // 1b. Multiplatform Zero-Knowledge Sync Client & Manager
     single { com.aroa.sync.SyncClient() }
@@ -166,6 +167,7 @@ val appModules = module {
     single { com.aroa.app.domain.usecase.nutrition.GetPhaseNutritionGuideUseCase(get()) }
     single { com.aroa.app.domain.usecase.hygiene.GetDailyHygieneTipUseCase(get()) }
     single { com.aroa.app.domain.usecase.hygiene.GetHygieneProductsUseCase(get()) }
+    single { com.aroa.app.domain.usecase.nutrition.GetSeedCyclingProtocolUseCase() }
 
     // 6. ViewModels (Cross-Platform)
     viewModel { OnboardingViewModel(get()) }

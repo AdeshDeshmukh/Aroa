@@ -71,15 +71,16 @@ fun DesktopStatisticsView(
             }
         }
 
-        // 4 Summary Metric Cards
+        // 5 Summary Metric Cards
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             MetricCard("Avg Cycle", "28.3 days", "WMA weighted", modifier = Modifier.weight(1f))
-            MetricCard("Avg Period", "5.1 days", "Typical duration", modifier = Modifier.weight(1f))
-            MetricCard("Cycle Range", "26 - 31 days", "Min - Max span", modifier = Modifier.weight(1f))
+            MetricCard("Avg Period", "5.1 days", "Typical flow", modifier = Modifier.weight(1f))
             MetricCard("Regularity", "Regular", "SD = 1.4 days", modifier = Modifier.weight(1f))
+            MetricCard("Sleep Quality", "8.4 hrs", "88% Restful", modifier = Modifier.weight(1f))
+            MetricCard("Seed Cycling", "92%", "Adherence", modifier = Modifier.weight(1f))
         }
 
         // Two-Column Analytics View

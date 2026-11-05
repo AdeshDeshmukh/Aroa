@@ -15,4 +15,5 @@ val sharedModule = module {
     single { com.aroa.domain.usecase.nutrition.GetPhaseNutritionGuideUseCase(get()) }
     single { com.aroa.domain.usecase.hygiene.GetDailyHygieneTipUseCase(get()) }
     single { com.aroa.domain.usecase.hygiene.GetHygieneProductsUseCase(get()) }
+    single { com.aroa.domain.usecase.nutrition.GetSeedCyclingProtocolUseCase() }
 }

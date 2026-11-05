@@ -57,10 +57,16 @@ import kotlinx.coroutines.delay
 fun CycleCeremonyOverlay(
     ceremonyType: CeremonyType,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hapticManager: SomaticHapticManager = org.koin.compose.koinInject()
 ) {
-    // Auto-dismiss after 4.2 seconds of tranquil somatic display
+    // Play somatic haptic and auto-dismiss after 4.2 seconds
     LaunchedEffect(ceremonyType) {
+        if (ceremonyType == CeremonyType.PERIOD_START) {
+            hapticManager.playHeartbeat()
+        } else {
+            hapticManager.playGentleBloom()
+        }
         delay(4200)
         onDismiss()
     }
@@ -236,3 +242,4 @@ fun CycleCeremonyOverlay(
         }
     }
 }
+
