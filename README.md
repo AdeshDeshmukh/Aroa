@@ -1,245 +1,222 @@
-# 🌸 Aroa
+# 🌸 Aroa — Private Cycle Tracker & Somatic Wellness Sanctuary
 
-### Open-Source, Privacy-First Menstrual Cycle Tracker for Android, iOS & Desktop
+> **An open-source, zero-telemetry menstrual cycle companion and somatic wellness sanctuary for Android, iOS, Desktop (macOS, Windows, Linux) & Web.**
 
+[![Release](https://img.shields.io/badge/release-v0.3.21-rose.svg)](https://github.com/AdeshDeshmukh/Aroa/releases/tag/v0.3.21)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/AdeshDeshmukh/Aroa/ci.yml?branch=main&label=CI)](https://github.com/AdeshDeshmukh/Aroa/actions)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-brightgreen.svg)](https://kotlinlang.org/docs/multiplatform.html)
-[![Language](https://img.shields.io/badge/language-Kotlin%20%2B%20Go-purple.svg)](https://kotlinlang.org)
+[![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-brightgreen.svg)](https://kotlinlang.org/docs/multiplatform.html)
+[![Language](https://img.shields.io/badge/language-Kotlin%202.0%20%2B%20Go-purple.svg)](https://kotlinlang.org)
 [![UI](https://img.shields.io/badge/UI-Compose%20Multiplatform-orange.svg)](https://www.jetbrains.com/lp/compose-multiplatform/)
-[![DI](https://img.shields.io/badge/DI-Koin%204.0%20Multiplatform-blue.svg)](https://insert-koin.io/)
-[![Status](https://img.shields.io/badge/status-In%20Development-yellow.svg)]()
+[![Privacy](https://img.shields.io/badge/telemetry-0%25%20(Local%20Encrypted)-success.svg)]()
 
 ---
 
-> **Aroa** — *A name that carries the meaning of tenderness and time of peace.* That's what your health tracking should feel like.
+> **Aroa** (*Tahitian: "Time of peace and tenderness"*).  
+> Tracking your health should never feel clinical, judgmental, or commercialized. Aroa is built as a warm sanctuary where your reproductive data belongs exclusively to you — not to an algorithm, not to an ad broker, and not to a corporate cloud.
 
 ---
 
-## What is Aroa?
+## 📥 Downloads (Latest Release: `v0.3.21`)
 
-Aroa is an independent, open-source Android application for menstrual cycle tracking. It is built on a simple idea: your reproductive health data belongs to you — not to an algorithm, not to a corporation, and not to a server.
-
-Every feature in Aroa is free. Every piece of data stays on your device. The calculation engine is transparent and auditable. There are no accounts, no paywalls, and no dark patterns — ever.
-
----
-
-## Why Aroa?
-
-Commercial cycle trackers have a problem. Flo — the market leader — was the subject of a 2021 US Federal Trade Commission consent order for sharing sensitive reproductive health data with Facebook, Google, and advertising companies, directly contradicting their own privacy policy.
-
-Aroa exists because the answer to that problem should not be a better privacy *marketing message* — it should be a fundamentally different architecture.
-
-| | Flo | Aroa |
-|---|---|---|
-| **Data Location** | Corporate cloud servers | Your device only |
-| **Account Required** | Yes | Never |
-| **Server Subpoena Risk** | Yes (demonstrated) | No server to subpoena |
-| **Cost** | \$0–\$60/year subscription | Free forever |
-| **Analytics & Tracking** | Multiple third-party SDKs | Zero |
-| **Algorithm Transparency** | Proprietary black-box ML | Open, auditable code |
-| **Customization** | Limited | Composable, user-controlled |
-| **Partner Sharing** | Paid feature, server-mediated | Free, E2EE, peer-to-peer (V3) |
+| Platform | Format | Architecture | Direct Download Link |
+| :--- | :--- | :--- | :--- |
+| **Android** | FOSS Standalone APK | `arm64-v8a`, `armeabi-v7a`, `x86_64` | [Download `app-foss-release.apk`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/app-foss-release.apk) |
+| **Android** | Google Play Store Bundle | Universal AAB | [Download `app-play-release.aab`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/app-play-release.aab) |
+| **macOS** | Desktop Disk Image (DMG) | Apple Silicon & Intel | [Download `Aroa-1.0.0.dmg`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/Aroa-1.0.0.dmg) |
+| **Windows** | Windows Installer (MSI) | x64 | [Download `Aroa-1.0.0.msi`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/Aroa-1.0.0.msi) |
+| **Linux** | Debian / Ubuntu Package | `amd64` | [Download `aroa_1.0.0_amd64.deb`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/aroa_1.0.0_amd64.deb) |
+| **Linux** | Universal Runnable JAR | Any OS with Java 21+ | [Download `Aroa-linux-x64-1.0.0.jar`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/Aroa-linux-x64-1.0.0.jar) |
+| **iOS** | Native LLVM Framework | `iosArm64`, `iosSimulatorArm64` | [Download `Aroa-iOS-Framework.zip`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/Aroa-iOS-Framework.zip) |
+| **iPhone / Web** | Offline Standalone PWA | Universal Web / Mobile Safari | Open [`webApp/`](webApp) in Safari & tap **"Add to Home Screen"** |
 
 ---
 
-## Features
+## 🛡️ Why Aroa? (The Architecture of Trust)
 
-### ✅ Available in MVP (V1)
-- [x] Period logging with per-day flow intensity (Spotting / Light / Medium / Heavy)
-- [x] Monthly calendar with color-coded period, prediction, fertile window, and ovulation markers
-- [x] Cycle predictions using transparent weighted moving average algorithm with confidence intervals
-- [x] Fertile window and ovulation estimation (with medical disclaimer)
-- [x] Symptom tracking — Pain, Mood, Discharge, Energy, Digestion, Skin, Intimacy
-- [x] Cycle history with outlier exclusion toggle
-- [x] Basic statistics — average cycle length, period duration, SD, regularity status
-- [x] Configurable reminders with discreet notification mode (masks sensitive content on lock screen)
-- [x] Biometric and PIN app lock
-- [x] AES-256 encrypted local database (SQLCipher)
-- [x] Data export: CSV and JSON
-- [x] Encrypted backup and restore
-- [x] Dark mode and AMOLED black theme
+Commercial cycle tracking apps monetize personal intimacy. The FTC found that market leaders routinely share sensitive reproductive data with third-party advertising networks despite stating otherwise in their privacy policies.
 
-### 🔜 Coming in V2
-- [ ] Custom user-defined symptom categories and tags
-- [ ] Interactive statistics charts and symptom correlation analysis
-- [ ] Doctor-ready PDF report export
-- [ ] Google Health Connect integration (steps, sleep, heart rate)
-- [ ] Customizable dashboard (reorder widgets)
-- [ ] Custom accent color and per-phase color themes
+Aroa solves this problem not with marketing promises, but through **provable software architecture**:
 
-### 🔜 Coming in V3
-- [ ] Partner sharing — QR code pairing, end-to-end encrypted, peer-to-peer sync
-- [ ] Granular field-level sharing permissions (share cycle phase, not individual symptoms)
-- [ ] Instant partner access revocation
-- [ ] Pregnancy tracking mode
-- [ ] Perimenopause support mode
+| Feature | Commercial Apps (e.g. Flo) | Aroa |
+| :--- | :--- | :--- |
+| **Data Storage** | Corporate cloud databases | **100% on-device (AES-256 SQLCipher)** |
+| **Account Required** | Mandatory email/social login | **Never (Zero accounts, zero signups)** |
+| **Cloud Subpoena Risk** | High (court-ordered data disclosures) | **Mathematically impossible (No cloud server)** |
+| **Internet Access** | Mandatory for tracking | **Zero network requests required** |
+| **Pricing** | \$40–\$70/year paywalled features | **100% Free and Open Source forever** |
+| **Prediction Engine** | Opaque "Black-Box" ML | **Open, transparent, auditable algorithms** |
+| **Third-Party Trackers** | Meta Pixel, Google Analytics, AppsFlyer | **0 trackers, 0 SDKs, 0 telemetry** |
 
 ---
 
-## Screenshots
+## ✨ Features & Somatic Wellness Suite
 
-*Screenshots coming after initial UI implementation.*
+### 🌿 Somatic Rituals & Sensory Calming
+* **Box-Breathing Startup Ritual:** Dual concentric animated breathing halos with a guided 4-second box cadence (*Inhale 4s • Hold 4s • Exhale 4s • Rest 4s*) and rotating daily micro-affirmations.
+* **Period Start Reset Ceremony:** *"The Warmth Sanctuary Ripple"* — an ambient expanding ruby wave that replaces dread with grounding compassion and resting guidance.
+* **Period End Renewal Ceremony:** *"The Renewal Dewdrop & Bloom"* — an ascending pearl dewdrop and botanical bloom celebrating follicular renewal and rising energy.
+* **Calming Somatic Haptics:** Custom low-frequency tactile waveforms (gentle double heartbeat pulse on cycle resets).
+
+### 🩸 Menstrual Intelligence & Tracking
+* **Daily Flow Tracking:** Discreet logging for Spotting, Light, Medium, and Heavy flows.
+* **Transparent Predictions:** Weighted Moving Average ($WMA$) cycle length calculation with confidence intervals and outlier rejection.
+* **Ovulation & Fertile Windows:** Physiologically grounded calendar windows with clear clinical context.
+* **Holistic Symptom Tracking:** Pain, Mood, Basal Body Temperature (BBT), Sleep Quality, Water Intake, and Energy.
+* **Functional Seed Cycling Protocol:** Active daily tracking of hormonal phases:
+  * *Days 1–14 (Follicular):* Organic Pumpkin + Flaxseeds (Estrogen balance & lignans).
+  * *Days 15–28+ (Luteal):* Organic Sunflower + Sesame seeds (Progesterone synthesis & zinc).
+
+### 🔒 Hardware-Grade Security
+* **SQLCipher AES-256 Database:** Encrypted database stored locally on device.
+* **Biometric App Lock:** Fingerprint, Face ID, and PIN app protection with background auto-lock.
+* **Discreet Notification Mode:** Masks sensitive reproductive content on lock screens.
+* **Private Multi-Device Sync:** Optional zero-knowledge peer-to-peer sync relay written in Go (Dockerized).
 
 ---
 
-## Tech Stack
+## 🏛️ Clean Architecture & Multiplatform Strategy
 
-| Component | Technology | Target Platforms |
-|---|---|---|
-| Language | **Kotlin 2.0+** & **Go 1.22+** | Universal (Android, iOS, Desktop, Server) |
-| UI Framework | **Compose Multiplatform (Material 3)** | Android, iOS (SwiftUI bridge), Desktop (macOS, Windows, Linux) |
-| Architecture | **Clean Architecture (KMP)** | Shared Domain, UI & Core Data layers |
-| Dependency Injection | **Koin 4.0 Multiplatform** | Universal DI across all clients |
-| Database | **Room KMP / SQLCipher (AES-256)** | Hardware-backed local storage |
-| Sync Engine | **Go 1.22+ Relay Server (Zero-Knowledge)** | Self-hostable via Docker Compose |
-| Networking | **Ktor Client (Multiplatform)** | Android (OkHttp), iOS (Darwin), Desktop (CIO) |
-| Testing | **Kotlin Test, JUnit 5, MockK, Turbine** | Unified unit test suites across all targets |
-| Build System | **Gradle Kotlin DSL + Version Catalogs** | Android APK/AAB, iOS XCFramework, Desktop DMG/MSI/DEB |
+Aroa shares **90%+ of its domain logic, algorithms, and UI components** across Android, Desktop, iOS, and Web using **Compose Multiplatform**:
+
+```
+                              ┌────────────────────────────────────────┐
+                              │          UI Layer (Compose M3)         │
+                              │  Dashboard • Calendar • Sanctuary Care │
+                              └───────────────────┬────────────────────┘
+                                                  │
+                              ┌───────────────────▼────────────────────┐
+                              │     Domain Layer (Pure KMP Core)       │
+                              │ CycleCalculator • SeedCycling • Sleep  │
+                              └───────────────────┬────────────────────┘
+                                                  │
+                              ┌───────────────────▼────────────────────┐
+                              │    Data Layer (Zero-Knowledge Local)   │
+                              │  Room KMP • SQLCipher AES-256 • Ktor   │
+                              └───────────────────┬────────────────────┘
+                                                  │
+        ┌──────────────┬──────────────────┼──────────────────┬──────────────┐
+        ▼              ▼                  ▼                  ▼              ▼
+  Android Shell    macOS (.dmg)     Windows (.msi)      Linux (.deb)    iOS (.zip)
+```
 
 ---
 
-## Project Structure
+## 📁 Repository Structure
 
 ```
 Aroa/
-├── shared/          # 90% of ALL code lives here (Compose Multiplatform)
-│   ├── commonMain/  # Universal domain models, math calculator, UI screens & Koin modules
-│   ├── androidMain/ # Android-specific hardware Keystore & platform bindings
-│   ├── iosMain/     # Apple Keychain, UIKit bridge (MainViewController)
-│   └── desktopMain/ # Desktop window application (macOS, Windows, Linux)
+├── shared/                       # Core Compose Multiplatform library (90%+ of codebase)
+│   ├── commonMain/               # Multiplatform domain entities, calculations & UI
+│   │   ├── domain/calculator/    # CycleCalculator (auditable, stateless calculation engine)
+│   │   ├── domain/model/         # Cycle, Symptoms, SeedCycling, PhaseNutrition, Sleep
+│   │   ├── domain/usecase/       # Single-responsibility business use cases
+│   │   ├── di/                   # Koin Multiplatform dependency injection modules
+│   │   └── util/PlatformTime.kt  # kotlinx-datetime multiplatform date/time engine
+│   ├── desktopMain/              # Compose Desktop windows, sidebars, and desktop views
+│   ├── androidMain/              # Android hardware biometric Keystore integration
+│   └── iosMain/                  # Apple Foundation & UIKit controller bridge
 │
-├── app/             # Android application shell (consumes :shared)
-├── iosApp/          # Native Apple SwiftUI project (wraps :shared)
-└── server/          # Go zero-knowledge multi-device sync relay server (Dockerized)
+├── app/                          # Native Android Application Shell
+│   ├── ui/animation/             # Somatic Haptics & Cycle Ceremony animations
+│   ├── ui/dashboard/             # Seed Cycling & Sanctuary cards
+│   └── ui/splash/                # Box-Breathing Halos & rotating somatic affirmations
+│
+├── webApp/                       # Instant Offline PWA for iPhone & Browser
+│   ├── manifest.json             # Standalone Progressive Web App manifest
+│   ├── sw.js                     # Cache-first offline Service Worker
+│   └── index.html                # Responsive sanctuary interface
+│
+├── iosApp/                       # Native Apple SwiftUI project (wraps :shared)
+├── server/                       # Zero-Knowledge Go Relay Server (Dockerized optional sync)
+├── docs/                         # Architecture, Security, Math & Clinical Specifications
+└── .github/workflows/            # Multiplatform release & testing automation
 ```
-│   ├── history/    # Cycle history list
-│   ├── statistics/ # Analytics and graphs
-│   └── settings/   # App settings, privacy, reminders, partner
-├── domain/
-│   ├── model/      # Pure Kotlin domain entities
-│   ├── usecase/    # Single-responsibility business operations
-│   ├── calculator/ # CycleCalculator — transparent, stateless, 100% unit tested
-│   └── repository/ # Repository interfaces
-└── data/
-    ├── local/
-    │   ├── db/         # Room database, DAOs, entities, TypeConverters
-    │   ├── datastore/  # Proto DataStore for preferences
-    │   └── encryption/ # Android Keystore integration, backup encryption
-    ├── repository/     # Repository implementations
-    ├── mapper/         # Entity ↔ Domain model mappers
-    └── worker/         # WorkManager workers and BootReceiver
-```
-
-See [`docs/TECHNICAL_ARCHITECTURE.md`](docs/TECHNICAL_ARCHITECTURE.md) for the full architecture diagram and design decisions.
 
 ---
 
-## Documentation
+## 🔬 Mathematical Prediction Algorithm
 
-| Document | Description |
-|---|---|
-| [`docs/PRODUCT_REQUIREMENTS.md`](docs/PRODUCT_REQUIREMENTS.md) | Full MVP, V2, V3 feature specifications |
-| [`docs/TECHNICAL_ARCHITECTURE.md`](docs/TECHNICAL_ARCHITECTURE.md) | Architecture, package structure, patterns |
-| [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | All Room entities, relationships, DAOs |
-| [`docs/CYCLE_CALCULATION_SPEC.md`](docs/CYCLE_CALCULATION_SPEC.md) | Prediction algorithm with worked examples and unit test spec |
-| [`docs/PRIVACY_AND_SECURITY.md`](docs/PRIVACY_AND_SECURITY.md) | Threat model, encryption design, partner sync protocol |
-| [`docs/UI_UX_DESIGN_SYSTEM.md`](docs/UI_UX_DESIGN_SYSTEM.md) | Color system, typography, component library, calendar design |
-| [`docs/DEVELOPMENT_ROADMAP.md`](docs/DEVELOPMENT_ROADMAP.md) | Milestone plan with acceptance criteria |
-| [`docs/TESTING_STRATEGY.md`](docs/TESTING_STRATEGY.md) | Test pyramid, unit test spec, CI pipeline |
-| [`research/FLO_PRODUCT_RESEARCH.md`](research/FLO_PRODUCT_RESEARCH.md) | Reference product analysis |
-| [`research/FLO_FEATURE_INVENTORY.md`](research/FLO_FEATURE_INVENTORY.md) | Feature-by-feature analysis and Aroa positioning |
-| [`research/ANDROID_REVERSE_ENGINEERING_PLAN.md`](research/ANDROID_REVERSE_ENGINEERING_PLAN.md) | APK analysis plan |
-| [`research/SCREEN_AND_USER_FLOW_ANALYSIS.md`](research/SCREEN_AND_USER_FLOW_ANALYSIS.md) | UX analysis and user flow diagrams |
+Aroa's prediction engine ([`CycleCalculator.kt`](shared/src/commonMain/kotlin/com/aroa/domain/calculator/CycleCalculator.kt)) is completely transparent, deterministic, and stateless.
+
+### 1. Weighted Moving Average ($WMA$)
+Rather than using an unpredictable cloud neural network, Aroa weights the user's most recent cycles with decreasing coefficients:
+$$\text{Weights} = [3, 3, 2, 2, 1, 1]$$
+$$\text{Predicted Cycle Length} = \frac{\sum_{i=0}^{n-1} (\text{CycleLength}_i \times \text{Weight}_i)}{\sum_{i=0}^{n-1} \text{Weight}_i}$$
+
+### 2. Adaptive Outlier Rejection
+Cycles caused by acute illness, travel, or emergency contraception are isolated using the **Interquartile Range ($IQR$)**:
+$$\text{IQR} = Q_3 - Q_1$$
+$$\text{Inlier Range} = [Q_1 - 1.5 \times \text{IQR}, \; Q_3 + 1.5 \times \text{IQR}] \cap [18, 55]$$
 
 ---
 
-## Getting Started
+## 🛠️ Build & Development Guide
 
 ### Prerequisites
-- **Android Studio** (latest stable — Ladybug or newer)
-- **JDK 21** (`brew install --cask temurin@21` on macOS)
-- **Android SDK** — API 26 minimum, API 35 target (installed via Android Studio SDK Manager)
+* **JDK 21** (`brew install openjdk@21` on macOS)
+* **Android Studio** (Ladybug or newer)
+* **Gradle 8.10.2**
 
-### Build & Run
-
+### 1. Clone the Repository
 ```bash
-git clone https://github.com/yourusername/aroa.git
-cd aroa
-./gradlew assembleDebug
+git clone https://github.com/AdeshDeshmukh/Aroa.git
+cd Aroa
 ```
 
-Or open in Android Studio and click **Run**.
-
-### Install on device via ADB
-
+### 2. Build Android Application
 ```bash
-./gradlew installDebug
+# Build FOSS Release APK
+gradle :app:assembleFossRelease
+
+# Build Google Play Bundle
+gradle :app:bundlePlayRelease
 ```
 
-### Run all unit tests
-
+### 3. Build Desktop Applications
 ```bash
-./gradlew test
+# Package macOS DMG (on macOS)
+gradle :shared:packageDmg
+
+# Package Windows MSI (on Windows)
+gradle :shared:packageMsi
+
+# Package Linux DEB (on Linux)
+gradle :shared:packageDeb
 ```
 
-### Run connected Android tests (requires device or emulator)
-
+### 4. Build iOS Framework
 ```bash
-./gradlew connectedAndroidTest
+gradle :shared:linkReleaseFrameworkIosArm64 :shared:linkReleaseFrameworkIosSimulatorArm64 -Dorg.gradle.jvmargs="-Xmx6144m -XX:+UseG1GC"
+```
+
+### 5. Run Unit Test Suites
+```bash
+# Run unit tests across Android and Desktop
+gradle :app:testFossDebugUnitTest :shared:desktopTest
 ```
 
 ---
 
-## Contributing
+## 🤝 Contributing
 
-Contributions are welcome. Aroa is at an early stage — the best time to shape its direction.
+We welcome contributions from developers, clinicians, UI/UX designers, and translators!
 
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/your-feature-name`
-3. Commit your changes following [Conventional Commits](https://www.conventionalcommits.org/)
-4. Ensure all tests pass: `./gradlew test lint`
-5. Submit a pull request
-
-Please read `CONTRIBUTING.md` for full guidelines (coming soon).
-
-### What We Need Help With
-- Original app icon and illustration design (SVG/vector, license-compatible)
-- Translations and locale support
-- Accessibility review and TalkBack testing
-- Additional unit tests for edge cases in `CycleCalculator`
-- F-Droid packaging and metadata
+1. Fork the repo: `https://github.com/AdeshDeshmukh/Aroa`
+2. Create a feature branch: `git checkout -b feature/amazing-feature`
+3. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `git commit -m 'feat: add tampon wear-time safety timer'`
+4. Push to branch: `git push origin feature/amazing-feature`
+5. Open a Pull Request!
 
 ---
 
-## Privacy Promise
+## 📜 Medical & Safety Disclaimer
 
-Aroa will never collect, transmit, or sell your health data.
-
-Your menstrual data stays on your device, encrypted, under your exclusive control. This is not a marketing claim — it is verifiable in the source code. The MVP has no `INTERNET` permission declared in `AndroidManifest.xml`. You can verify this yourself.
-
----
-
-## License
-
-This project is licensed under the **Apache License 2.0**. See the [LICENSE](LICENSE) file for details.
-
-Apache 2.0 means: you can use, modify, and distribute this code freely, including in other projects, as long as you include the original license and copyright notice. Aroa does not impose copyleft restrictions on derivative works.
+> **Aroa is a self-care and health tracking companion, not a certified medical device.**  
+> Predictions, fertile windows, and seed cycling guidance are algorithmic approximations. Aroa must **never be used as a form of contraception** or as a substitute for professional medical diagnosis. Consult a licensed gynecologist or healthcare provider for clinical medical advice.
 
 ---
 
-## Disclaimer
+## 📄 License
 
-Aroa is not a medical device. It is not approved by any regulatory body (FDA, EU MDR, or otherwise).
-
-Cycle predictions and fertile window estimates produced by Aroa are algorithmic approximations based on historical data you provide. They are clearly labeled as estimates.
-
-**Do not use Aroa as a method of contraception.** Do not make medical decisions based solely on Aroa's predictions. Consult a qualified healthcare provider for reproductive health advice.
-
----
-
-## Acknowledgments
-
-Built with [Jetpack Compose](https://developer.android.com/jetpack/compose), [Room](https://developer.android.com/training/data-storage/room), [SQLCipher for Android](https://www.zetetic.net/sqlcipher/sqlcipher-for-android/), and the Android Jetpack ecosystem.
-
-Motivated by the belief that people who menstruate deserve health tools that respect them.
-
+Aroa is proudly open-source under the **[Apache License 2.0](LICENSE)**.
