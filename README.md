@@ -3,6 +3,7 @@
 > **An open-source, zero-telemetry menstrual cycle companion and somatic wellness sanctuary for Android, iOS, Desktop (macOS, Windows, Linux) & Web.**
 
 [![Release](https://img.shields.io/badge/release-v0.3.21-rose.svg)](https://github.com/AdeshDeshmukh/Aroa/releases/tag/v0.3.21)
+[![Website](https://img.shields.io/badge/website-Live%20Sanctuary-pink.svg)](https://adeshdeshmukh.github.io/Aroa/)
 [![CI Status](https://img.shields.io/github/actions/workflow/status/AdeshDeshmukh/Aroa/ci.yml?branch=main&label=CI)](https://github.com/AdeshDeshmukh/Aroa/actions)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Platforms](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-brightgreen.svg)](https://kotlinlang.org/docs/multiplatform.html)
@@ -28,7 +29,7 @@
 | **Linux** | Debian / Ubuntu Package | `amd64` | [Download `aroa_1.0.0_amd64.deb`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/aroa_1.0.0_amd64.deb) |
 | **Linux** | Universal Runnable JAR | Any OS with Java 21+ | [Download `Aroa-linux-x64-1.0.0.jar`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/Aroa-linux-x64-1.0.0.jar) |
 | **iOS** | Native LLVM Framework | `iosArm64`, `iosSimulatorArm64` | [Download `Aroa-iOS-Framework.zip`](https://github.com/AdeshDeshmukh/Aroa/releases/download/v0.3.21/Aroa-iOS-Framework.zip) |
-| **iPhone / Web** | Offline Standalone PWA | Universal Web / Mobile Safari | Open [`webApp/`](webApp) in Safari & tap **"Add to Home Screen"** |
+| **iPhone / Web** | Offline Standalone PWA | Universal Web / Mobile Safari | [Open Web Sanctuary](https://adeshdeshmukh.github.io/Aroa/) |
 
 ---
 
