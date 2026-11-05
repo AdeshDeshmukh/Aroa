@@ -5,6 +5,7 @@ import com.aroa.app.data.local.db.dao.SymptomEntryDao
 import com.aroa.app.data.local.db.entity.DailyLogEntity
 import com.aroa.app.data.local.db.entity.SymptomEntryEntity
 import com.aroa.app.domain.model.DailyLog
+import com.aroa.app.domain.model.enums.SleepQuality
 import com.aroa.app.domain.repository.DailyLogRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,7 @@ class DailyLogRepositoryImpl constructor(
                         basalBodyTemperature = entity.basalBodyTemperature,
                         weight = entity.weight,
                         sleepHours = entity.sleepHours,
+                        sleepQuality = entity.sleepQuality?.let { runCatching { SleepQuality.valueOf(it) }.getOrNull() },
                         waterIntakeMl = entity.waterIntakeMl,
                         selectedSymptomOptionIds = entries.map { it.symptomOptionId }.toSet()
                     )
@@ -52,6 +54,7 @@ class DailyLogRepositoryImpl constructor(
             basalBodyTemperature = entity.basalBodyTemperature,
             weight = entity.weight,
             sleepHours = entity.sleepHours,
+            sleepQuality = entity.sleepQuality?.let { runCatching { SleepQuality.valueOf(it) }.getOrNull() },
             waterIntakeMl = entity.waterIntakeMl,
             selectedSymptomOptionIds = entries.map { it.symptomOptionId }.toSet()
         )
@@ -67,6 +70,7 @@ class DailyLogRepositoryImpl constructor(
                     basalBodyTemperature = entity.basalBodyTemperature,
                     weight = entity.weight,
                     sleepHours = entity.sleepHours,
+                    sleepQuality = entity.sleepQuality?.let { runCatching { SleepQuality.valueOf(it) }.getOrNull() },
                     waterIntakeMl = entity.waterIntakeMl
                 )
             }
@@ -95,7 +99,8 @@ class DailyLogRepositoryImpl constructor(
         basalBodyTemperature: Float?,
         weight: Float?,
         sleepHours: Float?,
-        waterIntakeMl: Int?
+        waterIntakeMl: Int?,
+        sleepQuality: SleepQuality?
     ) {
         val log = getOrCreateDailyLogEntity(date)
         val updated = log.copy(
@@ -103,7 +108,17 @@ class DailyLogRepositoryImpl constructor(
             basalBodyTemperature = basalBodyTemperature,
             weight = weight,
             sleepHours = sleepHours,
+            sleepQuality = sleepQuality?.name ?: log.sleepQuality,
             waterIntakeMl = waterIntakeMl,
+            updatedAt = System.currentTimeMillis()
+        )
+        dailyLogDao.update(updated)
+    }
+
+    override suspend fun logSleepQuality(date: LocalDate, quality: SleepQuality) {
+        val log = getOrCreateDailyLogEntity(date)
+        val updated = log.copy(
+            sleepQuality = quality.name,
             updatedAt = System.currentTimeMillis()
         )
         dailyLogDao.update(updated)

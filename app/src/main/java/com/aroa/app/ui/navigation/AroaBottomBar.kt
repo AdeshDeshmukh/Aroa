@@ -1,6 +1,7 @@
 package com.aroa.app.ui.navigation
 
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -29,7 +30,8 @@ fun AroaBottomBar(
     if (!isBottomNavDestination) return
 
     NavigationBar(
-        modifier = modifier.height(68.dp),
+        modifier = modifier,
+        windowInsets = WindowInsets.navigationBars,
         containerColor = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 8.dp

@@ -12,9 +12,10 @@ class SaveDailyLogDetailsUseCase constructor(
         bbt: Float?,
         weight: Float?,
         sleepHours: Float?,
-        waterMl: Int?
+        waterMl: Int?,
+        sleepQuality: com.aroa.app.domain.model.enums.SleepQuality? = null
     ) {
-        dailyLogRepository.saveDailyLogDetails(date, notes, bbt, weight, sleepHours, waterMl)
+        dailyLogRepository.saveDailyLogDetails(date, notes, bbt, weight, sleepHours, waterMl, sleepQuality)
     }
 }
 

@@ -4,11 +4,10 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Crescent Moon & Lotus Combined in pure single tint for Android Themed Icons -->
     <path
         android:fillColor="#000000"
-        android:pathData="M52,32 C65.255,32 76,42.745 76,56 C76,69.255 65.255,80 52,80 C47.5,80 43.3,78.8 39.7,76.6 C46.5,74.5 51.5,68.2 51.5,60.7 C51.5,53.2 46.5,46.9 39.7,44.8 C43.3,42.6 47.5,32 52,32 Z" />
+        android:pathData="M54,26 C47,26 36,36 36,53 C36,68 44,79 54,79 C64,79 72,68 72,53 C72,39 65,30 57,26.5 C55.5,25.8 54.8,26 54,26 Z" />
     <path
-        android:fillColor="#000000"
-        android:pathData="M54,34 C54,34 68,50 68,60 C68,67.732 61.732,74 54,74 C46.268,74 40,67.732 40,60 C40,50 54,34 54,34 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,42 C51,48 48,54 48,60 C48,66 50.8,69 54,69 C57.2,69 60,66 60,60 C60,54 57,48 54,42 Z" />
 </vector>

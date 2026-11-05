@@ -76,7 +76,11 @@ fun DashboardScreen(
     onNavigateToHealthLibrary: (() -> Unit)? = null,
     viewModel: DashboardViewModel = koinViewModel(),
     symptomViewModel: SymptomViewModel = koinViewModel(),
-    userPreferencesDataStore: UserPreferencesDataStore = koinInject()
+    userPreferencesDataStore: UserPreferencesDataStore = koinInject(),
+    getSleepGuidanceUseCase: com.aroa.app.domain.usecase.sleep.GetSleepGuidanceUseCase = koinInject(),
+    getPhaseNutritionGuideUseCase: com.aroa.app.domain.usecase.nutrition.GetPhaseNutritionGuideUseCase = koinInject(),
+    getDailyHygieneTipUseCase: com.aroa.app.domain.usecase.hygiene.GetDailyHygieneTipUseCase = koinInject(),
+    getHygieneProductsUseCase: com.aroa.app.domain.usecase.hygiene.GetHygieneProductsUseCase = koinInject()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val symptomUiState by symptomViewModel.uiState.collectAsStateWithLifecycle()
@@ -84,6 +88,8 @@ fun DashboardScreen(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val symptomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var isSymptomSheetOpen by remember { mutableStateOf(false) }
+    var isNutritionSheetOpen by remember { mutableStateOf(false) }
+    var isHygieneSheetOpen by remember { mutableStateOf(false) }
     val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val headerDateFormatter = remember { DateTimeFormatter.ofPattern("EEEE, MMMM d") }
 
@@ -249,6 +255,39 @@ fun DashboardScreen(
             DailyBodySignalCard(insight = insight)
             Spacer(modifier = Modifier.height(20.dp))
         }
+
+        // 1. Cycle-Aware Sleep Sanctuary
+        val sleepGuidance = remember(uiState.currentPhase, uiState.cycleDay) {
+            getSleepGuidanceUseCase(uiState.currentPhase, uiState.cycleDay)
+        }
+        SleepSanctuaryCard(
+            guidance = sleepGuidance,
+            currentSleepQuality = symptomUiState.sleepQuality,
+            onLogSleepQuality = { quality ->
+                symptomViewModel.onSleepQualityChanged(quality)
+            }
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // 2. Phase-Aware Nourishment Plate
+        val nutritionGuide = remember(uiState.currentPhase) {
+            getPhaseNutritionGuideUseCase(uiState.currentPhase)
+        }
+        NourishmentPlateCard(
+            guide = nutritionGuide,
+            onOpenFullGuide = { isNutritionSheetOpen = true }
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+
+        // 3. Sanctuary Care & Hygiene
+        val hygieneTip = remember(uiState.currentPhase, uiState.cycleDay) {
+            getDailyHygieneTipUseCase(uiState.currentPhase, uiState.cycleDay)
+        }
+        SanctuaryCareCard(
+            tip = hygieneTip,
+            onOpenProductGuide = { isHygieneSheetOpen = true }
+        )
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Today's Vitals Glance Bar
         Card(
@@ -608,6 +647,25 @@ fun DashboardScreen(
                 symptomViewModel.saveVitals()
                 isSymptomSheetOpen = false
             }
+        )
+    }
+
+    // Full 4-Phase Nutrition Guide Sheet
+    if (isNutritionSheetOpen) {
+        val allGuides = remember { getPhaseNutritionGuideUseCase.getAll() }
+        com.aroa.app.ui.nutrition.NutritionGuideSheet(
+            guides = allGuides,
+            initialPhase = uiState.currentPhase,
+            onDismiss = { isNutritionSheetOpen = false }
+        )
+    }
+
+    // Product Sanctuary Care Guide Sheet
+    if (isHygieneSheetOpen) {
+        val products = remember { getHygieneProductsUseCase() }
+        com.aroa.app.ui.hygiene.ProductGuideSheet(
+            products = products,
+            onDismiss = { isHygieneSheetOpen = false }
         )
     }
 }

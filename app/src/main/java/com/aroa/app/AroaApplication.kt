@@ -60,7 +60,15 @@ class AroaApplication : Application() {
                 enableLights(true)
             }
 
-            notificationManager?.createNotificationChannels(listOf(periodChannel, symptomsChannel, pillChannel))
+            val wellnessChannel = NotificationChannel(
+                CHANNEL_WELLNESS_REMINDERS,
+                getString(R.string.notification_channel_wellness),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = "Daily reminders for phase transition, sleep sanctuary, nutrition plate, and care tips"
+            }
+
+            notificationManager?.createNotificationChannels(listOf(periodChannel, symptomsChannel, pillChannel, wellnessChannel))
         }
     }
 
@@ -68,5 +76,6 @@ class AroaApplication : Application() {
         const val CHANNEL_PERIOD_REMINDERS = "aroa_period_reminders"
         const val CHANNEL_SYMPTOM_REMINDERS = "aroa_symptom_reminders"
         const val CHANNEL_PILL_REMINDERS = "aroa_pill_reminders"
+        const val CHANNEL_WELLNESS_REMINDERS = "aroa_wellness_reminders"
     }
 }

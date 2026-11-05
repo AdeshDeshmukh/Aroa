@@ -19,6 +19,7 @@ data class DailyLogEntity(
     @ColumnInfo(name = "basal_body_temp") val basalBodyTemperature: Float? = null,
     val weight: Float? = null,
     @ColumnInfo(name = "sleep_hours") val sleepHours: Float? = null,
+    @ColumnInfo(name = "sleep_quality") val sleepQuality: String? = null,
     @ColumnInfo(name = "water_ml") val waterIntakeMl: Int? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "updated_at") val updatedAt: Long = System.currentTimeMillis()

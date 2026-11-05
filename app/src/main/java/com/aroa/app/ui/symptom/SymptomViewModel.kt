@@ -2,6 +2,7 @@ package com.aroa.app.ui.symptom
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aroa.app.domain.model.enums.SleepQuality
 import com.aroa.app.domain.usecase.symptom.GetDailyLogUseCase
 import com.aroa.app.domain.usecase.symptom.GetSymptomCatalogUseCase
 import com.aroa.app.domain.usecase.symptom.SaveDailyLogDetailsUseCase
@@ -28,6 +29,7 @@ class SymptomViewModel(
     private val _notes = MutableStateFlow("")
     private val _waterIntakeMl = MutableStateFlow(0)
     private val _sleepHours = MutableStateFlow(7.5f)
+    private val _sleepQuality = MutableStateFlow<SleepQuality?>(null)
     private val _bbt = MutableStateFlow("")
     private val _weight = MutableStateFlow("")
 
@@ -44,6 +46,7 @@ class SymptomViewModel(
             bbt = dailyLog?.basalBodyTemperature?.toString() ?: _bbt.value,
             weight = dailyLog?.weight?.toString() ?: _weight.value,
             sleepHours = dailyLog?.sleepHours ?: _sleepHours.value,
+            sleepQuality = dailyLog?.sleepQuality ?: _sleepQuality.value,
             waterIntakeMl = dailyLog?.waterIntakeMl ?: _waterIntakeMl.value
         )
     }.stateIn(
@@ -59,6 +62,7 @@ class SymptomViewModel(
                     dailyLog.waterIntakeMl?.let { _waterIntakeMl.value = it }
                     dailyLog.notes?.let { _notes.value = it }
                     dailyLog.sleepHours?.let { _sleepHours.value = it }
+                    dailyLog.sleepQuality?.let { _sleepQuality.value = it }
                     dailyLog.basalBodyTemperature?.let { _bbt.value = it.toString() }
                     dailyLog.weight?.let { _weight.value = it.toString() }
                 }
@@ -107,6 +111,11 @@ class SymptomViewModel(
         saveVitals()
     }
 
+    fun onSleepQualityChanged(quality: SleepQuality) {
+        _sleepQuality.value = quality
+        saveVitals()
+    }
+
     fun saveVitals() {
         viewModelScope.launch {
             val bbtFloat = _bbt.value.toFloatOrNull()
@@ -117,7 +126,8 @@ class SymptomViewModel(
                 bbt = bbtFloat,
                 weight = weightFloat,
                 sleepHours = _sleepHours.value,
-                waterMl = _waterIntakeMl.value
+                waterMl = _waterIntakeMl.value,
+                sleepQuality = _sleepQuality.value
             )
         }
     }

@@ -83,10 +83,7 @@ class MainActivity : FragmentActivity() {
                     // Wait until DataStore emits initial onboarding status
                     when (isOnboardingCompleted) {
                         null -> {
-                            Surface(
-                                modifier = Modifier.fillMaxSize(),
-                                color = MaterialTheme.colorScheme.background
-                            ) {}
+                            com.aroa.app.ui.splash.AroaSplashScreen()
                         }
                         false -> {
                             AroaNavHost(startDestination = AroaDestination.Onboarding.route)

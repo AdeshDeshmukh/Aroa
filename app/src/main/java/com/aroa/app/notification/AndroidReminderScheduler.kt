@@ -37,6 +37,10 @@ class AndroidReminderScheduler(
             ReminderType.PILL_REMINDER -> 1004
             ReminderType.FERTILE_WINDOW -> 1005
             ReminderType.CUSTOM -> 1006
+            ReminderType.PHASE_TRANSITION -> 1007
+            ReminderType.SLEEP_PHASE_REMINDER -> 1008
+            ReminderType.NUTRITION_PHASE_REMINDER -> 1009
+            ReminderType.HYGIENE_PHASE_REMINDER -> 1010
         }
     }
 
@@ -161,7 +165,11 @@ class AndroidReminderScheduler(
         return when (reminder.type) {
             ReminderType.PILL_REMINDER,
             ReminderType.LOG_SYMPTOMS,
-            ReminderType.CUSTOM -> {
+            ReminderType.CUSTOM,
+            ReminderType.PHASE_TRANSITION,
+            ReminderType.SLEEP_PHASE_REMINDER,
+            ReminderType.NUTRITION_PHASE_REMINDER,
+            ReminderType.HYGIENE_PHASE_REMINDER -> {
                 // Repeating daily schedule at configured timeOfDay
                 var targetDateTime = now.toLocalDate().atTime(reminder.timeOfDay)
                 if (!targetDateTime.isAfter(now)) {

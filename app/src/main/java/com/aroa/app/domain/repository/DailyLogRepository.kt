@@ -15,7 +15,9 @@ interface DailyLogRepository {
         basalBodyTemperature: Float?,
         weight: Float?,
         sleepHours: Float?,
-        waterIntakeMl: Int?
+        waterIntakeMl: Int?,
+        sleepQuality: com.aroa.app.domain.model.enums.SleepQuality? = null
     )
+    suspend fun logSleepQuality(date: LocalDate, quality: com.aroa.app.domain.model.enums.SleepQuality)
 }
 

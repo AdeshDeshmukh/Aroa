@@ -13,6 +13,7 @@ object NotificationPayloadBuilder {
     const val CHANNEL_PERIOD = "aroa_period_reminders"
     const val CHANNEL_SYMPTOMS = "aroa_symptom_reminders"
     const val CHANNEL_PILL = "aroa_pill_reminders"
+    const val CHANNEL_WELLNESS = "aroa_wellness_reminders"
 
     const val DISCREET_TITLE = "Aroa"
     const val DISCREET_BODY = "You have a reminder"
@@ -33,6 +34,10 @@ object NotificationPayloadBuilder {
             ReminderType.PERIOD_LATE,
             ReminderType.FERTILE_WINDOW -> CHANNEL_PERIOD
             ReminderType.PILL_REMINDER -> CHANNEL_PILL
+            ReminderType.PHASE_TRANSITION,
+            ReminderType.SLEEP_PHASE_REMINDER,
+            ReminderType.NUTRITION_PHASE_REMINDER,
+            ReminderType.HYGIENE_PHASE_REMINDER -> CHANNEL_WELLNESS
             else -> CHANNEL_SYMPTOMS
         }
 
@@ -79,6 +84,34 @@ object NotificationPayloadBuilder {
                 NotificationPayload(
                     title = "Pill Reminder",
                     body = "Time to take your scheduled dose.",
+                    channelId = channel
+                )
+            }
+            ReminderType.PHASE_TRANSITION -> {
+                NotificationPayload(
+                    title = "Cycle Phase Update",
+                    body = "You have entered a new cycle phase. Open Aroa to view your hormonal insights.",
+                    channelId = channel
+                )
+            }
+            ReminderType.SLEEP_PHASE_REMINDER -> {
+                NotificationPayload(
+                    title = "Sleep Sanctuary",
+                    body = "Wind-down reminder: check your phase-adapted sleep protocols for tonight.",
+                    channelId = channel
+                )
+            }
+            ReminderType.NUTRITION_PHASE_REMINDER -> {
+                NotificationPayload(
+                    title = "Nourishment Plate",
+                    body = "Hormonal nutrition: check recommended micro-nutrients for your current phase.",
+                    channelId = channel
+                )
+            }
+            ReminderType.HYGIENE_PHASE_REMINDER -> {
+                NotificationPayload(
+                    title = "Sanctuary Care",
+                    body = "Hygiene reminder: check phase-specific care tips and product guidelines.",
                     channelId = channel
                 )
             }

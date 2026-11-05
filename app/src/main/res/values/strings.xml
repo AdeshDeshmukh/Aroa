@@ -138,6 +138,7 @@
     <string name="notification_channel_period">Period Reminders</string>
     <string name="notification_channel_symptoms">Daily Log Reminders</string>
     <string name="notification_channel_pill">Pill &amp; Medication Reminders</string>
+    <string name="notification_channel_wellness">Cycle Phase &amp; Wellness Reminders</string>
     <string name="notification_discreet_title">Aroa</string>
     <string name="notification_discreet_body">You have a reminder</string>
 

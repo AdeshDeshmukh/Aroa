@@ -88,6 +88,7 @@ val appModules = module {
                 "aroa_encrypted.db"
             )
                 .openHelperFactory(factory)
+                .addMigrations(AroaDatabase.MIGRATION_3_4)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
@@ -129,6 +130,8 @@ val appModules = module {
     single<SymptomRepository> { SymptomRepositoryImpl(get()) }
     single<ReminderRepository> { ReminderRepositoryImpl(get(), get()) }
     single<HealthLibraryRepository> { HealthLibraryRepositoryImpl() }
+    single<com.aroa.app.domain.repository.NutritionGuideRepository> { com.aroa.app.data.repository.NutritionGuideRepositoryImpl() }
+    single<com.aroa.app.domain.repository.HygieneRepository> { com.aroa.app.data.repository.HygieneRepositoryImpl() }
 
     // 5. Use Cases
     single { CompleteOnboardingUseCase(get(), get(), get(), get()) }
@@ -158,6 +161,11 @@ val appModules = module {
     single { com.aroa.app.domain.usecase.pregnancy.GetPregnancyStatusUseCase(get()) }
     single { GetHealthTopicsUseCase(get()) }
     single { GetHealthTopicDetailUseCase(get()) }
+    single { com.aroa.app.domain.usecase.sleep.GetSleepGuidanceUseCase() }
+    single { com.aroa.app.domain.usecase.sleep.LogSleepQualityUseCase(get()) }
+    single { com.aroa.app.domain.usecase.nutrition.GetPhaseNutritionGuideUseCase(get()) }
+    single { com.aroa.app.domain.usecase.hygiene.GetDailyHygieneTipUseCase(get()) }
+    single { com.aroa.app.domain.usecase.hygiene.GetHygieneProductsUseCase(get()) }
 
     // 6. ViewModels (Cross-Platform)
     viewModel { OnboardingViewModel(get()) }

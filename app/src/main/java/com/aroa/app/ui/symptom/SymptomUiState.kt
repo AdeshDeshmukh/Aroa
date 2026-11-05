@@ -1,6 +1,7 @@
 package com.aroa.app.ui.symptom
 
 import com.aroa.app.domain.model.SymptomCategory
+import com.aroa.app.domain.model.enums.SleepQuality
 import java.time.LocalDate
 
 data class SymptomUiState(
@@ -11,6 +12,7 @@ data class SymptomUiState(
     val bbt: String = "",
     val weight: String = "",
     val sleepHours: Float = 7.5f,
+    val sleepQuality: SleepQuality? = null,
     val waterIntakeMl: Int = 0,
     val isLoading: Boolean = false
 )

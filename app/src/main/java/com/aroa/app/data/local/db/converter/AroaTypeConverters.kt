@@ -44,5 +44,5 @@ class AroaTypeConverters {
 
     @TypeConverter
     fun toReminderType(value: String?): com.aroa.app.domain.model.enums.ReminderType? =
-        value?.let { com.aroa.app.domain.model.enums.ReminderType.valueOf(it) }
+        value?.let { runCatching { com.aroa.app.domain.model.enums.ReminderType.valueOf(it) }.getOrNull() }
 }

@@ -31,7 +31,7 @@ import com.aroa.app.data.local.db.entity.UserProfileEntity
         SymptomEntryEntity::class,
         ReminderEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(AroaTypeConverters::class)
@@ -46,6 +46,12 @@ abstract class AroaDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
 
     companion object {
+        val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE daily_log ADD COLUMN sleep_quality TEXT")
+            }
+        }
+
         val DEFAULT_REMINDERS = listOf(
             ReminderEntity(
                 id = "rem_period_approaching",
@@ -75,6 +81,34 @@ abstract class AroaDatabase : RoomDatabase() {
                 type = com.aroa.app.domain.model.enums.ReminderType.PILL_REMINDER,
                 isEnabled = false,
                 timeOfDay = java.time.LocalTime.of(20, 0),
+                isDiscreet = true
+            ),
+            ReminderEntity(
+                id = "rem_phase_transition",
+                type = com.aroa.app.domain.model.enums.ReminderType.PHASE_TRANSITION,
+                isEnabled = true,
+                timeOfDay = java.time.LocalTime.of(8, 30),
+                isDiscreet = true
+            ),
+            ReminderEntity(
+                id = "rem_sleep_sanctuary",
+                type = com.aroa.app.domain.model.enums.ReminderType.SLEEP_PHASE_REMINDER,
+                isEnabled = false,
+                timeOfDay = java.time.LocalTime.of(21, 30),
+                isDiscreet = true
+            ),
+            ReminderEntity(
+                id = "rem_nutrition_plate",
+                type = com.aroa.app.domain.model.enums.ReminderType.NUTRITION_PHASE_REMINDER,
+                isEnabled = false,
+                timeOfDay = java.time.LocalTime.of(12, 0),
+                isDiscreet = true
+            ),
+            ReminderEntity(
+                id = "rem_hygiene_care",
+                type = com.aroa.app.domain.model.enums.ReminderType.HYGIENE_PHASE_REMINDER,
+                isEnabled = false,
+                timeOfDay = java.time.LocalTime.of(14, 0),
                 isDiscreet = true
             )
         )
