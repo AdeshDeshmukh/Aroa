@@ -490,7 +490,6 @@ fun DashboardScreen(
                         SleepOption.EIGHT_PLUS -> SleepQuality.GREAT
                     }
                 )
-                symptomViewModel.onSaveDailyLog()
             }
         )
 
