@@ -56,7 +56,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aroa.app.R
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.model.enums.FlowIntensity
+import com.aroa.app.domain.model.enums.SleepQuality
 import com.aroa.app.domain.model.enums.TrackingMode
+import com.aroa.app.ui.animation.SanctuaryAnimationCard
 import com.aroa.app.ui.calendar.PeriodLogSheet
 import com.aroa.app.ui.common.MedicalDisclaimerCard
 import com.aroa.app.ui.partner.PartnerStatusCard
@@ -467,6 +469,35 @@ fun DashboardScreen(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // One-Tap Morning Sleep Check-in
+        val currentSleepCode = when {
+            symptomUiState.sleepHours > 0f && symptomUiState.sleepHours < 6.5f -> "LESS_THAN_6"
+            symptomUiState.sleepHours in 6.5f..8.0f -> "SEVEN_TO_EIGHT"
+            symptomUiState.sleepHours > 8.0f -> "EIGHT_PLUS"
+            else -> null
+        }
+        SleepCheckInCard(
+            currentSleepQuality = currentSleepCode,
+            onSelectSleep = { option ->
+                symptomViewModel.onSleepHoursChanged(option.hours)
+                symptomViewModel.onSleepQualityChanged(
+                    when (option) {
+                        SleepOption.LESS_THAN_6 -> SleepQuality.DISTURBED
+                        SleepOption.SEVEN_TO_EIGHT -> SleepQuality.OKAY
+                        SleepOption.EIGHT_PLUS -> SleepQuality.GREAT
+                    }
+                )
+                symptomViewModel.onSaveDailyLog()
+            }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Meaningful Animation Suite (Hearth, Lunar, Companion, Sleepy Cat)
+        SanctuaryAnimationCard()
 
         Spacer(modifier = Modifier.height(20.dp))
 

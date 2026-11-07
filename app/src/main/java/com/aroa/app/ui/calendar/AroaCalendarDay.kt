@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aroa.app.R
+import com.aroa.app.domain.model.enums.CyclePhase
 import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.ui.theme.AroaBerry
 import com.aroa.app.ui.theme.AroaMauve
@@ -38,7 +39,10 @@ import com.aroa.app.ui.theme.AroaRose
 import com.aroa.app.ui.theme.AroaRoseSubtle
 import com.aroa.app.ui.theme.CalendarFertileWindow
 import com.aroa.app.ui.theme.CalendarFertileWindowGlow
+import com.aroa.app.ui.theme.CalendarFollicular
+import com.aroa.app.ui.theme.CalendarLuteal
 import com.aroa.app.ui.theme.CalendarOvulationDay
+import com.aroa.app.ui.theme.CalendarOvulationStar
 
 @Composable
 fun AroaCalendarDay(
@@ -106,8 +110,8 @@ fun AroaCalendarDay(
                     when {
                         state.isSelected -> Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
                         state.isToday -> Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                        state.isPeriodPredicted -> Modifier.border(1.5.dp, AroaRose.copy(alpha = 0.6f), CircleShape)
-                        state.isOvulationPredicted -> Modifier.border(1.5.dp, CalendarOvulationDay, CircleShape)
+                        state.isOvulationPredicted && !isFlowLogged -> Modifier.border(1.5.dp, CalendarOvulationDay, CircleShape)
+                        state.isPeriodPredicted && !isFlowLogged -> Modifier.border(1.5.dp, AroaRose.copy(alpha = 0.5f), CircleShape)
                         else -> Modifier
                     }
                 )
@@ -127,37 +131,59 @@ fun AroaCalendarDay(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(1.dp)
-            ) {
-                Text(
-                    text = state.date.dayOfMonth.toString(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (state.isToday || isFlowLogged || state.isOvulationPredicted) FontWeight.Bold else FontWeight.Normal,
-                    color = contentColor
-                )
+            Text(
+                text = state.date.dayOfMonth.toString(),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (state.isToday || isFlowLogged || state.isOvulationPredicted) FontWeight.Bold else FontWeight.Normal,
+                color = contentColor
+            )
+        }
 
-                // Sub-indicator: Cycle Day Number or Ovulation Beacon
-                if (state.isOvulationPredicted && !isFlowLogged) {
-                    Box(
-                        modifier = Modifier
-                            .size(4.dp)
-                            .background(CalendarOvulationDay, CircleShape)
-                    )
-                } else if (state.cycleDayNumber != null && !isFlowLogged && state.isCurrentMonth) {
-                    Text(
-                        text = state.cycleDayNumber.toString(),
-                        fontSize = 8.sp,
-                        color = if (state.isFertileWindow) CalendarFertileWindow else MaterialTheme.colorScheme.outline
-                    )
-                } else if (state.isPeriodPredicted) {
-                    Text(
-                        text = "exp",
-                        fontSize = 7.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = AroaRose
-                    )
+        // 3. Subtle Watercolor Phase Dot or Peak Star below the day cell
+        if (state.isCurrentMonth) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 1.dp)
+            ) {
+                when {
+                    state.isOvulationPredicted && !isFlowLogged -> {
+                        Text(
+                            text = "★",
+                            fontSize = 8.sp,
+                            color = CalendarOvulationStar,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 8.sp
+                        )
+                    }
+                    isFlowLogged || state.isPeriodPredicted -> {
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(AroaRose, CircleShape)
+                        )
+                    }
+                    state.cyclePhase == CyclePhase.FOLLICULAR -> {
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(CalendarFollicular, CircleShape)
+                        )
+                    }
+                    state.cyclePhase == CyclePhase.LUTEAL -> {
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(CalendarLuteal, CircleShape)
+                        )
+                    }
+                    state.isFertileWindow -> {
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .background(CalendarFertileWindow, CircleShape)
+                        )
+                    }
                 }
             }
         }

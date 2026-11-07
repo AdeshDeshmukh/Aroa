@@ -88,15 +88,19 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
         )
 
         // 6. Build and show notification
-        val notification = NotificationCompat.Builder(context, payload.channelId)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(payload.title)
-            .setContentText(payload.body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(payload.body))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(contentPendingIntent)
-            .build()
+        val notification = if (type == ReminderType.SLEEP_PHASE_REMINDER) {
+            MorningSleepNotificationHelper.buildSleepNotification(context).build()
+        } else {
+            NotificationCompat.Builder(context, payload.channelId)
+                .setSmallIcon(android.R.drawable.ic_popup_reminder)
+                .setContentTitle(payload.title)
+                .setContentText(payload.body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(payload.body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(contentPendingIntent)
+                .build()
+        }
 
         NotificationManagerCompat.from(context).notify(
             AndroidReminderScheduler.getRequestCode(type),

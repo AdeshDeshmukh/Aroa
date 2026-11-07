@@ -148,15 +148,15 @@ fun AroaSplashScreen(
                         )
                 )
 
-                // The Petal Drop Emblem
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                    contentDescription = "Aroa Petal Drop",
-                    tint = Color.Unspecified,
+                // The Sleepy Cat Mascot Companion
+                Box(
                     modifier = Modifier
-                        .size(108.dp)
-                        .scale(innerHaloScale)
-                )
+                        .size(140.dp)
+                        .scale(innerHaloScale),
+                    contentAlignment = Alignment.Center
+                ) {
+                    com.aroa.app.ui.animation.SleepyCatAnimation()
+                }
             }
 
             Spacer(modifier = Modifier.height(28.dp))

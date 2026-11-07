@@ -43,6 +43,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".notification.SleepActionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".notification.BootCompletedReceiver"
             android:exported="true">
             <intent-filter>

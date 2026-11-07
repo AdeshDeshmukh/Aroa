@@ -227,10 +227,10 @@ fun CyclePhaseLegend(
     ) {
         LegendItem(color = AroaRose, label = "Period")
         if (!isFertilitySuppressed) {
-            LegendItem(color = AroaSunsetNectar, label = "Fertile / Peak")
+            LegendItem(color = CalendarFertileWindow, label = "Fertile / Peak")
         }
-        LegendItem(color = AroaSunriseLilac, label = "Follicular")
-        LegendItem(color = AroaCashmereTerracotta, label = "Luteal")
+        LegendItem(color = CalendarFollicular, label = "Follicular")
+        LegendItem(color = CalendarLuteal, label = "Luteal")
     }
 }
 
