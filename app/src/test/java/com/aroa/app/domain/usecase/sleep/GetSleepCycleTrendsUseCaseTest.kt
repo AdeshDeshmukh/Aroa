@@ -116,7 +116,7 @@ class GetSleepCycleTrendsUseCaseTest {
 
         every { dailyLogRepository.getDailyLogsInRange(any(), any()) } returns flowOf(logs)
 
-        useCase(range = SleepTrendRange.SEVEN_DAYS, today = today).test {
+        useCase(range = SleepTrendRange.FOURTEEN_DAYS, today = today).test {
             val result = awaitItem()
 
             assertEquals(4, result.analysis.loggedDaysCount)
