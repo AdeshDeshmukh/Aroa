@@ -40,10 +40,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aroa.app.R
 import com.aroa.app.ui.symptom.SymptomLogSheet
 import com.aroa.app.ui.symptom.SymptomViewModel
-import com.aroa.app.ui.theme.AroaCashmereTerracotta
 import com.aroa.app.ui.theme.AroaRose
-import com.aroa.app.ui.theme.AroaSunriseLilac
-import com.aroa.app.ui.theme.AroaSunsetNectar
+import com.aroa.app.ui.theme.CalendarFertileWindow
+import com.aroa.app.ui.theme.CalendarFollicular
+import com.aroa.app.ui.theme.CalendarLuteal
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.format.TextStyle
 import java.util.Locale
@@ -227,10 +227,10 @@ fun CyclePhaseLegend(
     ) {
         LegendItem(color = AroaRose, label = "Period")
         if (!isFertilitySuppressed) {
-            LegendItem(color = AroaSunsetNectar, label = "Fertile / Peak")
+            LegendItem(color = CalendarFertileWindow, label = "Fertile / Peak")
         }
-        LegendItem(color = AroaSunriseLilac, label = "Follicular")
-        LegendItem(color = AroaCashmereTerracotta, label = "Luteal")
+        LegendItem(color = CalendarFollicular, label = "Follicular")
+        LegendItem(color = CalendarLuteal, label = "Luteal")
     }
 }
 
