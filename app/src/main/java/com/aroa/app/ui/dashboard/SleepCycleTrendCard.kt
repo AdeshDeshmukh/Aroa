@@ -344,102 +344,110 @@ private fun SleepBarChart(
     modifier: Modifier = Modifier
 ) {
     val outlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-    val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)
 
-    Canvas(
-        modifier = modifier.pointerInput(records) {
-            detectTapGestures { offset ->
-                val barSlotWidth = size.width / records.size
-                val tappedIndex = (offset.x / barSlotWidth).toInt().coerceIn(0, records.size - 1)
-                onBarTapped(tappedIndex)
-            }
-        }
-    ) {
-        val count = records.size
-        val barSlotWidth = size.width / count
-        val chartTop = 15f
-        val chartBottom = size.height - 25f
-        val chartHeight = chartBottom - chartTop
-        val maxScaleHours = 10f
+    Column(modifier = modifier) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(105.dp)
+                .pointerInput(records) {
+                    detectTapGestures { offset ->
+                        val barSlotWidth = size.width / records.size
+                        val tappedIndex = (offset.x / barSlotWidth).toInt().coerceIn(0, records.size - 1)
+                        onBarTapped(tappedIndex)
+                    }
+                }
+        ) {
+            val count = records.size
+            val barSlotWidth = size.width / count
+            val chartTop = 10f
+            val chartBottom = size.height - 4f
+            val chartHeight = chartBottom - chartTop
+            val maxScaleHours = 10f
 
-        // Draw 8.0h Ideal Sanctuary Sleep Target Line
-        val targetY = chartBottom - ((8.0f / maxScaleHours) * chartHeight)
-        drawLine(
-            color = outlineColor,
-            start = Offset(0f, targetY),
-            end = Offset(size.width, targetY),
-            strokeWidth = 1.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
-        )
+            // Draw 8.0h Ideal Sanctuary Sleep Target Line
+            val targetY = chartBottom - ((8.0f / maxScaleHours) * chartHeight)
+            drawLine(
+                color = outlineColor,
+                start = Offset(0f, targetY),
+                end = Offset(size.width, targetY),
+                strokeWidth = 1.dp.toPx(),
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+            )
 
-        // Draw Bars & Labels
-        records.forEachIndexed { i, record ->
-            val slotLeft = i * barSlotWidth
-            val barWidth = (barSlotWidth * 0.55f).coerceAtMost(24.dp.toPx())
-            val barLeft = slotLeft + (barSlotWidth - barWidth) / 2f
+            // Draw Bars
+            records.forEachIndexed { i, record ->
+                val slotLeft = i * barSlotWidth
+                val barWidth = (barSlotWidth * 0.55f).coerceAtMost(24.dp.toPx())
+                val barLeft = slotLeft + (barSlotWidth - barWidth) / 2f
 
-            val hours = record.hours ?: 0f
-            val barFillHeight = if (hours > 0f) {
-                ((hours / maxScaleHours) * chartHeight).coerceAtMost(chartHeight)
-            } else {
-                4.dp.toPx() // Subtle baseline indicator for empty log
-            }
-            val barTop = chartBottom - barFillHeight
+                val hours = record.hours ?: 0f
+                val barFillHeight = if (hours > 0f) {
+                    ((hours / maxScaleHours) * chartHeight).coerceAtMost(chartHeight)
+                } else {
+                    4.dp.toPx() // Subtle baseline indicator for empty log
+                }
+                val barTop = chartBottom - barFillHeight
 
-            val barColor = when (record.phase) {
-                CyclePhase.FOLLICULAR -> CalendarFollicular
-                CyclePhase.LUTEAL -> CalendarLuteal
-                CyclePhase.OVULATORY -> CalendarFertileWindow
-                CyclePhase.MENSTRUAL -> AroaRose
-                else -> Color(0xFFC4B5BD)
-            }
+                val barColor = when (record.phase) {
+                    CyclePhase.FOLLICULAR -> CalendarFollicular
+                    CyclePhase.LUTEAL -> CalendarLuteal
+                    CyclePhase.OVULATORY -> CalendarFertileWindow
+                    CyclePhase.MENSTRUAL -> AroaRose
+                    else -> Color(0xFFC4B5BD)
+                }
 
-            val isSelected = selectedIndex == i
+                val isSelected = selectedIndex == i
 
-            if (hours > 0f) {
-                // Solid Color Rounded Bar
-                drawRoundRect(
-                    color = if (isSelected) barColor else barColor.copy(alpha = 0.85f),
-                    topLeft = Offset(barLeft, barTop),
-                    size = Size(barWidth, barFillHeight),
-                    cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
-                )
-
-                if (isSelected) {
+                if (hours > 0f) {
+                    // Solid Color Rounded Bar
                     drawRoundRect(
-                        color = Color.White,
-                        topLeft = Offset(barLeft - 2f, barTop - 2f),
-                        size = Size(barWidth + 4f, barFillHeight + 4f),
-                        cornerRadius = CornerRadius((barWidth + 4f) / 2f, (barWidth + 4f) / 2f),
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                        color = if (isSelected) barColor else barColor.copy(alpha = 0.85f),
+                        topLeft = Offset(barLeft, barTop),
+                        size = Size(barWidth, barFillHeight),
+                        cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                    )
+
+                    if (isSelected) {
+                        drawRoundRect(
+                            color = Color.White,
+                            topLeft = Offset(barLeft - 2f, barTop - 2f),
+                            size = Size(barWidth + 4f, barFillHeight + 4f),
+                            cornerRadius = CornerRadius((barWidth + 4f) / 2f, (barWidth + 4f) / 2f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                        )
+                    }
+                } else {
+                    // Empty Logged Placeholder Pill
+                    drawRoundRect(
+                        color = outlineColor,
+                        topLeft = Offset(barLeft, chartBottom - 8.dp.toPx()),
+                        size = Size(barWidth, 8.dp.toPx()),
+                        cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                     )
                 }
-            } else {
-                // Empty Logged Placeholder Pill
-                drawRoundRect(
-                    color = outlineColor,
-                    topLeft = Offset(barLeft, chartBottom - 8.dp.toPx()),
-                    size = Size(barWidth, 8.dp.toPx()),
-                    cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Day of Week Label Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            records.forEach { record ->
+                Text(
+                    text = record.dayLabel.take(1),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 11.sp,
+                        fontWeight = if (record.isToday) FontWeight.Bold else FontWeight.Medium,
+                        color = if (record.isToday) AroaRose else MaterialTheme.colorScheme.outline
+                    ),
+                    modifier = Modifier.weight(1f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 )
             }
-
-            // Day of Week Label
-            val labelResult = textMeasurer.measure(
-                text = record.dayLabel.take(1),
-                style = labelStyle
-            )
-            val labelX = slotLeft + (barSlotWidth - labelResult.size.width) / 2f
-            drawText(
-                textMeasurer = textMeasurer,
-                text = record.dayLabel.take(1),
-                topLeft = Offset(labelX, chartBottom + 6.dp.toPx()),
-                style = labelStyle.copy(
-                    color = if (record.isToday) AroaRose else Color(0xFF7A6977),
-                    fontWeight = if (record.isToday) FontWeight.Bold else FontWeight.Normal
-                )
-            )
         }
     }
 }
