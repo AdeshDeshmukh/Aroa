@@ -164,6 +164,7 @@ val appModules = module {
     single { GetHealthTopicDetailUseCase(get()) }
     single { com.aroa.app.domain.usecase.sleep.GetSleepGuidanceUseCase() }
     single { com.aroa.app.domain.usecase.sleep.LogSleepQualityUseCase(get()) }
+    single { com.aroa.app.domain.usecase.sleep.GetSleepCycleTrendsUseCase(get(), get(), get(), get()) }
     single { com.aroa.app.domain.usecase.nutrition.GetPhaseNutritionGuideUseCase(get()) }
     single { com.aroa.app.domain.usecase.hygiene.GetDailyHygieneTipUseCase(get()) }
     single { com.aroa.app.domain.usecase.hygiene.GetHygieneProductsUseCase(get()) }
@@ -172,7 +173,7 @@ val appModules = module {
     // 6. ViewModels (Cross-Platform)
     viewModel { OnboardingViewModel(get()) }
     viewModel { CalendarViewModel(get(), get(), get(), get()) }
-    viewModel { DashboardViewModel(get(), get()) }
+    viewModel { DashboardViewModel(get(), get(), get()) }
     viewModel { SymptomViewModel(get(), get(), get(), get()) }
     viewModel { StatisticsViewModel(get(), get(), get(), get(), get()) }
     viewModel { ReminderViewModel(get(), get(), get(), get(), get()) }

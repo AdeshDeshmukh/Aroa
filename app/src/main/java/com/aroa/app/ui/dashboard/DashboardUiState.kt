@@ -21,6 +21,8 @@ data class DashboardUiState(
     val postpartumStatus: PostpartumStatus? = null,
     val isPeriodLogSheetOpen: Boolean = false,
     val activeCeremony: com.aroa.app.ui.animation.CeremonyType? = null,
+    val sleepTrendData: com.aroa.app.domain.model.sleep.SleepCycleTrendData? = null,
+    val sleepTrendRange: com.aroa.app.domain.model.sleep.SleepTrendRange = com.aroa.app.domain.model.sleep.SleepTrendRange.SEVEN_DAYS,
     val isLoading: Boolean = false
 )
 

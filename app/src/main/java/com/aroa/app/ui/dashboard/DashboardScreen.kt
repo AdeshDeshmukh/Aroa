@@ -495,6 +495,16 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        // Weekly Sleep & Cycle Phase Insights Chart
+        uiState.sleepTrendData?.let { sleepTrends ->
+            SleepCycleTrendCard(
+                trendData = sleepTrends,
+                selectedRange = uiState.sleepTrendRange,
+                onRangeSelected = viewModel::onSelectSleepTrendRange
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+
         // Meaningful Animation Suite (Hearth, Lunar, Companion, Sleepy Cat)
         SanctuaryAnimationCard()
 
