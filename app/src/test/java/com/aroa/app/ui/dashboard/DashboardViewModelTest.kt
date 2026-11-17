@@ -30,6 +30,7 @@ class DashboardViewModelTest {
     private val testDispatcher = UnconfinedTestDispatcher()
     private val getDashboardDataUseCase: GetDashboardDataUseCase = mockk(relaxed = true)
     private val logPeriodDayUseCase: LogPeriodDayUseCase = mockk(relaxed = true)
+    private val getSleepCycleTrendsUseCase: com.aroa.app.domain.usecase.sleep.GetSleepCycleTrendsUseCase = mockk(relaxed = true)
 
     private lateinit var viewModel: DashboardViewModel
 
@@ -49,7 +50,21 @@ class DashboardViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         coEvery { getDashboardDataUseCase.invoke(any()) } returns flowOf(mockDashboardData)
-        viewModel = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase)
+        coEvery { getSleepCycleTrendsUseCase.invoke(any(), any()) } returns flowOf(
+            com.aroa.app.domain.model.sleep.SleepCycleTrendData(
+                records = emptyList(),
+                analysis = com.aroa.app.domain.model.sleep.SleepTrendAnalysis(
+                    overallAverageHours = 7.5f,
+                    loggedDaysCount = 0,
+                    follicularAverageHours = null,
+                    lutealAverageHours = null,
+                    menstrualAverageHours = null,
+                    correlationInsight = "Balanced",
+                    hasSleepDeficit = false
+                )
+            )
+        )
+        viewModel = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase)
     }
 
     @AfterEach
