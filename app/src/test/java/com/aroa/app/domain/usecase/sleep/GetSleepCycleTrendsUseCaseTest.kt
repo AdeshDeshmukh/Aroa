@@ -7,8 +7,6 @@ import com.aroa.app.domain.model.Cycle
 import com.aroa.app.domain.model.DailyLog
 import com.aroa.app.domain.model.UserProfile
 import com.aroa.app.domain.model.enums.CyclePhase
-import com.aroa.app.domain.model.enums.CycleRegularity
-import com.aroa.app.domain.model.enums.GoalType
 import com.aroa.app.domain.model.enums.SleepQuality
 import com.aroa.app.domain.model.sleep.SleepTrendRange
 import com.aroa.app.domain.repository.CycleRepository
@@ -48,20 +46,19 @@ class GetSleepCycleTrendsUseCaseTest {
         every { userProfileRepository.getUserProfile() } returns flowOf(
             UserProfile(
                 id = "user_1",
-                onboardingCompleted = true,
                 averageCycleLength = 28,
-                averagePeriodDuration = 5,
-                cycleRegularity = CycleRegularity.REGULAR,
-                primaryGoal = GoalType.TRACK_CYCLE,
-                hasConsentedToDataStorage = true,
-                createdAt = 0L,
-                updatedAt = 0L
+                averagePeriodDuration = 5
             )
         )
 
         every { userPreferencesDataStore.userPreferences } returns flowOf(
             UserPreferences(
-                lutealPhaseLength = 14
+                onboardingCompleted = true,
+                themeMode = "SYSTEM",
+                temperatureUnit = com.aroa.app.domain.model.enums.TemperatureUnit.CELSIUS,
+                lutealPhaseLength = 14,
+                discreetNotifications = false,
+                useBiometricLock = false
             )
         )
 
@@ -73,7 +70,7 @@ class GetSleepCycleTrendsUseCaseTest {
                 endDate = null,
                 cycleLength = null,
                 periodDuration = 5,
-                isExcluded = false,
+                isExcludedFromCalculations = false,
                 createdAt = 0L
             )
         )
