@@ -7,6 +7,7 @@ import com.aroa.app.domain.model.Cycle
 import com.aroa.app.domain.model.PeriodDay
 import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.model.enums.TemperatureUnit
+import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.PeriodDayRepository
 import com.aroa.app.domain.repository.UserProfileRepository
@@ -36,9 +37,10 @@ class GetDashboardDataUseCaseTest {
         val profiles = mockk<UserProfileRepository>()
         every { profiles.getUserProfile() } returns flowOf(null)
         val preferences = mockk<UserPreferencesDataStore>()
-        every { preferences.userPreferences } returns flowOf(
+        val settings = MutableStateFlow(
             UserPreferences(true, "SYSTEM", TemperatureUnit.CELSIUS, 14, true, false)
         )
+        every { preferences.userPreferences } returns settings
 
         GetDashboardDataUseCase(cycles, periodDays, profiles, preferences)(today).test {
             assertFalse(awaitItem().isCurrentlyBleeding)
@@ -50,6 +52,24 @@ class GetDashboardDataUseCaseTest {
             val undone = awaitItem()
             assertFalse(undone.isCurrentlyBleeding)
             assertNull(undone.loggedFlowIntensity)
+
+            settings.value = settings.value.copy(trackingMode = TrackingMode.PREGNANCY)
+            val missingPregnancyDate = awaitItem()
+            assertNull(missingPregnancyDate.pregnancyStatus)
+            assertNull(missingPregnancyDate.periodPrediction)
+            assertFalse(missingPregnancyDate.showFertility)
+            settings.value = settings.value.copy(pregnancyLmpDate = today.minusWeeks(10).toString())
+            assertEquals(10, awaitItem().pregnancyStatus?.gestationalAgeWeeks)
+
+            settings.value = settings.value.copy(
+                trackingMode = TrackingMode.POSTPARTUM,
+                postpartumDeliveryDate = today.plusDays(1).toString()
+            )
+            val futureDelivery = awaitItem()
+            assertNull(futureDelivery.postpartumStatus)
+            assertNull(futureDelivery.periodPrediction)
+            settings.value = settings.value.copy(postpartumDeliveryDate = today.minusDays(9).toString())
+            assertTrue(awaitItem().postpartumStatus != null)
             cancelAndIgnoreRemainingEvents()
         }
     }

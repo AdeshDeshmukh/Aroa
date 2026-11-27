@@ -144,8 +144,13 @@ class SettingsViewModel(
         }
     }
 
-    fun setSuppressFertilityEstimates(suppress: Boolean) {
-        saveProtectedPreference { setSuppressFertilityEstimates(suppress) }
+    fun setSuppressFertilityEstimates(suppress: Boolean, onSaved: () -> Unit = {}) {
+        saveProtectedPreference {
+            reminderPrivacyMutex.withLock {
+                setSuppressFertilityEstimates(suppress)
+                onSaved()
+            }
+        }
     }
 
     private fun saveProtectedPreference(change: suspend UserPreferencesDataStore.() -> Unit) {

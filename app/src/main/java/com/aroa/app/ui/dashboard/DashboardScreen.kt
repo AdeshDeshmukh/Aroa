@@ -162,6 +162,21 @@ fun DashboardScreen(
             uiState.trackingMode == TrackingMode.POSTPARTUM && uiState.postpartumStatus != null -> {
                 PostpartumDashboardCard(status = uiState.postpartumStatus!!)
             }
+            uiState.trackingMode != TrackingMode.MENSTRUAL || !uiState.hasRecordedCycle -> {
+                val message = when (uiState.trackingMode) {
+                    TrackingMode.PREGNANCY -> R.string.dashboard_missing_pregnancy_date
+                    TrackingMode.POSTPARTUM -> R.string.dashboard_missing_postpartum_date
+                    TrackingMode.MENSTRUAL -> R.string.dashboard_missing_period_start
+                }
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(message), modifier = Modifier.padding(16.dp))
+                }
+            }
+            uiState.periodPrediction == null -> {
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.dashboard_no_period_estimate), modifier = Modifier.padding(16.dp))
+                }
+            }
             else -> {
                 Card(
                     shape = RoundedCornerShape(24.dp),
@@ -561,23 +576,25 @@ fun DashboardScreen(
                             )
                         }
 
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                text = stringResource(R.string.label_ovulation_day),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = prediction.estimatedOvulationDate.format(dateFormatter),
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                            Text(
-                                text = "Fertile: ${prediction.fertileWindowStart.format(dateFormatter)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline
-                            )
+                        if (uiState.showFertility) {
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    text = stringResource(R.string.calendar_estimated_ovulation),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = prediction.estimatedOvulationDate.format(dateFormatter),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Text(
+                                    text = "Fertile: ${prediction.fertileWindowStart.format(dateFormatter)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
                         }
                     }
                 }

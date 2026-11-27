@@ -122,13 +122,14 @@ class CycleCalculatorTest {
 
     @Test
     fun `determineCyclePhase returns correct menstrual, follicular, ovulatory and luteal phases`() {
-        // Cycle: 28 days, period duration: 5 days, luteal: 14 days -> ovulation day: 14
+        // Cycle: 28 days, period duration: 5 days, luteal: 14 days -> ovulation day: 15
         assertEquals(CyclePhase.MENSTRUAL, CycleCalculator.determineCyclePhase(cycleDay = 1))
         assertEquals(CyclePhase.MENSTRUAL, CycleCalculator.determineCyclePhase(cycleDay = 5))
         assertEquals(CyclePhase.FOLLICULAR, CycleCalculator.determineCyclePhase(cycleDay = 6))
         assertEquals(CyclePhase.FOLLICULAR, CycleCalculator.determineCyclePhase(cycleDay = 13))
-        assertEquals(CyclePhase.OVULATORY, CycleCalculator.determineCyclePhase(cycleDay = 14))
-        assertEquals(CyclePhase.LUTEAL, CycleCalculator.determineCyclePhase(cycleDay = 15))
+        assertEquals(CyclePhase.FOLLICULAR, CycleCalculator.determineCyclePhase(cycleDay = 14))
+        assertEquals(CyclePhase.OVULATORY, CycleCalculator.determineCyclePhase(cycleDay = 15))
+        assertEquals(CyclePhase.LUTEAL, CycleCalculator.determineCyclePhase(cycleDay = 16))
         assertEquals(CyclePhase.LUTEAL, CycleCalculator.determineCyclePhase(cycleDay = 28))
     }
 

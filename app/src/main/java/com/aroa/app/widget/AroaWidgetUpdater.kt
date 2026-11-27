@@ -59,7 +59,14 @@ object AroaWidgetUpdater {
                 }
                 val userPrefs = userPreferencesDataStore?.userPreferences?.firstOrNull()
                 val trackingMode = userPrefs?.trackingMode ?: TrackingMode.MENSTRUAL
-                val widgetData = if (dashboardData == null || userPrefs == null || !userPrefs.canShowWidgetDetails()) {
+                val hasRecordedTimeline = when (trackingMode) {
+                    TrackingMode.MENSTRUAL -> dashboardData?.currentCycle != null
+                    TrackingMode.PREGNANCY -> dashboardData?.pregnancyStatus != null
+                    TrackingMode.POSTPARTUM -> dashboardData?.postpartumStatus != null
+                }
+                val widgetData = if (dashboardData == null || userPrefs == null ||
+                    !userPrefs.canShowWidgetDetails() || !hasRecordedTimeline
+                ) {
                     AroaWidgetDataHelper.computeWidgetData(isDiscreet = true)
                 } else {
                     AroaWidgetDataHelper.computeWidgetData(
@@ -69,7 +76,7 @@ object AroaWidgetUpdater {
                         postpartumDeliveryDate = userPrefs.postpartumDeliveryDate.toWidgetDate(),
                         cycleDayNumber = dashboardData.cycleDayNumber,
                         currentPhase = dashboardData.currentPhase,
-                        countdownDays = dashboardData.countdownDays ?: 0,
+                        countdownDays = dashboardData.countdownDays,
                         daysLate = dashboardData.daysLate,
                         isCurrentlyBleeding = dashboardData.isCurrentlyBleeding
                     )

@@ -17,7 +17,7 @@ class GetDailyHormonalInsightUseCase {
         val safeLutealLength = lutealPhaseLength.coerceIn(10, 16)
         val safeDay = cycleDay.coerceAtLeast(1)
 
-        val ovulationDay = (safeCycleLength - safeLutealLength).coerceAtLeast(safePeriodDuration + 1)
+        val ovulationDay = (safeCycleLength - safeLutealLength + 1).coerceAtLeast(safePeriodDuration + 1)
         val ovulatoryStart = ovulationDay - 1
         val ovulatoryEnd = ovulationDay + 1
         val lateLutealStart = safeCycleLength - 4

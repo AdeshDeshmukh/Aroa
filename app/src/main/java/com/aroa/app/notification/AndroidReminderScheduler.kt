@@ -9,12 +9,13 @@ import androidx.core.app.AlarmManagerCompat
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.data.local.db.dao.CycleDao
 import com.aroa.app.data.local.db.dao.ReminderDao
+import com.aroa.app.data.local.db.dao.UserProfileDao
 import com.aroa.app.data.mapper.toDomain
-import com.aroa.app.domain.calculator.CycleCalculator
+import com.aroa.app.domain.calculator.CycleForecast
+import com.aroa.app.domain.calculator.createCycleForecast
 import com.aroa.app.domain.model.Reminder
 import com.aroa.app.domain.model.enums.ReminderType
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.firstOrNull
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -23,7 +24,8 @@ class AndroidReminderScheduler(
     private val context: Context,
     private val reminderDao: ReminderDao,
     private val cycleDao: CycleDao,
-    private val userPreferencesDataStore: UserPreferencesDataStore
+    private val userPreferencesDataStore: UserPreferencesDataStore,
+    private val profileDao: UserProfileDao
 ) : ReminderScheduler {
 
     companion object {
@@ -50,7 +52,10 @@ class AndroidReminderScheduler(
             return
         }
 
-        val triggerAtMillis = calculateNextTriggerMillis(reminder) ?: return
+        val triggerAtMillis = calculateNextTriggerMillis(reminder) ?: run {
+            cancelReminder(reminder.type)
+            return
+        }
         if (!userPreferencesDataStore.canReadTrackingData()) return
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
@@ -180,16 +185,7 @@ class AndroidReminderScheduler(
             }
 
             ReminderType.PERIOD_APPROACHING -> {
-                val latestCycle = cycleDao.getCurrentCycle() ?: cycleDao.getAllCyclesOnce().maxByOrNull { it.startDate }
-                    ?: return null
-                val allCycles = cycleDao.getAllCyclesOnce().map { it.toDomain() }
-                val lutealPhase = userPreferencesDataStore.lutealPhaseLength.first()
-
-                val prediction = CycleCalculator.predictNextPeriod(
-                    lastPeriodStart = latestCycle.startDate,
-                    completedCycles = allCycles,
-                    lutealPhaseLength = lutealPhase
-                )
+                val prediction = readForecast(now.toLocalDate()).prediction ?: return null
 
                 val daysBefore = reminder.daysBefore ?: 2
                 val alertDate = prediction.predictedStartDate.minusDays(daysBefore.toLong())
@@ -212,16 +208,7 @@ class AndroidReminderScheduler(
             }
 
             ReminderType.PERIOD_LATE -> {
-                val latestCycle = cycleDao.getCurrentCycle() ?: cycleDao.getAllCyclesOnce().maxByOrNull { it.startDate }
-                    ?: return null
-                val allCycles = cycleDao.getAllCyclesOnce().map { it.toDomain() }
-                val lutealPhase = userPreferencesDataStore.lutealPhaseLength.first()
-
-                val prediction = CycleCalculator.predictNextPeriod(
-                    lastPeriodStart = latestCycle.startDate,
-                    completedCycles = allCycles,
-                    lutealPhaseLength = lutealPhase
-                )
+                val prediction = readForecast(now.toLocalDate()).prediction ?: return null
 
                 val today = now.toLocalDate()
                 val targetDateTime = if (today.isAfter(prediction.predictedStartDate)) {
@@ -241,16 +228,9 @@ class AndroidReminderScheduler(
             }
 
             ReminderType.FERTILE_WINDOW -> {
-                val latestCycle = cycleDao.getCurrentCycle() ?: cycleDao.getAllCyclesOnce().maxByOrNull { it.startDate }
-                    ?: return null
-                val allCycles = cycleDao.getAllCyclesOnce().map { it.toDomain() }
-                val lutealPhase = userPreferencesDataStore.lutealPhaseLength.first()
-
-                val prediction = CycleCalculator.predictNextPeriod(
-                    lastPeriodStart = latestCycle.startDate,
-                    completedCycles = allCycles,
-                    lutealPhaseLength = lutealPhase
-                )
+                val forecast = readForecast(now.toLocalDate())
+                val prediction = forecast.prediction ?: return null
+                if (!forecast.showFertility) return null
 
                 val targetDate = prediction.fertileWindowStart
                 val targetDateTime = targetDate.atTime(reminder.timeOfDay)
@@ -259,5 +239,12 @@ class AndroidReminderScheduler(
             }
         }
     }
+    private suspend fun readForecast(today: LocalDate): CycleForecast = createCycleForecast(
+        cycles = cycleDao.getAllCyclesOnce().map { it.toDomain() },
+        profile = profileDao.getUserProfileOnce()?.toDomain(),
+        prefs = userPreferencesDataStore.userPreferences.first(),
+        today = today
+    )
+
 }
 

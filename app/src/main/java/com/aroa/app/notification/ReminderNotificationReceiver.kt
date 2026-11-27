@@ -19,8 +19,11 @@ import com.aroa.app.domain.model.Reminder
 import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.notification.NotificationPayload
 import com.aroa.app.domain.notification.NotificationPayloadBuilder
+import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
+import com.aroa.app.domain.usecase.dashboard.DashboardData
 import com.aroa.app.data.local.db.DatabaseUnavailableException
 import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -37,6 +40,7 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
     private val reminderDao: ReminderDao by inject()
     private val preferencesDataStore: UserPreferencesDataStore by inject()
     private val reminderScheduler: ReminderScheduler by inject()
+    private val dashboardData: GetDashboardDataUseCase by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != AndroidReminderScheduler.ACTION_TRIGGER_REMINDER) return
@@ -78,6 +82,23 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
             // 2. Fetch reminder entity to verify it is still enabled
             val reminder = reminderDao.getReminderByTypeOnce(type) ?: return
             if (!reminder.isEnabled) return
+            val nextReminder = Reminder(
+                id = reminder.id,
+                type = reminder.type,
+                isEnabled = reminder.isEnabled,
+                timeOfDay = reminder.timeOfDay,
+                daysBefore = reminder.daysBefore,
+                customTitle = reminder.customTitle,
+                isDiscreet = reminder.isDiscreet
+            )
+            if (type in setOf(ReminderType.PERIOD_APPROACHING, ReminderType.PERIOD_LATE, ReminderType.FERTILE_WINDOW)) {
+                val today = LocalDate.now()
+                val forecast = dashboardData(today).first()
+                if (!forecast.matchesReminder(nextReminder, today)) {
+                    reminderScheduler.scheduleReminder(nextReminder)
+                    return
+                }
+            }
 
             // 3. Resolve discreet mode (either global toggle or per-reminder flag)
             val globalDiscreet = preferencesDataStore.discreetNotifications.first()
@@ -110,18 +131,21 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
                 buildReminderNotification(context, payload, contentPendingIntent)
             )
             // Keep rescheduling serialized with canceling and clearing local data.
-            reminderScheduler.scheduleReminder(
-                Reminder(
-                    id = reminder.id,
-                    type = reminder.type,
-                    isEnabled = reminder.isEnabled,
-                    timeOfDay = reminder.timeOfDay,
-                    daysBefore = reminder.daysBefore,
-                    customTitle = reminder.customTitle,
-                    isDiscreet = reminder.isDiscreet
-                )
-            )
+            reminderScheduler.scheduleReminder(nextReminder)
         }
+    }
+}
+
+internal fun DashboardData.matchesReminder(reminder: Reminder, today: LocalDate): Boolean {
+    val estimate = periodPrediction ?: return false
+    return when (reminder.type) {
+        ReminderType.PERIOD_APPROACHING -> {
+            val firstAlert = estimate.predictedStartDate.minusDays((reminder.daysBefore ?: 2).toLong())
+            today >= firstAlert && today < estimate.predictedStartDate
+        }
+        ReminderType.PERIOD_LATE -> today > estimate.predictedStartDate
+        ReminderType.FERTILE_WINDOW -> showFertility && today in estimate.fertileWindowStart..estimate.fertileWindowEnd
+        else -> true
     }
 }
 

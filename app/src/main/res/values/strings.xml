@@ -101,6 +101,17 @@
     <string name="goal_try_conceive">Try to conceive</string>
     <string name="goal_pregnancy">Track pregnancy</string>
     <string name="onboarding_period_date_title">When did your last period start?</string>
+    <string name="onboarding_choose_date">Choose a date</string>
+    <string name="onboarding_unknown_date">I don’t know the date</string>
+    <string name="dashboard_missing_period_start">Log a period start to see your cycle timeline.</string>
+    <string name="dashboard_no_period_estimate">No period estimate is available for this cycle.</string>
+    <string name="dashboard_missing_pregnancy_date">Add a last period date in Settings to see pregnancy estimates.</string>
+    <string name="dashboard_missing_postpartum_date">Add a delivery date in Settings to see your postpartum timeline.</string>
+    <string name="calendar_phase_estimate">Phase estimated from your saved cycle dates.</string>
+    <string name="calendar_no_saved_flow">No flow recorded for this date.</string>
+    <string name="calendar_estimated_ovulation">Estimated ovulation</string>
+    <string name="calendar_estimated_fertile_window">Estimated fertile window</string>
+    <string name="settings_hide_fertility">Hide fertility estimates</string>
     <string name="onboarding_cycle_length_label">Average cycle length: %1$d days</string>
     <string name="onboarding_period_duration_label">Average period duration: %1$d days</string>
     <string name="action_continue">Continue</string>

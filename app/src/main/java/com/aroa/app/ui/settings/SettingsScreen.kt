@@ -350,6 +350,24 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.outline
                 )
 
+                if (uiState.trackingMode == TrackingMode.MENSTRUAL) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(stringResource(R.string.settings_hide_fertility), modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = uiState.suppressFertilityEstimates,
+                            onCheckedChange = { hide ->
+                                viewModel.setSuppressFertilityEstimates(hide) {
+                                    if (hide) cancelPostedReminder(context, ReminderType.FERTILE_WINDOW)
+                                }
+                            }
+                        )
+                    }
+                }
+
                 if (uiState.trackingMode == TrackingMode.PREGNANCY) {
                     Spacer(modifier = Modifier.height(14.dp))
 

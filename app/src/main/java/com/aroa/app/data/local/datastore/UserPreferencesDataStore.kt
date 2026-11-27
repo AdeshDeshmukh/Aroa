@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import java.io.IOException
+import java.util.UUID
 import org.json.JSONObject
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
@@ -57,7 +58,8 @@ data class UserPreferences(
     val pregnancyLmpDate: String = "",
     val pregnancyDueDate: String = "",
     val postpartumDeliveryDate: String = "",
-    val dataResetPending: Boolean = false
+    val dataResetPending: Boolean = false,
+    val protectedFieldsAvailable: Boolean = true
 )
 
 class UserPreferencesDataStore internal constructor(
@@ -78,14 +80,15 @@ class UserPreferencesDataStore internal constructor(
         }
 
     val userPreferences: Flow<UserPreferences> = dataStore.data
+        .map { it to true }
         .catch { exception ->
             if (exception is IOException) {
-                emit(emptyPreferences())
+                emit(emptyPreferences() to false)
             } else {
                 throw exception
             }
         }
-        .map { stored ->
+        .map { (stored, fileAvailable) ->
             val protected = try {
                 protectedPreferences.read(stored)
             } catch (_: ProtectedPreferencesUnavailable) {
@@ -106,7 +109,8 @@ class UserPreferencesDataStore internal constructor(
                 TemperatureUnit.defaultForCurrentLocale()
             }
             val lutealPhaseLength = preferences[KEY_LUTEAL_PHASE_LENGTH] ?: 14
-            val discreetNotifications = protected == null || resetPending || (preferences[KEY_DISCREET_NOTIFICATIONS] ?: true)
+            val protectedFieldsAvailable = fileAvailable && protected != null
+            val discreetNotifications = !protectedFieldsAvailable || resetPending || (preferences[KEY_DISCREET_NOTIFICATIONS] ?: true)
             val useBiometricLock = preferences[KEY_BIOMETRIC_LOCK] ?: false
             val authMode = preferences[KEY_AUTH_MODE] ?: "GUEST"
             val userEmail = preferences[KEY_USER_EMAIL] ?: ""
@@ -160,7 +164,8 @@ class UserPreferencesDataStore internal constructor(
                 pregnancyLmpDate = pregnancyLmpDate,
                 pregnancyDueDate = pregnancyDueDate,
                 postpartumDeliveryDate = postpartumDeliveryDate,
-                dataResetPending = resetPending
+                dataResetPending = resetPending,
+                protectedFieldsAvailable = protectedFieldsAvailable
             )
         }.flowOn(Dispatchers.IO)
 
@@ -208,6 +213,7 @@ class UserPreferencesDataStore internal constructor(
         dataStore.edit {
             it[KEY_ONBOARDING_COMPLETED] = true
             it[KEY_REMINDER_RECOVERY_PENDING] = true
+            it.remove(KEY_ONBOARDING_DRAFT_ID)
         }
     }
 
@@ -242,6 +248,23 @@ class UserPreferencesDataStore internal constructor(
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { it[KEY_ONBOARDING_COMPLETED] = completed }
+    }
+
+    internal suspend fun finishOnboarding(enableLock: Boolean) {
+        dataStore.edit {
+            check(it[KEY_DATA_RESET_PENDING] != true)
+            it[KEY_BIOMETRIC_LOCK] = enableLock
+            it[KEY_ONBOARDING_COMPLETED] = true
+            it.remove(KEY_ONBOARDING_DRAFT_ID)
+        }
+    }
+
+    internal suspend fun onboardingDraftId(): String {
+        val saved = dataStore.edit {
+            check(it[KEY_DATA_RESET_PENDING] != true && it[KEY_ONBOARDING_COMPLETED] != true)
+            if (it[KEY_ONBOARDING_DRAFT_ID] == null) it[KEY_ONBOARDING_DRAFT_ID] = UUID.randomUUID().toString()
+        }
+        return checkNotNull(saved[KEY_ONBOARDING_DRAFT_ID])
     }
 
     suspend fun setThemeMode(mode: String) {
@@ -327,6 +350,7 @@ class UserPreferencesDataStore internal constructor(
     companion object {
         private val KEY_DATA_RESET_PENDING = booleanPreferencesKey("data_reset_pending")
         private val KEY_REMINDER_RECOVERY_PENDING = booleanPreferencesKey("reminder_recovery_pending")
+        private val KEY_ONBOARDING_DRAFT_ID = stringPreferencesKey("onboarding_draft_id")
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")

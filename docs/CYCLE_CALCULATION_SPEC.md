@@ -281,7 +281,7 @@ fun determineCyclePhase(
     cycleLength: Int = 28,
     lutealPhaseLength: Int = 14
 ): CyclePhase {
-    val ovulationDay = cycleLength - lutealPhaseLength
+    val ovulationDay = (cycleLength - lutealPhaseLength + 1).coerceAtLeast(periodDuration + 1)
     return when {
         cycleDay <= 0 -> CyclePhase.UNKNOWN
         cycleDay <= periodDuration -> CyclePhase.MENSTRUAL
@@ -312,7 +312,7 @@ enum class CyclePhase {
 | **Missing months** | Gap between cycles > 90 days | No phantom cycles created; next log starts a fresh cycle; history shows gap |
 | **Retroactive period edit** | User changes past period date | Recompute all `Cycle` boundaries affected → trigger `RecalculatePredictionsUseCase` |
 | **Breakthrough/intermenstrual bleeding** | Bleeding starts > 10 days after cycle start date | If < gap tolerance from previous period: append to current cycle. If > 10 days from last period end: flag as intermenstrual; don't start new cycle automatically. Prompt user. |
-| **First-time user (0 cycles)** | `completedCycles.isEmpty()` | Use onboarding defaults (28-day cycle, 5-day period). Show low-confidence indicator. |
+| **First-time user (0 completed cycles)** | `completedCycles.isEmpty()` | With a recorded start, use the saved baseline for the period estimate. Wait for a recorded start before generating an estimate. |
 | **Contraceptive mode** | `hormonalContraceptiveMode == true` | Suppress fertile window and ovulation from all UI. Still show period predictions. |
 | **Excluded cycle** | `isExcluded == true` | Omit from WMA and SD calculation. Show in history with "Excluded" badge. |
 | **Highly irregular (SD > 8)** | `regularity == HIGHLY_IRREGULAR` | Show date range instead of single date. Suppress ovulation estimate. Show doctor consultation suggestion. |
