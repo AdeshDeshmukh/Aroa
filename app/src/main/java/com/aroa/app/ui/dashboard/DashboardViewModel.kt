@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.model.sleep.SleepTrendRange
 import com.aroa.app.domain.usecase.calendar.LogPeriodDayUseCase
+import com.aroa.app.domain.usecase.calendar.LogPeriodResult
 import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
 import com.aroa.app.domain.usecase.sleep.GetSleepCycleTrendsUseCase
 import com.aroa.app.ui.animation.CeremonyType
+import com.aroa.app.ui.calendar.PeriodEditController
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,7 +23,7 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardViewModel(
     getDashboardDataUseCase: GetDashboardDataUseCase,
-    private val logPeriodDayUseCase: LogPeriodDayUseCase,
+    logPeriodDayUseCase: LogPeriodDayUseCase,
     private val getSleepCycleTrendsUseCase: GetSleepCycleTrendsUseCase
 ) : ViewModel() {
 
@@ -44,6 +46,7 @@ class DashboardViewModel(
             countdownDays = data.countdownDays,
             daysLate = data.daysLate,
             isCurrentlyBleeding = data.isCurrentlyBleeding,
+            loggedFlowIntensity = data.loggedFlowIntensity,
             periodPrediction = data.periodPrediction,
             hormonalInsight = data.hormonalInsight,
             pregnancyStatus = data.pregnancyStatus,
@@ -60,6 +63,16 @@ class DashboardViewModel(
         initialValue = DashboardUiState(isLoading = true)
     )
 
+    private val periodEditor = PeriodEditController(viewModelScope, logPeriodDayUseCase) { result ->
+        _isPeriodLogSheetOpen.value = false
+        if (result is LogPeriodResult.Success && result.startedNewCycle &&
+            result.periodDay.flowIntensity != FlowIntensity.SPOTTING
+        ) {
+            _activeCeremony.value = CeremonyType.PERIOD_START
+        }
+    }
+    internal val periodEdits = periodEditor.state
+
     fun onSelectSleepTrendRange(range: SleepTrendRange) {
         _sleepTrendRange.value = range
     }
@@ -72,22 +85,15 @@ class DashboardViewModel(
         _isPeriodLogSheetOpen.value = false
     }
 
-    fun onSavePeriodLog(intensity: FlowIntensity) {
-        viewModelScope.launch {
-            val wasBleeding = uiState.value.isCurrentlyBleeding
-            logPeriodDayUseCase(
-                date = LocalDate.now(),
-                flowIntensity = intensity,
-                forceCreateCycle = false
-            )
-            _isPeriodLogSheetOpen.value = false
+    fun onSavePeriodLog(intensity: FlowIntensity) = periodEditor.log(LocalDate.now(), intensity)
 
-            // Trigger Period Start ceremony if bleeding was previously not active
-            if (!wasBleeding) {
-                _activeCeremony.value = CeremonyType.PERIOD_START
-            }
-        }
-    }
+    fun onConfirmShortCycle() = periodEditor.confirm(asSpotting = false)
+
+    fun onLogSpotting() = periodEditor.confirm(asSpotting = true)
+
+    fun onDismissShortCycleWarning() = periodEditor.dismissWarning()
+
+    fun onUndoPeriodEdit() = periodEditor.undo()
 
     fun onConcludePeriod() {
         _activeCeremony.value = CeremonyType.PERIOD_END

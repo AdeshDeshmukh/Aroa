@@ -1,7 +1,7 @@
 package com.aroa.app.ui.calendar
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aroa.app.R
@@ -53,11 +54,13 @@ fun PeriodLogSheet(
     initialIntensity: FlowIntensity?,
     sheetState: SheetState,
     onSave: (FlowIntensity) -> Unit,
-    onRemove: () -> Unit,
+    onRemove: (() -> Unit)?,
     onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSaving: Boolean = false,
+    saveFailed: Boolean = false
 ) {
-    var selectedIntensity by remember(initialIntensity) {
+    var selectedIntensity by remember(date, initialIntensity) {
         mutableStateOf(initialIntensity ?: FlowIntensity.MEDIUM)
     }
 
@@ -108,7 +111,9 @@ fun PeriodLogSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 4.dp)
-                        .clickable { selectedIntensity = intensity }
+                        .selectable(selected = isSelected, enabled = !isSaving, role = Role.RadioButton) {
+                            selectedIntensity = intensity
+                        }
                 ) {
                     Row(
                         modifier = Modifier
@@ -163,24 +168,30 @@ fun PeriodLogSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            if (saveFailed) {
+                Text(stringResource(R.string.period_edit_failed), color = MaterialTheme.colorScheme.error)
+            }
+
             // Action Buttons
             Button(
                 onClick = { onSave(selectedIntensity) },
+                enabled = !isSaving,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.period_log_save),
+                    text = stringResource(if (isSaving) R.string.period_edit_saving else R.string.period_log_save),
                     fontWeight = FontWeight.SemiBold
                 )
             }
 
-            if (initialIntensity != null) {
+            if (initialIntensity != null && onRemove != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onRemove,
+                    enabled = !isSaving,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()

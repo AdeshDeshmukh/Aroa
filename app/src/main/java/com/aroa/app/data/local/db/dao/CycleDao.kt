@@ -23,16 +23,16 @@ interface CycleDao {
     @Query("SELECT * FROM cycle WHERE id = :id LIMIT 1")
     suspend fun getCycleById(id: String): CycleEntity?
 
-    @Query("SELECT * FROM cycle WHERE end_date IS NULL LIMIT 1")
+    @Query("SELECT * FROM cycle WHERE end_date IS NULL ORDER BY start_date DESC LIMIT 1")
     suspend fun getCurrentCycle(): CycleEntity?
 
-    @Query("SELECT * FROM cycle WHERE end_date IS NULL LIMIT 1")
+    @Query("SELECT * FROM cycle WHERE end_date IS NULL ORDER BY start_date DESC LIMIT 1")
     fun observeCurrentCycle(): Flow<CycleEntity?>
 
     @Query("SELECT * FROM cycle WHERE is_excluded = 0 AND end_date IS NOT NULL ORDER BY start_date DESC LIMIT :limit")
     suspend fun getRecentCompletedCycles(limit: Int = 6): List<CycleEntity>
 
-    @Query("SELECT * FROM cycle WHERE start_date <= :date AND (end_date >= :date OR end_date IS NULL) LIMIT 1")
+    @Query("SELECT * FROM cycle WHERE start_date <= :date AND (end_date >= :date OR end_date IS NULL) ORDER BY start_date DESC LIMIT 1")
     suspend fun getCycleForDate(date: LocalDate): CycleEntity?
 
     @Query("SELECT * FROM cycle WHERE start_date > :date ORDER BY start_date ASC LIMIT 1")

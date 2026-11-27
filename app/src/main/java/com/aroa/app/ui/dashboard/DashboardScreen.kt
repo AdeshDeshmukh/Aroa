@@ -1,5 +1,7 @@
 package com.aroa.app.ui.dashboard
 
+import android.animation.ValueAnimator
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,11 +57,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aroa.app.R
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
-import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.model.enums.SleepQuality
 import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.ui.animation.SanctuaryAnimationCard
+import com.aroa.app.ui.calendar.PeriodEditFeedback
+import com.aroa.app.ui.calendar.PeriodEditOutcome
 import com.aroa.app.ui.calendar.PeriodLogSheet
+import com.aroa.app.ui.calendar.ShortCycleWarningDialog
 import com.aroa.app.ui.common.MedicalDisclaimerCard
 import com.aroa.app.ui.symptom.SymptomLogSheet
 import com.aroa.app.ui.symptom.SymptomViewModel
@@ -85,6 +89,7 @@ fun DashboardScreen(
     getSeedCyclingProtocolUseCase: com.aroa.app.domain.usecase.nutrition.GetSeedCyclingProtocolUseCase = koinInject()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val periodEdit by viewModel.periodEdits.collectAsStateWithLifecycle()
     val symptomUiState by symptomViewModel.uiState.collectAsStateWithLifecycle()
     val userPrefs by userPreferencesDataStore.userPreferences.collectAsStateWithLifecycle(initialValue = null)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -108,6 +113,9 @@ fun DashboardScreen(
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+
+        if (!uiState.isPeriodLogSheetOpen) PeriodEditFeedback(periodEdit, viewModel::onUndoPeriodEdit)
+
         // Elevated Header
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -653,11 +661,13 @@ fun DashboardScreen(
     if (uiState.isPeriodLogSheetOpen) {
         PeriodLogSheet(
             date = LocalDate.now(),
-            initialIntensity = null,
+            initialIntensity = uiState.loggedFlowIntensity,
             sheetState = sheetState,
             onSave = viewModel::onSavePeriodLog,
-            onRemove = {},
-            onDismiss = viewModel::onDismissPeriodLogSheet
+            onRemove = null,
+            onDismiss = viewModel::onDismissPeriodLogSheet,
+            isSaving = periodEdit.isWriting,
+            saveFailed = periodEdit.outcome == PeriodEditOutcome.FAILED
         )
     }
 
@@ -673,10 +683,10 @@ fun DashboardScreen(
             onDecrementWater = symptomViewModel::onDecrementWater,
             onSleepHoursChanged = symptomViewModel::onSleepHoursChanged,
             onBbtChanged = symptomViewModel::onBbtChanged,
-            initialFlowIntensity = if (uiState.isCurrentlyBleeding) FlowIntensity.MEDIUM else null,
-            onFlowIntensityChanged = { intensity ->
-                intensity?.let { viewModel.onSavePeriodLog(it) }
-            },
+            flowIntensity = uiState.loggedFlowIntensity,
+            onFlowIntensityChanged = viewModel::onSavePeriodLog,
+            isSavingFlow = periodEdit.isWriting,
+            flowSaveFailed = periodEdit.outcome == PeriodEditOutcome.FAILED,
             onDismiss = {
                 symptomViewModel.saveVitals()
                 isSymptomSheetOpen = false
@@ -703,11 +713,25 @@ fun DashboardScreen(
         )
     }
 
+    periodEdit.pending?.let { pending ->
+        ShortCycleWarningDialog(
+            daysElapsed = pending.daysElapsed,
+            onConfirm = viewModel::onConfirmShortCycle,
+            onLogSpotting = viewModel::onLogSpotting,
+            isSaving = periodEdit.isWriting,
+            onDismiss = viewModel::onDismissShortCycleWarning
+        )
+    }
+
     // Somatic Cycle Ceremony Overlay (Period Start / Period End)
     uiState.activeCeremony?.let { ceremony ->
-        com.aroa.app.ui.animation.CycleCeremonyOverlay(
-            ceremonyType = ceremony,
-            onDismiss = viewModel::onDismissCeremony
-        )
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            com.aroa.app.ui.animation.CycleCeremonyOverlay(
+                ceremonyType = ceremony,
+                onDismiss = viewModel::onDismissCeremony
+            )
+        } else {
+            androidx.compose.runtime.LaunchedEffect(ceremony) { viewModel.onDismissCeremony() }
+        }
     }
 }

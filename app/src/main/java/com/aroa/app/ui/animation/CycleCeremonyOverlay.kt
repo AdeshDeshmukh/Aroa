@@ -1,5 +1,7 @@
 package com.aroa.app.ui.animation
 
+import android.provider.Settings
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -44,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -60,16 +63,22 @@ fun CycleCeremonyOverlay(
     hapticManager: SomaticHapticManager = org.koin.compose.koinInject()
 ) {
     val isStart = ceremonyType == CeremonyType.PERIOD_START
+    val contentResolver = LocalContext.current.contentResolver
     var isContentVisible by remember { mutableStateOf(false) }
 
     // Somatic Haptic & Auto-Dismiss Lifespan
     LaunchedEffect(ceremonyType) {
-        if (isStart) {
-            hapticManager.playHeartbeat()
-            delay(400)
-            hapticManager.playDeepResetRipple()
-        } else {
-            hapticManager.playAscendingBloom()
+        val hapticsEnabled = runCatching {
+            Settings.System.getInt(contentResolver, Settings.System.HAPTIC_FEEDBACK_ENABLED, 0) != 0
+        }.getOrDefault(false)
+        if (hapticsEnabled) {
+            if (isStart) {
+                hapticManager.playHeartbeat()
+                delay(400)
+                hapticManager.playDeepResetRipple()
+            } else {
+                hapticManager.playAscendingBloom()
+            }
         }
         isContentVisible = true
         delay(4800)

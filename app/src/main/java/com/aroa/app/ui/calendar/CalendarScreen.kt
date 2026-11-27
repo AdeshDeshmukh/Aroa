@@ -56,6 +56,7 @@ fun CalendarScreen(
     symptomViewModel: SymptomViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val periodEdit by viewModel.periodEdits.collectAsStateWithLifecycle()
     val symptomUiState by symptomViewModel.uiState.collectAsStateWithLifecycle()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val dayDetailSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -71,6 +72,8 @@ fun CalendarScreen(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
+        if (!uiState.isPeriodLogSheetOpen) PeriodEditFeedback(periodEdit, viewModel::onUndoPeriodEdit)
+
         // Month Navigation Header
         Row(
             modifier = Modifier
@@ -180,7 +183,9 @@ fun CalendarScreen(
             sheetState = sheetState,
             onSave = viewModel::onSavePeriodLog,
             onRemove = viewModel::onRemovePeriodLog,
-            onDismiss = viewModel::onDismissLogSheet
+            onDismiss = viewModel::onDismissLogSheet,
+            isSaving = periodEdit.isWriting,
+            saveFailed = periodEdit.outcome == PeriodEditOutcome.FAILED
         )
     }
 
@@ -204,10 +209,12 @@ fun CalendarScreen(
     }
 
     // Short Cycle Warning Confirmation Dialog
-    uiState.shortCycleWarningDays?.let { days ->
+    periodEdit.pending?.let { pending ->
         ShortCycleWarningDialog(
-            daysElapsed = days,
+            daysElapsed = pending.daysElapsed,
             onConfirm = viewModel::onConfirmShortCycle,
+            onLogSpotting = viewModel::onLogSpotting,
+            isSaving = periodEdit.isWriting,
             onDismiss = viewModel::onDismissShortCycleWarning
         )
     }

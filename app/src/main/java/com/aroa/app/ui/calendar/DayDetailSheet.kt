@@ -113,7 +113,10 @@ fun DayDetailSheet(
 
                 // Phase Chip Pill
                 val (phaseText, phaseBg, phaseColor) = when {
-                    flowIntensity != null -> Triple("Period Day", AroaRose.copy(alpha = 0.2f), AroaRose)
+                    flowIntensity != null -> Triple(
+                        stringResource(R.string.calendar_logged_flow, stringResource(flowIntensity.labelResource)),
+                        AroaRose.copy(alpha = 0.2f), AroaRose
+                    )
                     isOvulationDay -> Triple("Ovulation Day", AroaNectarContainerLight, CalendarOvulationDay)
                     isFertileWindow -> Triple("Fertile Window", AroaNectarContainerLight, AroaSunsetNectar)
                     cyclePhase == CyclePhase.FOLLICULAR -> Triple("Follicular Phase", AroaSunriseLilacContainer, AroaSunriseLilac)
@@ -221,6 +224,7 @@ fun DayDetailSheet(
             ) {
                 OutlinedButton(
                     onClick = onLogFlowClick,
+                    enabled = flowIntensity != null || date <= LocalDate.now(),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -313,6 +317,7 @@ fun DayDetailCard(
 
                 FilledTonalButton(
                     onClick = onLogFlowClick,
+                    enabled = flowIntensity != null || date <= LocalDate.now(),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(
@@ -394,6 +399,8 @@ fun DayDetailCard(
 fun ShortCycleWarningDialog(
     daysElapsed: Int,
     onConfirm: () -> Unit,
+    onLogSpotting: () -> Unit,
+    isSaving: Boolean,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -411,13 +418,18 @@ fun ShortCycleWarningDialog(
             )
         },
         confirmButton = {
-            Button(onClick = onConfirm) {
-                Text(stringResource(R.string.action_confirm))
+            Button(onClick = onConfirm, enabled = !isSaving) {
+                Text(stringResource(R.string.short_cycle_warning_start))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_cancel))
+            Column {
+                TextButton(onClick = onLogSpotting, enabled = !isSaving) {
+                    Text(stringResource(R.string.short_cycle_warning_spotting))
+                }
+                TextButton(onClick = onDismiss, enabled = !isSaving) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             }
         }
     )

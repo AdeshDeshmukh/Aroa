@@ -113,8 +113,8 @@ val appModules = module {
     // 5. Use Cases
     single { CompleteOnboardingUseCase(get(), get(), get(), get()) }
     single { IsOnboardingCompletedUseCase(get()) }
-    single { LogPeriodDayUseCase(get(), get()) }
-    single { RemovePeriodDayUseCase(get(), get()) }
+    single { LogPeriodDayUseCase(get()) }
+    single { RemovePeriodDayUseCase(get()) }
     single { GetDailyHormonalInsightUseCase() }
     single { GetDashboardDataUseCase(get(), get(), get(), get(), get()) }
     single { ToggleSymptomUseCase(get()) }

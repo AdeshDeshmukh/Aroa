@@ -118,6 +118,32 @@ class CalendarViewModelTest {
     }
 
     @Test
+    fun `spotting confirmation saves the original date while cancel does not write it`() = runTest {
+        val date = LocalDate.now().minusDays(5)
+        val cycle = Cycle("existing", date.minusDays(12))
+        coEvery { logPeriodDayUseCase(date, FlowIntensity.HEAVY, false) } returns LogPeriodResult.ShortCycleWarning(12)
+        coEvery { logPeriodDayUseCase(date, FlowIntensity.SPOTTING, false) } returns LogPeriodResult.Success(
+            cycle, PeriodDay("spotting", cycle.id, date, FlowIntensity.SPOTTING)
+        )
+
+        viewModel.onDateSelected(date)
+        viewModel.onSavePeriodLog(FlowIntensity.HEAVY)
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onDismissShortCycleWarning()
+        viewModel.onLogSpotting()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 0) { logPeriodDayUseCase(any(), FlowIntensity.SPOTTING, any()) }
+
+        viewModel.onSavePeriodLog(FlowIntensity.HEAVY)
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onDateSelected(date.plusDays(1))
+        viewModel.onLogSpotting()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 1) { logPeriodDayUseCase(date, FlowIntensity.SPOTTING, false) }
+        assertEquals(PeriodEditOutcome.SAVED, viewModel.periodEdits.value.outcome)
+    }
+
+    @Test
     fun `onDateSelected opens day detail sheet and dismiss closes it`() = runTest {
         val targetDate = LocalDate.now().plusDays(2)
         assertFalse(viewModel.uiState.value.isDayDetailSheetOpen)

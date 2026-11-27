@@ -5,6 +5,7 @@ import com.aroa.app.domain.model.PeriodPrediction
 import com.aroa.app.domain.model.PostpartumStatus
 import com.aroa.app.domain.model.PregnancyStatus
 import com.aroa.app.domain.model.enums.CyclePhase
+import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.model.enums.TrackingMode
 
 data class DashboardUiState(
@@ -23,6 +24,7 @@ data class DashboardUiState(
     val activeCeremony: com.aroa.app.ui.animation.CeremonyType? = null,
     val sleepTrendData: com.aroa.app.domain.model.sleep.SleepCycleTrendData? = null,
     val sleepTrendRange: com.aroa.app.domain.model.sleep.SleepTrendRange = com.aroa.app.domain.model.sleep.SleepTrendRange.SEVEN_DAYS,
-    val isLoading: Boolean = false
+    val isLoading: Boolean = false,
+    val loggedFlowIntensity: FlowIntensity? = null
 )
 
