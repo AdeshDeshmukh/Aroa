@@ -1,5 +1,6 @@
 package com.aroa.app.ui.settings
 
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,7 +34,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -57,6 +57,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,6 +93,9 @@ fun SettingsScreen(
     val reminderState by reminderViewModel.uiState.collectAsState()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    var creatingBackup by remember { mutableStateOf(false) }
+    var selectedDestination by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val mayOpenFile = LocalBackupFileAccess.current
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -99,34 +103,34 @@ fun SettingsScreen(
         if (uri == null) {
             viewModel.cancelExport()
         } else {
-            val resolver = context.applicationContext.contentResolver
-            viewModel.saveExport { resolver.openOutputStream(uri) }
+            selectedDestination = uri
         }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
+    val backupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri ->
-        uri?.let {
-            try {
-                val json = context.contentResolver.openInputStream(it)?.use { inputStream ->
-                    inputStream.bufferedReader().readText()
-                }
-                if (!json.isNullOrBlank()) {
-                    viewModel.importData(json)
-                } else {
-                    Toast.makeText(context, "Selected backup file was empty.", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                Toast.makeText(context, "Failed to read backup: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-            }
+        if (uri == null) {
+            viewModel.cancelExport()
+        } else {
+            selectedDestination = uri
         }
     }
 
-    LaunchedEffect(uiState.exportPickerPending) {
-        if (uiState.exportPickerPending && viewModel.takeExportPickerRequest()) {
-            val fileName = "aroa_backup_${System.currentTimeMillis()}.json"
-            exportLauncher.launch(fileName)
+    ConsumeSelectedBackupFile(selectedDestination) { uri ->
+        selectedDestination = null
+        val resolver = context.applicationContext.contentResolver
+        viewModel.saveExport { resolver.openOutputStream(uri, "wt") }
+    }
+
+    LaunchedEffect(uiState.exportPickerPending, mayOpenFile) {
+        if (mayOpenFile && uiState.exportPickerPending && viewModel.takeExportPickerRequest()) {
+            val timestamp = System.currentTimeMillis()
+            if (uiState.encryptedExport) {
+                backupLauncher.launch("aroa_backup_$timestamp.aroabackup")
+            } else {
+                exportLauncher.launch("aroa_health_data_$timestamp.json")
+            }
         }
     }
 
@@ -134,6 +138,8 @@ fun SettingsScreen(
         val message = when (uiState.exportResult) {
             HealthDataExportResult.SAVED -> R.string.health_data_export_saved
             HealthDataExportResult.FAILED -> R.string.health_data_export_failed
+            HealthDataExportResult.BACKUP_SAVED -> R.string.backup_saved
+            HealthDataExportResult.BACKUP_FAILED -> R.string.backup_save_failed
             null -> return@LaunchedEffect
         }
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -652,6 +658,28 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
+                text = stringResource(R.string.backup_scope),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            OutlinedButton(
+                onClick = { creatingBackup = true },
+                enabled = !uiState.transferInProgress && !uiState.isDeleting,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                val label = if (uiState.isExporting && uiState.encryptedExport) {
+                    R.string.backup_create_progress
+                } else R.string.backup_create_title
+                Text(stringResource(label))
+            }
+
+            BackupRestoreButton(state = uiState, viewModel = viewModel)
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Text(
                 text = stringResource(R.string.health_data_export_format),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -661,11 +689,11 @@ fun SettingsScreen(
 
             OutlinedButton(
                 onClick = { viewModel.exportData() },
-                enabled = !uiState.isExporting && !uiState.isImporting && uiState.exportedJson == null,
+                enabled = !uiState.transferInProgress && !uiState.isDeleting,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                if (uiState.isExporting) {
+                if (uiState.isExporting && !uiState.encryptedExport) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp
@@ -685,38 +713,10 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Import / Restore Backup Button
-            OutlinedButton(
-                onClick = {
-                    importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
-                },
-                enabled = !uiState.isImporting && !uiState.isExporting && uiState.exportedJson == null,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                if (uiState.isImporting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Restoring Health Data...")
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Upload,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.action_import_data))
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
             // Delete All Data Button (Destructive)
             Button(
                 onClick = { viewModel.showDeleteConfirmation(true) },
+                enabled = !uiState.transferInProgress && !uiState.isDeleting,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error
                 ),
@@ -773,6 +773,17 @@ fun SettingsScreen(
         )
     }
 
+    if (creatingBackup) {
+        BackupPasswordDialog(
+            creating = true,
+            onDismiss = { creatingBackup = false },
+            onConfirm = { password ->
+                creatingBackup = false
+                viewModel.prepareEncryptedBackup(password)
+            }
+        )
+    }
+
     // Import Success Dialog
     if (uiState.importSuccessMessage != null) {
         AlertDialog(
@@ -809,7 +820,7 @@ fun SettingsScreen(
     }
 
     // Generic Error Dialog
-    if (uiState.errorMessage != null) {
+    if (uiState.errorMessage != null && !uiState.importNeedsPassword) {
         AlertDialog(
             onDismissRequest = { viewModel.clearErrorMessage() },
             icon = {

@@ -23,6 +23,9 @@ interface SymptomEntryDao {
     @Query("DELETE FROM symptom_entry WHERE daily_log_id = :dailyLogId AND symptom_option_id = :symptomOptionId")
     suspend fun deleteByOptionAndLog(dailyLogId: String, symptomOptionId: String)
 
+    @Insert
+    suspend fun insertNew(entry: SymptomEntryEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entry: SymptomEntryEntity)
 

@@ -82,9 +82,7 @@ val appModules = module {
                     super.onCreate(db)
                     CoroutineScope(Dispatchers.IO).launch {
                         val database: AroaDatabase = get()
-                        database.symptomDao().insertCategories(AroaDatabase.DEFAULT_CATEGORIES)
-                        database.symptomDao().insertOptions(AroaDatabase.DEFAULT_OPTIONS)
-                        database.reminderDao().insertAll(AroaDatabase.DEFAULT_REMINDERS)
+                        database.seedDefaults()
                     }
                 }
             })
@@ -134,8 +132,8 @@ val appModules = module {
     single { UpdateReminderDaysBeforeUseCase(get()) }
     single { UpdateDiscreetModeUseCase(get()) }
     single { DeleteAllDataUseCase(get(), get(), get(), get(), get(), get(), get()) }
-    single { ExportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get()) }
-    single { ImportEncryptedBackupUseCase(get(), get(), get(), get(), get(), get(), get()) }
+    single { ExportEncryptedBackupUseCase(get()) }
+    single { ImportEncryptedBackupUseCase(get(), get()) }
     single { GetClinicalReportUseCase(get(), get(), get(), get()) }
     single { com.aroa.app.domain.usecase.pregnancy.GetPregnancyStatusUseCase(get()) }
     single { GetHealthTopicsUseCase(get()) }

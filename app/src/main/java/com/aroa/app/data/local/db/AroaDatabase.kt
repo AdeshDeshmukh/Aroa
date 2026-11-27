@@ -3,6 +3,7 @@ package com.aroa.app.data.local.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.withTransaction
 import com.aroa.app.data.local.db.converter.AroaTypeConverters
 import com.aroa.app.data.local.db.dao.CycleDao
 import com.aroa.app.data.local.db.dao.DailyLogDao
@@ -44,6 +45,15 @@ abstract class AroaDatabase : RoomDatabase() {
     abstract fun dailyLogDao(): DailyLogDao
     abstract fun symptomEntryDao(): SymptomEntryDao
     abstract fun reminderDao(): ReminderDao
+
+    internal suspend fun seedDefaults() = withTransaction {
+        symptomDao().insertCategories(DEFAULT_CATEGORIES)
+        symptomDao().insertOptions(DEFAULT_OPTIONS)
+        val savedTypes = reminderDao().getAllRemindersOnce().mapTo(mutableSetOf(), ReminderEntity::type)
+        for (reminder in DEFAULT_REMINDERS) {
+            if (reminder.type !in savedTypes) reminderDao().insertNew(reminder)
+        }
+    }
 
     companion object {
         const val DATABASE_NAME = "aroa_encrypted.db"

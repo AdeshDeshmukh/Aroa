@@ -2,15 +2,24 @@ package com.aroa.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aroa.app.data.export.BackupAuthenticationException
+import com.aroa.app.data.export.BackupTooLargeException
+import com.aroa.app.data.export.LocalBackupArchive
+import com.aroa.app.data.export.UnsupportedBackupException
+import com.aroa.app.data.export.readBackupBytes
 import com.aroa.app.data.export.writeReadableHealthDataExport
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.data.security.BiometricAuthManager
 import com.aroa.app.domain.model.enums.TemperatureUnit
+import com.aroa.app.domain.usecase.settings.BackupConflictException
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
 import com.aroa.app.domain.usecase.settings.ImportEncryptedBackupUseCase
 import com.aroa.app.notification.reminderPrivacyMutex
+import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
+import java.nio.ByteBuffer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +44,9 @@ class SettingsViewModel(
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    private var encryptedOutput: ByteArray? = null
+    private var encryptedInput: ByteArray? = null
 
     init {
         observePreferences()
@@ -150,10 +162,10 @@ class SettingsViewModel(
 
     fun exportData() {
         viewModelScope.launch {
-            if (_uiState.value.isExporting || _uiState.value.exportedJson != null) return@launch
+            if (_uiState.value.transferInProgress || _uiState.value.isDeleting) return@launch
             _uiState.update { it.copy(isExporting = true, errorMessage = null, exportResult = null) }
             try {
-                val json = exportEncryptedBackupUseCase()
+                val json = withContext(exportDispatcher) { exportEncryptedBackupUseCase() }
                 _uiState.update { it.copy(isExporting = false, exportedJson = json, exportPickerPending = true) }
             } catch (e: CancellationException) {
                 throw e
@@ -163,28 +175,66 @@ class SettingsViewModel(
         }
     }
 
+    fun prepareEncryptedBackup(password: CharArray) {
+        viewModelScope.launch {
+            try {
+                if (_uiState.value.transferInProgress || _uiState.value.isDeleting) return@launch
+                _uiState.update {
+                    it.copy(isExporting = true, encryptedExport = true, errorMessage = null, exportResult = null)
+                }
+                encryptedOutput = withContext(exportDispatcher) {
+                    LocalBackupArchive.encrypt(exportEncryptedBackupUseCase(encryptedBackup = true), password)
+                }
+                _uiState.update { it.copy(isExporting = false, encryptedExport = true, exportPickerPending = true) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(isExporting = false, encryptedExport = false, exportResult = HealthDataExportResult.BACKUP_FAILED)
+                }
+            } finally {
+                password.fill('\u0000')
+            }
+        }
+    }
+
     fun takeExportPickerRequest(): Boolean =
         _uiState.getAndUpdate { it.copy(exportPickerPending = false) }.exportPickerPending
 
     fun cancelExport() {
-        _uiState.update { it.copy(exportedJson = null, exportPickerPending = false) }
+        encryptedOutput = null
+        _uiState.update { it.copy(exportedJson = null, encryptedExport = false, exportPickerPending = false) }
     }
 
     fun saveExport(openDestination: () -> OutputStream?) {
         viewModelScope.launch {
             if (_uiState.value.isExporting) return@launch
             val json = _uiState.value.exportedJson
+            val ciphertext = encryptedOutput
+            val isEncrypted = _uiState.value.encryptedExport
             _uiState.update { it.copy(isExporting = true, exportResult = null) }
             val result = try {
-                withContext(exportDispatcher) { writeReadableHealthDataExport(json, openDestination) }
-                HealthDataExportResult.SAVED
+                withContext(exportDispatcher) {
+                    if (isEncrypted) {
+                        val payload = ciphertext ?: throw IOException("Backup preparation did not complete")
+                        val destination = openDestination() ?: throw IOException("Backup destination is unavailable")
+                        destination.use { it.write(payload) }
+                    } else {
+                        writeReadableHealthDataExport(json, openDestination)
+                    }
+                }
+                if (isEncrypted) HealthDataExportResult.BACKUP_SAVED else HealthDataExportResult.SAVED
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                HealthDataExportResult.FAILED
+                if (isEncrypted) HealthDataExportResult.BACKUP_FAILED else HealthDataExportResult.FAILED
             }
+            encryptedOutput = null
             _uiState.update {
-                it.copy(isExporting = false, exportedJson = null, exportPickerPending = false, exportResult = result)
+                it.copy(
+                    isExporting = false, exportedJson = null, encryptedExport = false,
+                    exportPickerPending = false, exportResult = result
+                )
             }
         }
     }
@@ -193,30 +243,103 @@ class SettingsViewModel(
         _uiState.update { it.copy(exportResult = null) }
     }
 
-    fun importData(jsonContent: String) {
+    fun readBackup(openSource: () -> InputStream?) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isImporting = true, errorMessage = null, importSuccessMessage = null) }
+            if (_uiState.value.transferInProgress || _uiState.value.isDeleting) return@launch
+            startRestore()
             try {
-                val result = importEncryptedBackupUseCase(jsonContent)
-                val summary = buildString {
-                    append("Backup restored successfully!\n")
-                    if (result.profileRestored) append("• Profile settings updated\n")
-                    append("• ${result.cyclesRestored} cycles restored\n")
-                    append("• ${result.periodDaysRestored} period days restored\n")
-                    append("• ${result.dailyLogsRestored} daily logs restored\n")
-                    append("• ${result.symptomsRestored} symptom logs restored\n")
-                    append("• ${result.remindersRestored} reminder configurations restored")
+                val bytes = withContext(exportDispatcher) { readBackupBytes(openSource()) }
+                if (LocalBackupArchive.isEncrypted(bytes)) {
+                    encryptedInput = bytes
+                    _uiState.update { it.copy(isImporting = false, importNeedsPassword = true) }
+                } else {
+                    val json = withContext(exportDispatcher) {
+                        try {
+                            Charsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString()
+                        } finally {
+                            bytes.fill(0)
+                        }
+                    }
+                    restore(json)
                 }
-                _uiState.update { it.copy(isImporting = false, importSuccessMessage = summary) }
-            } catch (e: Exception) {
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                showRestoreError(error)
+            }
+        }
+    }
+
+    fun unlockBackup(password: CharArray) {
+        viewModelScope.launch {
+            try {
+                val bytes = encryptedInput ?: return@launch
+                if (_uiState.value.isImporting) return@launch
+                startRestore()
+                val json = withContext(exportDispatcher) { LocalBackupArchive.decrypt(bytes, password) }
+                restore(json)
+                cancelBackupPassword()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (error !is BackupAuthenticationException) cancelBackupPassword()
+                showRestoreError(error)
+            } finally {
+                password.fill('\u0000')
+            }
+        }
+    }
+
+    fun cancelBackupPassword() {
+        encryptedInput = null
+        _uiState.update { it.copy(importNeedsPassword = false) }
+    }
+
+    private fun startRestore() {
+        _uiState.update { it.copy(isImporting = true, errorMessage = null, importSuccessMessage = null) }
+    }
+
+    private suspend fun restore(json: String) {
+        val result = withContext(exportDispatcher) { importEncryptedBackupUseCase(json) }
+        val summary = buildString {
+            append("Backup restored.\n")
+            if (result.profileRestored) append("• Profile settings restored\n")
+            append("• ${result.cyclesRestored} cycles\n")
+            append("• ${result.periodDaysRestored} period days\n")
+            append("• ${result.dailyLogsRestored} daily logs\n")
+            append("• ${result.symptomsRestored} symptom logs\n")
+            append("• ${result.remindersRestored} reminder settings")
+            if (result.remindersNeedAttention) append("\nReview your reminder schedules in Settings.")
+        }
+        _uiState.update { it.copy(isImporting = false, importSuccessMessage = summary) }
+    }
+
+    internal fun completeSetupAfterRestore() {
+        viewModelScope.launch {
+            if (_uiState.value.isImporting || _uiState.value.importSuccessMessage == null) return@launch
+            _uiState.update { it.copy(isImporting = true, errorMessage = null) }
+            try {
+                userPreferencesDataStore.setOnboardingCompleted(true)
+                _uiState.update { it.copy(isImporting = false, importSuccessMessage = null) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
                 _uiState.update {
-                    it.copy(
-                        isImporting = false,
-                        errorMessage = e.localizedMessage ?: "Failed to restore backup"
-                    )
+                    it.copy(isImporting = false, errorMessage = "Your backup was restored. Try finishing setup again.")
                 }
             }
         }
+    }
+
+    private fun showRestoreError(error: Exception) {
+        val message = when (error) {
+            is BackupAuthenticationException -> "The password is incorrect or the backup is damaged."
+            is BackupConflictException -> "This backup conflicts with local records. Your records were kept."
+            is BackupTooLargeException -> "The backup is larger than Aroa can open."
+            is UnsupportedBackupException -> "This file is damaged or uses an unsupported Aroa backup format."
+            else -> "Could not restore this backup."
+        }
+        _uiState.update { it.copy(isImporting = false, errorMessage = message) }
     }
 
     fun clearImportSuccessNotice() {
@@ -233,6 +356,7 @@ class SettingsViewModel(
 
     fun confirmDeleteAllData(onComplete: () -> Unit = {}) {
         viewModelScope.launch {
+            if (_uiState.value.transferInProgress || _uiState.value.isDeleting) return@launch
             _uiState.update { it.copy(isDeleting = true, showDeleteConfirmDialog = false) }
             try {
                 deleteAllDataUseCase()
