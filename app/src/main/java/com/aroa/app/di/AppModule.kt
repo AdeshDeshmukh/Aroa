@@ -171,13 +171,13 @@ val appModules = module {
     single { com.aroa.app.domain.usecase.nutrition.GetSeedCyclingProtocolUseCase() }
 
     // 6. ViewModels (Cross-Platform)
-    viewModel { OnboardingViewModel(get()) }
+    viewModel { OnboardingViewModel(get(), get()) }
     viewModel { CalendarViewModel(get(), get(), get(), get()) }
     viewModel { DashboardViewModel(get(), get(), get()) }
     viewModel { SymptomViewModel(get(), get(), get(), get()) }
     viewModel { StatisticsViewModel(get(), get(), get(), get(), get()) }
     viewModel { ReminderViewModel(get(), get(), get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), get(), get()) }
     viewModel { ClinicianGlanceViewModel(get()) }
     viewModel { HealthLibraryViewModel(get()) }
 }

@@ -45,7 +45,8 @@ import com.aroa.app.ui.theme.AroaRoseSubtle
 fun AppLockScreen(
     onUnlockClick: () -> Unit,
     errorMessage: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    unlockEnabled: Boolean = true
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "halo_pulse")
     val pulseScale by infiniteTransition.animateFloat(
@@ -146,6 +147,7 @@ fun AppLockScreen(
             // Unlock Button
             Button(
                 onClick = onUnlockClick,
+                enabled = unlockEnabled,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),

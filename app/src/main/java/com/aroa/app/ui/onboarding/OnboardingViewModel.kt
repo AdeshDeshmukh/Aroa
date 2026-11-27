@@ -2,6 +2,7 @@ package com.aroa.app.ui.onboarding
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aroa.app.data.security.BiometricAuthManager
 import com.aroa.app.domain.model.enums.GoalType
 import com.aroa.app.domain.usecase.onboarding.CompleteOnboardingUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -20,7 +21,8 @@ sealed interface OnboardingEvent {
 }
 
 class OnboardingViewModel(
-    private val completeOnboardingUseCase: CompleteOnboardingUseCase
+    private val completeOnboardingUseCase: CompleteOnboardingUseCase,
+    private val biometricAuthManager: BiometricAuthManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
@@ -46,7 +48,11 @@ class OnboardingViewModel(
     }
 
     fun onBiometricToggle(enabled: Boolean) {
-        _uiState.update { it.copy(enableBiometricLock = enabled) }
+        if (enabled && !biometricAuthManager.canAuthenticate()) {
+            _uiState.update { it.copy(error = biometricAuthManager.unavailableMessage()) }
+            return
+        }
+        _uiState.update { it.copy(enableBiometricLock = enabled, error = null) }
     }
 
     fun nextStep() {
@@ -65,8 +71,12 @@ class OnboardingViewModel(
 
     fun completeOnboarding() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
             val state = _uiState.value
+            if (state.enableBiometricLock && !biometricAuthManager.canAuthenticate()) {
+                _uiState.update { it.copy(error = biometricAuthManager.unavailableMessage()) }
+                return@launch
+            }
+            _uiState.update { it.copy(isSubmitting = true, error = null) }
             val result = completeOnboardingUseCase(
                 goal = state.selectedGoal,
                 lastPeriodStartDate = state.lastPeriodStartDate,
@@ -77,8 +87,9 @@ class OnboardingViewModel(
             if (result.isSuccess) {
                 _event.emit(OnboardingEvent.Completed)
             } else {
-                _uiState.update { it.copy(isSubmitting = false, error = result.exceptionOrNull()?.message) }
-                _event.emit(OnboardingEvent.ShowError("Could not save initial profile"))
+                val message = "Could not save initial profile"
+                _uiState.update { it.copy(isSubmitting = false, error = message) }
+                _event.emit(OnboardingEvent.ShowError(message))
             }
         }
     }

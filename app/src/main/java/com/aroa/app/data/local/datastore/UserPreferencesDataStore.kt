@@ -11,12 +11,16 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.model.enums.TrackingMode
 import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import java.io.IOException
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
+
+internal enum class AppLockPreference { ENABLED, DISABLED, UNAVAILABLE }
 
 data class UserPreferences(
     val onboardingCompleted: Boolean,
@@ -50,6 +54,18 @@ class UserPreferencesDataStore(
     private val context: Context
 ) {
     private val dataStore = context.dataStore
+
+    // A failed read is different from a successfully read, disabled lock.
+    internal val appLockPreference = dataStore.data
+        .map {
+            if (it[KEY_BIOMETRIC_LOCK] == true) AppLockPreference.ENABLED else AppLockPreference.DISABLED
+        }
+        .retryWhen { error, _ ->
+            if (error !is IOException) return@retryWhen false
+            emit(AppLockPreference.UNAVAILABLE)
+            delay(3_000)
+            true
+        }
 
     val userPreferences: Flow<UserPreferences> = dataStore.data
         .catch { exception ->

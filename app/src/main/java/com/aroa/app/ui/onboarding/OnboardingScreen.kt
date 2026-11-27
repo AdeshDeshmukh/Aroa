@@ -152,6 +152,16 @@ fun OnboardingScreen(
             }
         }
 
+        if (uiState.currentStep == 2) {
+            uiState.error?.let { message ->
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
         // Bottom CTA button
         Button(
             onClick = { viewModel.nextStep() },
@@ -497,12 +507,12 @@ private fun PrivacySecurityStep(
                         .padding(horizontal = 16.dp)
                 ) {
                     Text(
-                        text = "Biometric App Lock",
+                        text = stringResource(R.string.settings_biometric_lock),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Require fingerprint or face unlock each time you open Aroa.",
+                        text = stringResource(R.string.settings_biometric_lock_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

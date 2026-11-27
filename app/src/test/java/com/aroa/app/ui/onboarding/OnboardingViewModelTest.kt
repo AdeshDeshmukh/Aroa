@@ -1,9 +1,12 @@
 package com.aroa.app.ui.onboarding
 
 import app.cash.turbine.test
+import com.aroa.app.data.security.BiometricAuthManager
 import com.aroa.app.domain.model.enums.GoalType
 import com.aroa.app.domain.usecase.onboarding.CompleteOnboardingUseCase
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -13,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -22,17 +26,43 @@ class OnboardingViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val completeOnboardingUseCase = mockk<CompleteOnboardingUseCase>()
+    private val biometricAuthManager = mockk<BiometricAuthManager>()
     private lateinit var viewModel: OnboardingViewModel
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = OnboardingViewModel(completeOnboardingUseCase)
+        viewModel = OnboardingViewModel(completeOnboardingUseCase, biometricAuthManager)
     }
 
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `cannot enable lock in onboarding without a supported device credential`() {
+        every { biometricAuthManager.canAuthenticate() } returns false
+        every { biometricAuthManager.unavailableMessage() } returns "Authentication is unavailable"
+
+        viewModel.onBiometricToggle(true)
+
+        assertFalse(viewModel.uiState.value.enableBiometricLock)
+        assertEquals("Authentication is unavailable", viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `rechecks authentication availability before onboarding saves the lock preference`() = runTest {
+        every { biometricAuthManager.canAuthenticate() } returnsMany listOf(true, false)
+        every { biometricAuthManager.unavailableMessage() } returns "Authentication is unavailable"
+
+        viewModel.onBiometricToggle(true)
+        viewModel.completeOnboarding()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 0) { completeOnboardingUseCase(any(), any(), any(), any(), any()) }
+        assertFalse(viewModel.uiState.value.isSubmitting)
+        assertEquals("Authentication is unavailable", viewModel.uiState.value.error)
     }
 
     @Test

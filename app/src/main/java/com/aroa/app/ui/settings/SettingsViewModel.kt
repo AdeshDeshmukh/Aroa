@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aroa.app.data.export.writeReadableHealthDataExport
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
+import com.aroa.app.data.security.BiometricAuthManager
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
@@ -25,6 +26,7 @@ class SettingsViewModel(
     private val deleteAllDataUseCase: DeleteAllDataUseCase,
     private val exportEncryptedBackupUseCase: ExportEncryptedBackupUseCase,
     private val importEncryptedBackupUseCase: ImportEncryptedBackupUseCase,
+    private val biometricAuthManager: BiometricAuthManager,
     private val exportDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
@@ -105,6 +107,10 @@ class SettingsViewModel(
 
     fun setBiometricLock(enabled: Boolean) {
         viewModelScope.launch {
+            if (enabled && !biometricAuthManager.canAuthenticate()) {
+                _uiState.update { it.copy(errorMessage = biometricAuthManager.unavailableMessage()) }
+                return@launch
+            }
             userPreferencesDataStore.setBiometricLock(enabled)
         }
     }
