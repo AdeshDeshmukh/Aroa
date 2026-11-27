@@ -143,6 +143,9 @@
     <string name="app_lock_failed">Authentication was not completed. Please try again.</string>
     <string name="app_lock_unavailable">Authentication is unavailable. Check your device screen lock in Android settings, then try again.</string>
     <string name="app_lock_preferences_unavailable">Aroa is waiting for access to its privacy settings.</string>
+    <string name="database_recovery_title">Could not open your data</string>
+    <string name="database_recovery_message">Try opening your data again. If the problem continues, contact the project without sharing your health records.</string>
+    <string name="database_recovery_retry">Try again</string>
     <string name="settings_data_sovereignty">Data Sovereignty</string>
     <string name="settings_data_exported_success">Health backup exported successfully (%1$d bytes).</string>
 

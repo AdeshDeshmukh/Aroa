@@ -30,10 +30,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.withResumed
 import com.aroa.app.data.local.datastore.AppLockPreference
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
+import com.aroa.app.data.local.db.AroaDatabase
 import com.aroa.app.data.security.AppLockSession
 import com.aroa.app.data.security.AppLockViewModel
 import com.aroa.app.data.security.BiometricAuthManager
 import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
+import com.aroa.app.ui.common.DatabaseRecoveryGate
 import com.aroa.app.ui.navigation.AroaDestination
 import com.aroa.app.ui.navigation.AroaNavHost
 import com.aroa.app.ui.security.AppLockScreen
@@ -45,6 +47,7 @@ class MainActivity : FragmentActivity() {
     private val isOnboardingCompletedUseCase: IsOnboardingCompletedUseCase by inject()
     private val userPreferencesDataStore: UserPreferencesDataStore by inject()
     private val biometricAuthManager: BiometricAuthManager by inject()
+    private val database: AroaDatabase by inject()
     private val appLockViewModel: AppLockViewModel by viewModels()
 
     private var lockSession: AppLockSession
@@ -128,27 +131,29 @@ class MainActivity : FragmentActivity() {
                         errorMessage = lockErrorMessage
                     )
                 } else {
-                    // Smooth, organic transition from the dawn splash into the sanctuary
-                    AnimatedContent(
-                        targetState = isOnboardingCompleted,
-                        transitionSpec = {
-                            fadeIn(animationSpec = tween(650)) togetherWith fadeOut(animationSpec = tween(450))
-                        },
-                        label = "sanctuary_entrance_transition"
-                    ) { onboardingState ->
-                        when (onboardingState) {
-                            null -> {
-                                com.aroa.app.ui.splash.AroaSplashScreen()
-                            }
-                            false -> {
-                                AroaNavHost(startDestination = AroaDestination.Onboarding.route)
-                            }
-                            true -> {
-                                val openPeriodLog = intent?.getBooleanExtra(com.aroa.app.widget.AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
-                                AroaNavHost(
-                                    startDestination = AroaDestination.Dashboard.route,
-                                    initialOpenPeriodLog = openPeriodLog
-                                )
+                    DatabaseRecoveryGate(openDatabase = { database.openHelper.writableDatabase }) {
+                        // Smooth, organic transition from the dawn splash into the sanctuary
+                        AnimatedContent(
+                            targetState = isOnboardingCompleted,
+                            transitionSpec = {
+                                fadeIn(animationSpec = tween(650)) togetherWith fadeOut(animationSpec = tween(450))
+                            },
+                            label = "sanctuary_entrance_transition"
+                        ) { onboardingState ->
+                            when (onboardingState) {
+                                null -> {
+                                    com.aroa.app.ui.splash.AroaSplashScreen()
+                                }
+                                false -> {
+                                    AroaNavHost(startDestination = AroaDestination.Onboarding.route)
+                                }
+                                true -> {
+                                    val openPeriodLog = intent?.getBooleanExtra(com.aroa.app.widget.AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
+                                    AroaNavHost(
+                                        startDestination = AroaDestination.Dashboard.route,
+                                        initialOpenPeriodLog = openPeriodLog
+                                    )
+                                }
                             }
                         }
                     }

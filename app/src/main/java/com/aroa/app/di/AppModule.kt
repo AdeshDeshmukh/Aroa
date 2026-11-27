@@ -1,10 +1,10 @@
 package com.aroa.app.di
 
-import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.data.local.db.AroaDatabase
+import com.aroa.app.data.local.db.protectedDatabaseBuilder
 import com.aroa.app.data.local.db.encryption.DatabaseKeyProvider
 import com.aroa.app.data.repository.CycleRepositoryImpl
 import com.aroa.app.data.repository.DailyLogRepositoryImpl
@@ -60,7 +60,6 @@ import com.aroa.app.ui.health.HealthLibraryViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import net.sqlcipher.database.SupportFactory
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -77,40 +76,19 @@ val appModules = module {
 
     // 2. Encrypted Room Database
     single {
-        val keyProvider: DatabaseKeyProvider = get()
-        val passphrase = keyProvider.getOrCreatePassphrase()
-        val factory = SupportFactory(passphrase)
-        val context: android.content.Context = get()
-
-        fun buildDatabase(): AroaDatabase {
-            return Room.databaseBuilder(
-                context,
-                AroaDatabase::class.java,
-                "aroa_encrypted.db"
-            )
-                .openHelperFactory(factory)
-                .addMigrations(AroaDatabase.MIGRATION_3_4)
-                .addCallback(object : RoomDatabase.Callback() {
-                    override fun onCreate(db: SupportSQLiteDatabase) {
-                        super.onCreate(db)
-                        CoroutineScope(Dispatchers.IO).launch {
-                            val database: AroaDatabase = get()
-                            database.symptomDao().insertCategories(AroaDatabase.DEFAULT_CATEGORIES)
-                            database.symptomDao().insertOptions(AroaDatabase.DEFAULT_OPTIONS)
-                            database.reminderDao().insertAll(AroaDatabase.DEFAULT_REMINDERS)
-                        }
+        protectedDatabaseBuilder(get(), AroaDatabase.DATABASE_NAME, get<DatabaseKeyProvider>())
+            .addCallback(object : RoomDatabase.Callback() {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    super.onCreate(db)
+                    CoroutineScope(Dispatchers.IO).launch {
+                        val database: AroaDatabase = get()
+                        database.symptomDao().insertCategories(AroaDatabase.DEFAULT_CATEGORIES)
+                        database.symptomDao().insertOptions(AroaDatabase.DEFAULT_OPTIONS)
+                        database.reminderDao().insertAll(AroaDatabase.DEFAULT_REMINDERS)
                     }
-                })
-                .fallbackToDestructiveMigration()
-                .build()
-        }
-
-        try {
-            buildDatabase()
-        } catch (e: Exception) {
-            context.deleteDatabase("aroa_encrypted.db")
-            buildDatabase()
-        }
+                }
+            })
+            .build()
     }
 
     // 3. DAOs

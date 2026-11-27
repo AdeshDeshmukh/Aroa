@@ -19,6 +19,7 @@ import com.aroa.app.domain.model.Reminder
 import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.notification.NotificationPayload
 import com.aroa.app.domain.notification.NotificationPayloadBuilder
+import com.aroa.app.data.local.db.DatabaseUnavailableException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -50,6 +51,8 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 handleNotification(context, type)
+            } catch (_: DatabaseUnavailableException) {
+                // Skip this occurrence when the local schedule cannot be read.
             } finally {
                 pendingResult.finish()
             }

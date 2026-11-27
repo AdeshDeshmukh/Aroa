@@ -17,6 +17,7 @@ import com.aroa.app.data.local.db.entity.DailyLogEntity
 import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.notification.NotificationPayload
 import com.aroa.app.domain.notification.NotificationPayloadBuilder
+import com.aroa.app.data.local.db.DatabaseUnavailableException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -100,6 +101,8 @@ class SleepActionReceiver : BroadcastReceiver(), KoinComponent {
                         Toast.makeText(context, friendlyToast, Toast.LENGTH_SHORT).show()
                     }
                 }
+            } catch (_: DatabaseUnavailableException) {
+                // Leave the reminder available and do not confirm a write that could not run.
             } finally {
                 pendingResult.finish()
             }

@@ -46,6 +46,8 @@ abstract class AroaDatabase : RoomDatabase() {
     abstract fun reminderDao(): ReminderDao
 
     companion object {
+        const val DATABASE_NAME = "aroa_encrypted.db"
+
         val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
             override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE daily_log ADD COLUMN sleep_quality TEXT")
