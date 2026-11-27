@@ -2,22 +2,30 @@ package com.aroa.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.aroa.app.data.export.writeReadableHealthDataExport
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
 import com.aroa.app.domain.usecase.settings.ImportEncryptedBackupUseCase
+import java.io.OutputStream
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SettingsViewModel(
     private val userPreferencesDataStore: UserPreferencesDataStore,
     private val deleteAllDataUseCase: DeleteAllDataUseCase,
     private val exportEncryptedBackupUseCase: ExportEncryptedBackupUseCase,
-    private val importEncryptedBackupUseCase: ImportEncryptedBackupUseCase
+    private val importEncryptedBackupUseCase: ImportEncryptedBackupUseCase,
+    private val exportDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -37,21 +45,10 @@ class SettingsViewModel(
                         temperatureUnit = prefs.temperatureUnit,
                         discreetNotifications = prefs.discreetNotifications,
                         useBiometricLock = prefs.useBiometricLock,
-                        authMode = prefs.authMode,
-                        userEmail = prefs.userEmail,
-                        cloudBackupEnabled = prefs.cloudBackupEnabled,
-                        lastCloudBackupTimestamp = prefs.lastCloudBackupTimestamp,
                         isPillTrackerEnabled = prefs.isPillTrackerEnabled,
                         pillPackCurrentDay = prefs.pillPackCurrentDay,
                         isPillTakenToday = prefs.isPillTakenToday,
                         suppressFertilityEstimates = prefs.suppressFertilityEstimates,
-                        partnerSharingEnabled = prefs.partnerSharingEnabled,
-                        partnerConnected = prefs.partnerConnected,
-                        partnerName = prefs.partnerName,
-                        partnerPairingCode = prefs.partnerPairingCode,
-                        partnerShareCyclePhase = prefs.partnerShareCyclePhase,
-                        partnerShareMood = prefs.partnerShareMood,
-                        partnerShareSymptoms = prefs.partnerShareSymptoms,
                         trackingMode = prefs.trackingMode,
                         pregnancyLmpDate = prefs.pregnancyLmpDate,
                         pregnancyDueDate = prefs.pregnancyDueDate,
@@ -112,27 +109,6 @@ class SettingsViewModel(
         }
     }
 
-    fun setAuthMode(mode: String, email: String) {
-        viewModelScope.launch {
-            userPreferencesDataStore.setAuthMode(mode, email)
-            if (mode == "GOOGLE") {
-                userPreferencesDataStore.setLastCloudBackupTimestamp(System.currentTimeMillis())
-            }
-        }
-    }
-
-    fun backupToCloudNow() {
-        viewModelScope.launch {
-            userPreferencesDataStore.setLastCloudBackupTimestamp(System.currentTimeMillis())
-        }
-    }
-
-    fun disconnectCloudAccount() {
-        viewModelScope.launch {
-            userPreferencesDataStore.setAuthMode("GUEST", "")
-        }
-    }
-
     fun setPillTrackerEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesDataStore.setPillTrackerEnabled(enabled)
@@ -153,62 +129,49 @@ class SettingsViewModel(
         }
     }
 
-    fun setPartnerSharingEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            userPreferencesDataStore.setPartnerSharingEnabled(enabled)
-        }
-    }
-
-    fun connectPartner(name: String, code: String) {
-        viewModelScope.launch {
-            userPreferencesDataStore.setPartnerConnection(
-                connected = true,
-                name = name.ifBlank { "Partner" },
-                code = code.trim().uppercase()
-            )
-        }
-    }
-
-    fun disconnectPartner() {
-        viewModelScope.launch {
-            userPreferencesDataStore.disconnectPartner()
-        }
-    }
-
-    fun setPartnerPermissions(sharePhase: Boolean, shareMood: Boolean, shareSymptoms: Boolean) {
-        viewModelScope.launch {
-            userPreferencesDataStore.setPartnerPermissions(sharePhase, shareMood, shareSymptoms)
-        }
-    }
-
-    fun generatePairingCode(): String {
-        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        val randomPart = (1..6).map { chars.random() }.joinToString("")
-        val code = "AROA-$randomPart"
-        viewModelScope.launch {
-            userPreferencesDataStore.setPartnerConnection(
-                connected = false,
-                name = "",
-                code = code
-            )
-        }
-        return code
-    }
-
     fun exportData() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isExporting = true, errorMessage = null) }
+            if (_uiState.value.isExporting || _uiState.value.exportedJson != null) return@launch
+            _uiState.update { it.copy(isExporting = true, errorMessage = null, exportResult = null) }
             try {
                 val json = exportEncryptedBackupUseCase()
-                _uiState.update { it.copy(isExporting = false, exportedJson = json) }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isExporting = false, errorMessage = e.localizedMessage) }
+                _uiState.update { it.copy(isExporting = false, exportedJson = json, exportPickerPending = true) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isExporting = false, exportResult = HealthDataExportResult.FAILED) }
             }
         }
     }
 
-    fun clearExportedDataNotice() {
-        _uiState.update { it.copy(exportedJson = null) }
+    fun takeExportPickerRequest(): Boolean =
+        _uiState.getAndUpdate { it.copy(exportPickerPending = false) }.exportPickerPending
+
+    fun cancelExport() {
+        _uiState.update { it.copy(exportedJson = null, exportPickerPending = false) }
+    }
+
+    fun saveExport(openDestination: () -> OutputStream?) {
+        viewModelScope.launch {
+            if (_uiState.value.isExporting) return@launch
+            val json = _uiState.value.exportedJson
+            _uiState.update { it.copy(isExporting = true, exportResult = null) }
+            val result = try {
+                withContext(exportDispatcher) { writeReadableHealthDataExport(json, openDestination) }
+                HealthDataExportResult.SAVED
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                HealthDataExportResult.FAILED
+            }
+            _uiState.update {
+                it.copy(isExporting = false, exportedJson = null, exportPickerPending = false, exportResult = result)
+            }
+        }
+    }
+
+    fun clearExportResult() {
+        _uiState.update { it.copy(exportResult = null) }
     }
 
     fun importData(jsonContent: String) {

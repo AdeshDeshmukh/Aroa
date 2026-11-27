@@ -101,7 +101,12 @@
     <!-- Privacy & Security -->
     <string name="privacy_title">Privacy &amp; Security</string>
     <string name="privacy_guarantee">All your health data is stored encrypted on this device.</string>
-    <string name="action_export_data">Export Health Data</string>
+    <string name="action_export_data">Export health data (.json)</string>
+    <string name="settings_remote_sharing_unavailable">Cloud backup and partner sharing are unavailable. You can save a copy of your data to a location you choose.</string>
+    <string name="health_data_export_format">The JSON file contains readable health data. The file is unencrypted. Save it somewhere private.</string>
+    <string name="health_data_export_preparing">Preparing export…</string>
+    <string name="health_data_export_saved">Health data file saved.</string>
+    <string name="health_data_export_failed">Could not save the health data file.</string>
     <string name="action_import_data">Import / Restore Backup</string>
     <string name="action_export_diagnostics">Export Diagnostic Log</string>
     <string name="action_delete_all_data">Delete All Data</string>

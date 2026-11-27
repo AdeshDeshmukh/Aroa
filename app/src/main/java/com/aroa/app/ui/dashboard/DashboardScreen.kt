@@ -61,7 +61,6 @@ import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.ui.animation.SanctuaryAnimationCard
 import com.aroa.app.ui.calendar.PeriodLogSheet
 import com.aroa.app.ui.common.MedicalDisclaimerCard
-import com.aroa.app.ui.partner.PartnerStatusCard
 import com.aroa.app.ui.symptom.SymptomLogSheet
 import com.aroa.app.ui.symptom.SymptomViewModel
 import org.koin.compose.koinInject
@@ -575,19 +574,6 @@ fun DashboardScreen(
                     }
                 }
             }
-        }
-
-        // Section: End-to-End Encrypted Partner Status (if paired)
-        if (userPrefs?.partnerConnected == true) {
-            Spacer(modifier = Modifier.height(16.dp))
-            PartnerStatusCard(
-                partnerName = userPrefs?.partnerName?.ifBlank { "Partner" } ?: "Partner",
-                currentPhase = uiState.currentPhase,
-                sharePhase = userPrefs?.partnerShareCyclePhase ?: true,
-                shareMood = userPrefs?.partnerShareMood ?: true,
-                shareSymptoms = userPrefs?.partnerShareSymptoms ?: false,
-                onManageSharing = {}
-            )
         }
 
         // Health Sanctuary Library Card (Paywall-free medical wisdom)
