@@ -26,10 +26,10 @@ interface SymptomDao {
     @Query("SELECT * FROM symptom_option ORDER BY sort_order ASC")
     suspend fun getAllOptionsOnce(): List<SymptomOptionEntity>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertCategories(categories: List<SymptomCategoryEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertOptions(options: List<SymptomOptionEntity>)
 }
 

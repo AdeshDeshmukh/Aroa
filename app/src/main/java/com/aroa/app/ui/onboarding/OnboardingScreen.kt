@@ -63,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import org.koin.compose.viewmodel.koinViewModel
 import com.aroa.app.R
 import com.aroa.app.domain.model.enums.GoalType
+import com.aroa.app.ui.settings.BackupRestoreButton
+import com.aroa.app.ui.settings.SettingsViewModel
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -73,9 +75,11 @@ import java.time.format.FormatStyle
 fun OnboardingScreen(
     onOnboardingFinished: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: OnboardingViewModel = koinViewModel()
+    viewModel: OnboardingViewModel = koinViewModel(),
+    backupViewModel: SettingsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val backupState by backupViewModel.uiState.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.event.collect { event ->
@@ -169,7 +173,7 @@ fun OnboardingScreen(
                 .fillMaxWidth()
                 .height(56.dp),
             shape = RoundedCornerShape(28.dp),
-            enabled = !uiState.isSubmitting
+            enabled = !uiState.isSubmitting && !backupState.transferInProgress && backupState.importSuccessMessage == null
         ) {
             Text(
                 text = if (uiState.currentStep == 2) {
@@ -182,6 +186,15 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.size(8.dp))
             Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
         }
+        if (uiState.currentStep == 0) {
+            BackupRestoreButton(
+                state = backupState,
+                viewModel = backupViewModel,
+                fromSetup = true,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        }
+
     }
 }
 

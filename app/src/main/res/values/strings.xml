@@ -107,10 +107,25 @@
     <string name="health_data_export_preparing">Preparing export…</string>
     <string name="health_data_export_saved">Health data file saved.</string>
     <string name="health_data_export_failed">Could not save the health data file.</string>
-    <string name="action_import_data">Import / Restore Backup</string>
+    <string name="action_import_data">Restore a backup</string>
+    <string name="backup_scope">A backup includes your cycle history, daily logs, symptoms, profile, and reminder settings. Set up app lock, pregnancy dates, and pill progress separately.</string>
+    <string name="backup_create_title">Create encrypted backup</string>
+    <string name="backup_create_progress">Encrypting backup…</string>
+    <string name="backup_unlock_title">Unlock your backup</string>
+    <string name="backup_saved">Encrypted backup saved.</string>
+    <string name="backup_save_failed">Could not save the encrypted backup.</string>
+    <string name="backup_password">Backup passphrase</string>
+    <string name="backup_password_repeat">Repeat passphrase</string>
+    <string name="backup_password_mismatch">Passphrases do not match.</string>
+    <string name="backup_password_help">Use at least 12 characters and keep your passphrase somewhere safe. You will need it to restore the backup.</string>
+    <string name="backup_action_create">Continue</string>
+    <string name="backup_action_restore">Restore</string>
+    <string name="backup_restoring">Restoring backup…</string>
+    <string name="backup_finish_setup">Finish setup</string>
+    <string name="backup_setup_preferences">Review app lock, tracking mode, and notification permission in Settings after setup.</string>
     <string name="action_export_diagnostics">Export Diagnostic Log</string>
     <string name="action_delete_all_data">Delete All Data</string>
-    <string name="import_backup_success_title">Data Sovereignty Restored</string>
+    <string name="import_backup_success_title">Backup restored</string>
     <string name="confirm_delete_title">Permanently delete all data?</string>
     <string name="confirm_delete_message">This will erase all historical cycles, logs, and preferences. This action cannot be undone.</string>
 

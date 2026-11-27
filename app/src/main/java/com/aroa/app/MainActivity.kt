@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.biometric.BiometricPrompt
@@ -25,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.withResumed
@@ -39,6 +41,7 @@ import com.aroa.app.ui.common.DatabaseRecoveryGate
 import com.aroa.app.ui.navigation.AroaDestination
 import com.aroa.app.ui.navigation.AroaNavHost
 import com.aroa.app.ui.security.AppLockScreen
+import com.aroa.app.ui.settings.LocalBackupFileAccess
 import com.aroa.app.ui.theme.AroaTheme
 import org.koin.android.ext.android.inject
 
@@ -55,6 +58,7 @@ class MainActivity : FragmentActivity() {
         set(value) { appLockViewModel.session = value }
 
     private var lockErrorMessage by mutableStateOf<String?>(null)
+    private var activityResumed by mutableStateOf(false)
     private var relockVersion by mutableIntStateOf(0)
     private var biometricPrompt: BiometricPrompt? = null
     private val legacyUnlockLauncher = registerForActivityResult(
@@ -85,6 +89,7 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
 
         setContent {
+            val navigationState = rememberSaveableStateHolder()
             val preferences by userPreferencesDataStore.userPreferences.collectAsState(initial = null)
             val lockPreference by userPreferencesDataStore.appLockPreference.collectAsState(initial = null)
             val isSystemDark = isSystemInDarkTheme()
@@ -131,28 +136,32 @@ class MainActivity : FragmentActivity() {
                         errorMessage = lockErrorMessage
                     )
                 } else {
-                    DatabaseRecoveryGate(openDatabase = { database.openHelper.writableDatabase }) {
-                        // Smooth, organic transition from the dawn splash into the sanctuary
-                        AnimatedContent(
-                            targetState = isOnboardingCompleted,
-                            transitionSpec = {
-                                fadeIn(animationSpec = tween(650)) togetherWith fadeOut(animationSpec = tween(450))
-                            },
-                            label = "sanctuary_entrance_transition"
-                        ) { onboardingState ->
-                            when (onboardingState) {
-                                null -> {
-                                    com.aroa.app.ui.splash.AroaSplashScreen()
-                                }
-                                false -> {
-                                    AroaNavHost(startDestination = AroaDestination.Onboarding.route)
-                                }
-                                true -> {
-                                    val openPeriodLog = intent?.getBooleanExtra(com.aroa.app.widget.AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
-                                    AroaNavHost(
-                                        startDestination = AroaDestination.Dashboard.route,
-                                        initialOpenPeriodLog = openPeriodLog
-                                    )
+                    navigationState.SaveableStateProvider("authenticated_navigation") {
+                        CompositionLocalProvider(LocalBackupFileAccess provides activityResumed) {
+                            DatabaseRecoveryGate(openDatabase = { database.openHelper.writableDatabase }) {
+                                // Smooth, organic transition from the dawn splash into the sanctuary
+                                AnimatedContent(
+                                    targetState = isOnboardingCompleted,
+                                    transitionSpec = {
+                                        fadeIn(animationSpec = tween(650)) togetherWith fadeOut(animationSpec = tween(450))
+                                    },
+                                    label = "sanctuary_entrance_transition"
+                                ) { onboardingState ->
+                                    when (onboardingState) {
+                                        null -> {
+                                            com.aroa.app.ui.splash.AroaSplashScreen()
+                                        }
+                                        false -> {
+                                            AroaNavHost(startDestination = AroaDestination.Onboarding.route)
+                                        }
+                                        true -> {
+                                            val openPeriodLog = intent?.getBooleanExtra(com.aroa.app.widget.AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
+                                            AroaNavHost(
+                                                startDestination = AroaDestination.Dashboard.route,
+                                                initialOpenPeriodLog = openPeriodLog
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -170,14 +179,20 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        val backgroundSince = appLockViewModel.lastBackgroundTimestamp ?: return
+        val backgroundSince = appLockViewModel.lastBackgroundTimestamp
         appLockViewModel.lastBackgroundTimestamp = null
         // A device credential prompt can take Aroa to the background.
-        if (lockSession.shouldRelock(backgroundSince, SystemClock.elapsedRealtime())) {
+        if (backgroundSince != null && lockSession.shouldRelock(backgroundSince, SystemClock.elapsedRealtime())) {
             lockSession = lockSession.reset()
             lockErrorMessage = null
             relockVersion++
         }
+        activityResumed = true
+    }
+
+    override fun onPause() {
+        activityResumed = false
+        super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

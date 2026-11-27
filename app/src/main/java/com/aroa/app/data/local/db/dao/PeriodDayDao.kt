@@ -31,6 +31,9 @@ interface PeriodDayDao {
     @Query("SELECT * FROM period_day WHERE date BETWEEN :startDate AND :endDate ORDER BY date ASC")
     fun getPeriodDaysBetween(startDate: LocalDate, endDate: LocalDate): Flow<List<PeriodDayEntity>>
 
+    @Insert
+    suspend fun insertNew(periodDay: PeriodDayEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(periodDay: PeriodDayEntity)
 

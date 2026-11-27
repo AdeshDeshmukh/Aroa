@@ -196,37 +196,13 @@ Auto-backup to Google Drive must be **disabled** for the database file.
 
 When users want to migrate to a new phone, they can create a manual encrypted backup.
 
-### Backup Encryption Scheme
+### Local Android backup
 
-```kotlin
-// BackupEncryption.kt
-object BackupEncryption {
-    private const val PBKDF2_ITERATIONS = 100_000
-    private const val SALT_BYTES = 32
-    private const val KEY_BITS = 256
+Create an encrypted backup in Settings and save the file with the Android document picker. Keep the passphrase to restore the file in Settings or during setup on a fresh installation. Aroa does not store the passphrase.
 
-    fun encryptBackup(plaintext: ByteArray, userPassphrase: CharArray): ByteArray {
-        val salt = SecureRandom().generateSeed(SALT_BYTES)
-        val spec = PBEKeySpec(userPassphrase, salt, PBKDF2_ITERATIONS, KEY_BITS)
-        val key = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-            .generateSecret(spec).encoded
+The `.aroabackup` format opens with the four-byte `AROA` marker and a one-byte envelope version. Version 1 uses PBKDF2-HMAC-SHA-256 with 600,000 iterations and a random 16-byte salt. AES-256-GCM uses an independent random 12-byte nonce and a 16-byte authentication tag. The header is authenticated as associated data. The encrypted payload is a versioned JSON snapshot of the supported Room tables. The backup uses a passphrase-derived key so it can open on another device.
 
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
-        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), GvmParameterSpec(iv, 128))
-        val ciphertext = cipher.doFinal(plaintext)
-
-        // Output: [MAGIC_BYTES(4)] + [SALT(32)] + [IV(12)] + [CIPHERTEXT]
-        return byteArrayOf(*MAGIC, *salt, *iv, *ciphertext)
-    }
-}
-```
-
-- User provides a passphrase (never stored anywhere)
-- Backup file contains: encrypted data + salt + IV (no key, no passphrase)
-- Passphrase required at import time to decrypt
-- Backup file is shared via Android Sharesheet to user-chosen destination (Files, email, USB)
-- Cache file deleted immediately after sharing
+Restore verifies the file before importing health records. The database transaction rolls back if a row conflicts with local history or cannot be saved. Device preferences, including app lock and appearance, are configured separately. Existing readable Aroa JSON exports can still be restored.
 
 ---
 
@@ -239,8 +215,8 @@ All exports are user-initiated and user-controlled. No automatic cloud export.
 | Format | Use Case | Contains |
 |---|---|---|
 | **CSV** | Doctor appointments, spreadsheet analysis | Cycle dates, period days, symptoms (anonymized — no name/email) |
-| **JSON** | Technical backup, data portability | Full app data in structured format |
-| **Encrypted Backup** | Device migration | Full encrypted DB dump |
+| **JSON** | Readable data portability | Supported health and reminder records as plaintext |
+| **Encrypted Backup** | Device migration | Authenticated encrypted snapshot of supported health and reminder records |
 | **PDF** (V2) | Doctor summary report | Formatted cycle history, symptom frequency, cycle statistics |
 
 **Export flow:**

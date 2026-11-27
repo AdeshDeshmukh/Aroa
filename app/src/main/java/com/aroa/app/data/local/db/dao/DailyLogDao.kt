@@ -22,6 +22,9 @@ interface DailyLogDao {
     @Query("SELECT * FROM daily_log WHERE date BETWEEN :from AND :to ORDER BY date DESC")
     fun getDailyLogsInRange(from: LocalDate, to: LocalDate): Flow<List<DailyLogEntity>>
 
+    @Insert
+    suspend fun insertNew(dailyLog: DailyLogEntity)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(dailyLog: DailyLogEntity)
 

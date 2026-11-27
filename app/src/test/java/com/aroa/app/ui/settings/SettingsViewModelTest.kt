@@ -1,6 +1,7 @@
 package com.aroa.app.ui.settings
 
 import app.cash.turbine.test
+import com.aroa.app.data.export.LocalBackupArchive
 import com.aroa.app.data.local.datastore.UserPreferences
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.data.security.BiometricAuthManager
@@ -13,6 +14,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -194,6 +196,51 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `encrypted export writes a portable archive and clears the submitted passphrase`() = runTest {
+        val json = """{"app":"Aroa","version":2}"""
+        coEvery { exportEncryptedBackupUseCase(encryptedBackup = true) } returns json
+        val password = "synthetic passphrase for export"
+        val submitted = password.toCharArray()
+        viewModel.prepareEncryptedBackup(submitted)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(submitted.all { it == '\u0000' })
+        assertTrue(viewModel.takeExportPickerRequest())
+        val destination = ByteArrayOutputStream()
+        viewModel.saveExport { destination }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val bytes = destination.toByteArray()
+        assertTrue(LocalBackupArchive.isEncrypted(bytes))
+        assertEquals(json, LocalBackupArchive.decrypt(bytes, password.toCharArray()))
+        assertEquals(HealthDataExportResult.BACKUP_SAVED, viewModel.uiState.value.exportResult)
+        assertFalse(viewModel.uiState.value.transferInProgress)
+    }
+
+    @Test
+    fun `wrong encrypted backup passphrase permits retry before any data is restored`() = runTest {
+        val json = """{"app":"Aroa","version":2}"""
+        val password = "synthetic passphrase for restore"
+        val archive = LocalBackupArchive.encrypt(json, password.toCharArray())
+        coEvery { importEncryptedBackupUseCase(json) } returns RestoreResult(1, 0, 0, 0, 0, false)
+        viewModel.readBackup { ByteArrayInputStream(archive) }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.unlockBackup("another passphrase".toCharArray())
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 0) { importEncryptedBackupUseCase(any()) }
+        assertTrue(viewModel.uiState.value.importNeedsPassword)
+        assertNotNull(viewModel.uiState.value.errorMessage)
+
+        viewModel.unlockBackup(password.toCharArray())
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify(exactly = 1) { importEncryptedBackupUseCase(json) }
+        assertFalse(viewModel.uiState.value.importNeedsPassword)
+        assertNull(viewModel.uiState.value.errorMessage)
+        assertNotNull(viewModel.uiState.value.importSuccessMessage)
+    }
+
+    @Test
     fun `confirmDeleteAllData invokes use case and sets isDataDeleted true`() = runTest {
         coEvery { deleteAllDataUseCase() } returns Unit
         var onCompleteCalled = false
@@ -232,7 +279,7 @@ class SettingsViewModelTest {
         )
         coEvery { importEncryptedBackupUseCase(any()) } returns mockResult
 
-        viewModel.importData("{}")
+        viewModel.readBackup { ByteArrayInputStream("{}".encodeToByteArray()) }
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -249,12 +296,12 @@ class SettingsViewModelTest {
     fun `importData failure updates errorMessage`() = runTest(testDispatcher) {
         coEvery { importEncryptedBackupUseCase(any()) } throws IllegalArgumentException("Invalid payload")
 
-        viewModel.importData("invalid")
+        viewModel.readBackup { ByteArrayInputStream("invalid".encodeToByteArray()) }
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertFalse(state.isImporting)
-        assertEquals("Invalid payload", state.errorMessage)
+        assertEquals("Could not restore this backup.", state.errorMessage)
 
         viewModel.clearErrorMessage()
         assertEquals(null, viewModel.uiState.value.errorMessage)
