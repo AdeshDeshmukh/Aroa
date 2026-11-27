@@ -107,18 +107,15 @@ class SettingsViewModelTest {
     fun `exportData invokes backup use case and updates state`() = runTest {
         coEvery { exportEncryptedBackupUseCase() } returns "{\"version\":1}"
 
-        viewModel.uiState.test {
-            awaitItem() // initial
-            viewModel.exportData()
-            testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.exportData()
+        testDispatcher.scheduler.advanceUntilIdle()
 
-            val state = expectMostRecentItem()
-            assertFalse(state.isExporting)
-            assertEquals("{\"version\":1}", state.exportedJson)
-            assertTrue(viewModel.takeExportPickerRequest())
-            assertFalse(viewModel.takeExportPickerRequest())
-            assertEquals("{\"version\":1}", viewModel.uiState.value.exportedJson)
-        }
+        val state = viewModel.uiState.value
+        assertFalse(state.isExporting)
+        assertEquals("{\"version\":1}", state.exportedJson)
+        assertTrue(viewModel.takeExportPickerRequest())
+        assertFalse(viewModel.takeExportPickerRequest())
+        assertEquals("{\"version\":1}", viewModel.uiState.value.exportedJson)
     }
 
     @Test
