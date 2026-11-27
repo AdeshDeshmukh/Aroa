@@ -1,9 +1,13 @@
 package com.aroa.app
 
+import android.app.Activity
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -16,13 +20,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.withResumed
+import com.aroa.app.data.local.datastore.AppLockPreference
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
+import com.aroa.app.data.security.AppLockSession
+import com.aroa.app.data.security.AppLockViewModel
 import com.aroa.app.data.security.BiometricAuthManager
 import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
 import com.aroa.app.ui.navigation.AroaDestination
@@ -36,13 +45,32 @@ class MainActivity : FragmentActivity() {
     private val isOnboardingCompletedUseCase: IsOnboardingCompletedUseCase by inject()
     private val userPreferencesDataStore: UserPreferencesDataStore by inject()
     private val biometricAuthManager: BiometricAuthManager by inject()
+    private val appLockViewModel: AppLockViewModel by viewModels()
 
-    private var isUnlocked by mutableStateOf(false)
+    private var lockSession: AppLockSession
+        get() = appLockViewModel.session
+        set(value) { appLockViewModel.session = value }
+
     private var lockErrorMessage by mutableStateOf<String?>(null)
-    private var lastBackgroundTimestamp by mutableLongStateOf(0L)
+    private var relockVersion by mutableIntStateOf(0)
+    private var biometricPrompt: BiometricPrompt? = null
+    private val legacyUnlockLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val success = result.resultCode == Activity.RESULT_OK
+        finishAuthentication(success, if (success) null else getString(R.string.app_lock_failed))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (biometricAuthManager.usesLegacyDeviceCredential()) {
+            if (savedInstanceState?.getBoolean(LEGACY_UNLOCK_PENDING) == true) {
+                lockSession = lockSession.copy(authenticating = true)
+            }
+        } else {
+            // AndroidX rebinds the callback for an already visible prompt on recreation.
+            biometricPrompt = createBiometricPrompt()
+        }
 
         // Privacy Guard: Prevent screenshots and protect sensitive cycle data
         // from appearing in the Android recent apps switcher thumbnail.
@@ -55,6 +83,7 @@ class MainActivity : FragmentActivity() {
 
         setContent {
             val preferences by userPreferencesDataStore.userPreferences.collectAsState(initial = null)
+            val lockPreference by userPreferencesDataStore.appLockPreference.collectAsState(initial = null)
             val isSystemDark = isSystemInDarkTheme()
             val isDark = when (preferences?.themeMode) {
                 "DARK" -> true
@@ -70,16 +99,30 @@ class MainActivity : FragmentActivity() {
             ) {
                 val isOnboardingCompleted by isOnboardingCompletedUseCase().collectAsState(initial = null)
 
-                val useBiometric = preferences?.useBiometricLock ?: false
+                val useBiometric = when (lockPreference) {
+                    AppLockPreference.ENABLED -> true
+                    AppLockPreference.DISABLED -> false
+                    AppLockPreference.UNAVAILABLE, null -> null
+                }
 
-                // Trigger authentication on initial load if lock is enabled
-                LaunchedEffect(useBiometric) {
-                    if (useBiometric && !isUnlocked) {
-                        requestBiometricUnlock()
+                LaunchedEffect(lockPreference, relockVersion) {
+                    if (useBiometric == false || lockPreference == AppLockPreference.UNAVAILABLE) {
+                        lockSession = lockSession.reset()
+                        lockErrorMessage = null
+                    } else if (useBiometric == true && !lockSession.authenticated) {
+                        lifecycle.withResumed { requestBiometricUnlock() }
                     }
                 }
 
-                if (useBiometric && !isUnlocked) {
+                if (lockPreference == AppLockPreference.UNAVAILABLE) {
+                    AppLockScreen(
+                        onUnlockClick = {},
+                        errorMessage = getString(R.string.app_lock_preferences_unavailable),
+                        unlockEnabled = false
+                    )
+                } else if (useBiometric == null) {
+                    com.aroa.app.ui.splash.AroaSplashScreen()
+                } else if (!lockSession.canShowApp(useBiometric)) {
                     AppLockScreen(
                         onUnlockClick = { requestBiometricUnlock() },
                         errorMessage = lockErrorMessage
@@ -116,43 +159,78 @@ class MainActivity : FragmentActivity() {
 
     override fun onStop() {
         super.onStop()
-        lastBackgroundTimestamp = System.currentTimeMillis()
+        appLockViewModel.lastBackgroundTimestamp = lockSession.backgroundTimestamp(SystemClock.elapsedRealtime())
         com.aroa.app.widget.AroaWidgetUpdater.updateAllWidgets(this)
     }
 
     override fun onResume() {
         super.onResume()
-        val now = System.currentTimeMillis()
-        // 30-second grace period for quick app switches
-        if (lastBackgroundTimestamp > 0L && (now - lastBackgroundTimestamp) > 30_000L) {
-            isUnlocked = false
+        val backgroundSince = appLockViewModel.lastBackgroundTimestamp ?: return
+        appLockViewModel.lastBackgroundTimestamp = null
+        // A device credential prompt can take Aroa to the background.
+        if (lockSession.shouldRelock(backgroundSince, SystemClock.elapsedRealtime())) {
+            lockSession = lockSession.reset()
             lockErrorMessage = null
-            requestBiometricUnlock()
+            relockVersion++
         }
     }
 
-    private fun requestBiometricUnlock() {
-        try {
-            if (!biometricAuthManager.canAuthenticate()) {
-                // If device has no biometrics or PIN enrolled, allow entry safely
-                isUnlocked = true
-                return
-            }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(
+            LEGACY_UNLOCK_PENDING,
+            biometricAuthManager.usesLegacyDeviceCredential() && lockSession.authenticating
+        )
+    }
 
-            biometricAuthManager.authenticate(
-                activity = this,
-                onSuccess = {
-                    isUnlocked = true
-                    lockErrorMessage = null
-                },
-                onError = { _, errString ->
-                    isUnlocked = false
-                    lockErrorMessage = errString.toString()
-                }
-            )
-        } catch (e: Throwable) {
-            // Defensive failsafe: never crash the activity if biometric subsystem throws
-            isUnlocked = true
+    private fun requestBiometricUnlock() {
+        if (lockSession.authenticating || lockSession.authenticated) return
+        if (supportFragmentManager.isStateSaved || !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
+        if (!biometricAuthManager.canAuthenticate()) {
+            lockErrorMessage = biometricAuthManager.unavailableMessage()
+            return
         }
+
+        lockErrorMessage = null
+        lockSession = lockSession.copy(authenticating = true)
+        try {
+            if (biometricAuthManager.usesLegacyDeviceCredential()) {
+                val request = biometricAuthManager.createLegacyUnlockIntent()
+                if (request == null) {
+                    finishAuthentication(false, biometricAuthManager.unavailableMessage())
+                } else {
+                    legacyUnlockLauncher.launch(request)
+                }
+            } else {
+                val prompt = biometricPrompt ?: createBiometricPrompt()?.also { biometricPrompt = it }
+                if (prompt == null) {
+                    finishAuthentication(false, biometricAuthManager.unavailableMessage())
+                } else {
+                    biometricAuthManager.authenticate(prompt)
+                }
+            }
+        } catch (_: Exception) {
+            finishAuthentication(false, biometricAuthManager.unavailableMessage())
+        }
+    }
+
+    private fun createBiometricPrompt(): BiometricPrompt? = try {
+        biometricAuthManager.createPrompt(
+            activity = this,
+            onSuccess = { finishAuthentication(true) },
+            onError = { finishAuthentication(false, it.toString()) }
+        )
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun finishAuthentication(success: Boolean, errorMessage: String? = null) {
+        if (!lockSession.authenticating) return
+        lockSession = lockSession.finishAuthentication(success)
+        lockErrorMessage = errorMessage
+    }
+
+    private companion object {
+        const val LEGACY_UNLOCK_PENDING = "legacy_unlock_pending"
     }
 }

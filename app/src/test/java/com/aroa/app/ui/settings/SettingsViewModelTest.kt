@@ -3,6 +3,7 @@ package com.aroa.app.ui.settings
 import app.cash.turbine.test
 import com.aroa.app.data.local.datastore.UserPreferences
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
+import com.aroa.app.data.security.BiometricAuthManager
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
@@ -10,6 +11,7 @@ import com.aroa.app.domain.usecase.settings.ImportEncryptedBackupUseCase
 import com.aroa.app.domain.usecase.settings.RestoreResult
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,7 @@ class SettingsViewModelTest {
     private val deleteAllDataUseCase = mockk<DeleteAllDataUseCase>(relaxed = true)
     private val exportEncryptedBackupUseCase = mockk<ExportEncryptedBackupUseCase>(relaxed = true)
     private val importEncryptedBackupUseCase = mockk<ImportEncryptedBackupUseCase>(relaxed = true)
+    private val biometricAuthManager = mockk<BiometricAuthManager>()
 
     private val preferencesFlow = MutableStateFlow(
         UserPreferences(
@@ -59,6 +62,7 @@ class SettingsViewModelTest {
             deleteAllDataUseCase = deleteAllDataUseCase,
             exportEncryptedBackupUseCase = exportEncryptedBackupUseCase,
             importEncryptedBackupUseCase = importEncryptedBackupUseCase,
+            biometricAuthManager = biometricAuthManager,
             exportDispatcher = testDispatcher
         )
     }
@@ -66,6 +70,32 @@ class SettingsViewModelTest {
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `unavailable authentication cannot enable the app lock in settings`() = runTest {
+        every { biometricAuthManager.canAuthenticate() } returns false
+        every { biometricAuthManager.unavailableMessage() } returns "Authentication is unavailable"
+
+        viewModel.setBiometricLock(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 0) { userPreferencesDataStore.setBiometricLock(any()) }
+        assertEquals("Authentication is unavailable", viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `available authentication can enable the lock and disabling does not depend on availability`() = runTest {
+        every { biometricAuthManager.canAuthenticate() } returns true
+        viewModel.setBiometricLock(true)
+        testDispatcher.scheduler.advanceUntilIdle()
+        every { biometricAuthManager.canAuthenticate() } returns false
+
+        viewModel.setBiometricLock(false)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { userPreferencesDataStore.setBiometricLock(true) }
+        coVerify(exactly = 1) { userPreferencesDataStore.setBiometricLock(false) }
     }
 
     @Test

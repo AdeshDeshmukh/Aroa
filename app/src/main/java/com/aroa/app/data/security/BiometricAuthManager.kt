@@ -1,6 +1,9 @@
 package com.aroa.app.data.security
 
+import android.app.KeyguardManager
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -14,54 +17,56 @@ class BiometricAuthManager(
     private val authenticators =
         BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
+    fun usesLegacyDeviceCredential(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+
+    private val keyguardManager: KeyguardManager?
+        get() = context.getSystemService(KeyguardManager::class.java)
+
     fun canAuthenticate(): Boolean {
         return try {
-            val biometricManager = BiometricManager.from(context)
-            biometricManager.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
-        } catch (e: Throwable) {
+            if (usesLegacyDeviceCredential()) {
+                keyguardManager?.isDeviceSecure == true
+            } else {
+                BiometricManager.from(context).canAuthenticate(authenticators) ==
+                    BiometricManager.BIOMETRIC_SUCCESS
+            }
+        } catch (_: Exception) {
             false
         }
     }
 
-    fun authenticate(
+    @Suppress("DEPRECATION")
+    fun createLegacyUnlockIntent(): Intent? = keyguardManager?.createConfirmDeviceCredentialIntent(
+        context.getString(R.string.biometric_prompt_title),
+        context.getString(R.string.biometric_prompt_subtitle)
+    )
+
+    fun unavailableMessage(): String = context.getString(R.string.app_lock_unavailable)
+
+    fun createPrompt(
         activity: FragmentActivity,
         onSuccess: () -> Unit,
-        onError: (errorCode: Int, errString: CharSequence) -> Unit
-    ) {
-        try {
-            val executor = ContextCompat.getMainExecutor(activity)
+        onError: (CharSequence) -> Unit
+    ): BiometricPrompt = BiometricPrompt(
+        activity,
+        ContextCompat.getMainExecutor(activity),
+        object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                onSuccess()
+            }
 
-            val promptInfo = BiometricPrompt.PromptInfo.Builder()
-                .setTitle(activity.getString(R.string.biometric_prompt_title))
-                .setSubtitle(activity.getString(R.string.biometric_prompt_subtitle))
-                .setAllowedAuthenticators(authenticators)
-                .build()
-
-            val biometricPrompt = BiometricPrompt(
-                activity,
-                executor,
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        super.onAuthenticationSucceeded(result)
-                        onSuccess()
-                    }
-
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        super.onAuthenticationError(errorCode, errString)
-                        onError(errorCode, errString)
-                    }
-
-                    override fun onAuthenticationFailed() {
-                        super.onAuthenticationFailed()
-                        // Keeps prompt open for subsequent attempts until maximum tries reached
-                    }
-                }
-            )
-
-            biometricPrompt.authenticate(promptInfo)
-        } catch (e: Throwable) {
-            // In case of platform/OEM incompatibility, bypass safely instead of crashing
-            onSuccess()
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                onError(errString)
+            }
         }
+    )
+
+    fun authenticate(prompt: BiometricPrompt) {
+        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(context.getString(R.string.biometric_prompt_title))
+            .setSubtitle(context.getString(R.string.biometric_prompt_subtitle))
+            .setAllowedAuthenticators(authenticators)
+            .build()
+        prompt.authenticate(promptInfo)
     }
 }
