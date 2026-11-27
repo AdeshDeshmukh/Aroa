@@ -17,7 +17,7 @@ object AroaWidgetDataHelper {
         postpartumDeliveryDate: LocalDate? = null,
         cycleDayNumber: Int = 1,
         currentPhase: CyclePhase = CyclePhase.FOLLICULAR,
-        countdownDays: Int = 0,
+        countdownDays: Int? = null,
         daysLate: Int? = null,
         isCurrentlyBleeding: Boolean = false,
         isDiscreet: Boolean = false,
@@ -41,7 +41,7 @@ object AroaWidgetDataHelper {
             trackingMode == TrackingMode.PREGNANCY && pregnancyLmpDate != null -> {
                 val status = PregnancyCalculator.calculatePregnancyStatus(
                     lmpDate = pregnancyLmpDate,
-                    customDueDate = pregnancyDueDate,
+                    customDueDate = pregnancyDueDate?.takeIf { it > pregnancyLmpDate },
                     today = today
                 )
                 AroaWidgetData(
@@ -82,6 +82,7 @@ object AroaWidgetDataHelper {
 
                 val countdownText = when {
                     daysLate != null && daysLate > 0 -> "$daysLate day${if (daysLate == 1) "" else "s"} late"
+                    countdownDays == null -> "No period estimate"
                     countdownDays == 0 -> "Period expected today"
                     countdownDays == 1 -> "Period expected tomorrow"
                     else -> "Period in $countdownDays days"

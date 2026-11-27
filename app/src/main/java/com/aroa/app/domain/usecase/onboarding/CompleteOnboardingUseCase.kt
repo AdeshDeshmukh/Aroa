@@ -1,62 +1,58 @@
 package com.aroa.app.domain.usecase.onboarding
 
+import androidx.room.withTransaction
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
-import com.aroa.app.domain.model.Cycle
-import com.aroa.app.domain.model.PeriodDay
-import com.aroa.app.domain.model.UserProfile
-import com.aroa.app.domain.model.enums.FlowIntensity
+import com.aroa.app.data.local.db.AroaDatabase
+import com.aroa.app.data.local.db.entity.CycleEntity
+import com.aroa.app.data.local.db.entity.UserProfileEntity
 import com.aroa.app.domain.model.enums.GoalType
-import com.aroa.app.domain.repository.CycleRepository
-import com.aroa.app.domain.repository.PeriodDayRepository
-import com.aroa.app.domain.repository.UserProfileRepository
 import java.time.LocalDate
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 
-class CompleteOnboardingUseCase constructor(
-    private val userProfileRepository: UserProfileRepository,
-    private val cycleRepository: CycleRepository,
-    private val periodDayRepository: PeriodDayRepository,
-    private val userPreferencesDataStore: UserPreferencesDataStore
+class CompleteOnboardingUseCase(
+    private val database: AroaDatabase,
+    private val preferences: UserPreferencesDataStore
 ) {
     suspend operator fun invoke(
         goal: GoalType,
-        lastPeriodStartDate: LocalDate,
+        lastPeriodStartDate: LocalDate?,
         averageCycleLength: Int,
         averagePeriodDuration: Int,
         enableBiometricLock: Boolean
-    ): Result<Unit> = runCatching {
-        // 1. Create and persist UserProfile
-        val profile = UserProfile(
-            id = UUID.randomUUID().toString(),
-            onboardingGoal = goal,
-            averageCycleLength = averageCycleLength,
-            averagePeriodDuration = averagePeriodDuration
-        )
-        userProfileRepository.saveUserProfile(profile)
-
-        // 2. Create the first Cycle starting on the provided period start date
-        val cycleId = UUID.randomUUID().toString()
-        val initialCycle = Cycle(
-            id = cycleId,
-            startDate = lastPeriodStartDate,
-            periodDuration = averagePeriodDuration
-        )
-        cycleRepository.saveCycle(initialCycle)
-
-        // 3. Seed the initial period days based on reported duration
-        for (i in 0 until averagePeriodDuration) {
-            val periodDate = lastPeriodStartDate.plusDays(i.toLong())
-            val periodDay = PeriodDay(
-                id = UUID.randomUUID().toString(),
-                cycleId = cycleId,
-                date = periodDate,
-                flowIntensity = if (i == 0 || i == 1) FlowIntensity.MEDIUM else FlowIntensity.LIGHT
+    ): Result<Unit> = try {
+        require(lastPeriodStartDate == null || lastPeriodStartDate <= LocalDate.now())
+        val draftId = preferences.onboardingDraftId()
+        val profileDao = database.userProfileDao()
+        val cycleDao = database.cycleDao()
+        database.withTransaction {
+            val profile = profileDao.getUserProfileOnce() ?: UserProfileEntity(id = UUID.randomUUID().toString())
+            profileDao.insertOrUpdate(
+                profile.copy(
+                    onboardingGoal = goal,
+                    averageCycleLength = averageCycleLength,
+                    averagePeriodDuration = averagePeriodDuration,
+                    updatedAt = System.currentTimeMillis()
+                )
             )
-            periodDayRepository.savePeriodDay(periodDay)
-        }
 
-        // 4. Update Preferences
-        userPreferencesDataStore.setBiometricLock(enableBiometricLock)
-        userPreferencesDataStore.setOnboardingCompleted(true)
+            val existing = cycleDao.getAllCyclesOnce()
+            val draft = existing.singleOrNull()?.takeIf { it.id == draftId }
+            if (draft != null && database.periodDayDao().getPeriodDaysForCycleOnce(draft.id).isEmpty()) {
+                if (lastPeriodStartDate == null) {
+                    cycleDao.delete(draft)
+                } else if (draft.startDate != lastPeriodStartDate) {
+                    cycleDao.update(draft.copy(startDate = lastPeriodStartDate, updatedAt = System.currentTimeMillis()))
+                }
+            } else if (lastPeriodStartDate != null && existing.isEmpty()) {
+                cycleDao.insertNew(CycleEntity(id = draftId, startDate = lastPeriodStartDate))
+            }
+        }
+        preferences.finishOnboarding(enableBiometricLock)
+        Result.success(Unit)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        Result.failure(error)
     }
 }

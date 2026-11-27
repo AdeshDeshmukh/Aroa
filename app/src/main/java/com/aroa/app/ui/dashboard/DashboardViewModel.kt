@@ -47,6 +47,8 @@ class DashboardViewModel(
             daysLate = data.daysLate,
             isCurrentlyBleeding = data.isCurrentlyBleeding,
             loggedFlowIntensity = data.loggedFlowIntensity,
+            hasRecordedCycle = data.currentCycle != null,
+            showFertility = data.showFertility,
             periodPrediction = data.periodPrediction,
             hormonalInsight = data.hormonalInsight,
             pregnancyStatus = data.pregnancyStatus,

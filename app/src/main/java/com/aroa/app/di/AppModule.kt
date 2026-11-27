@@ -99,7 +99,7 @@ val appModules = module {
     single { get<AroaDatabase>().reminderDao() }
 
     // 4. Repositories & Schedulers
-    single<ReminderScheduler> { AndroidReminderScheduler(get(), get(), get(), get()) }
+    single<ReminderScheduler> { AndroidReminderScheduler(get(), get(), get(), get(), get()) }
     single<UserProfileRepository> { UserProfileRepositoryImpl(get()) }
     single<CycleRepository> { CycleRepositoryImpl(get()) }
     single<PeriodDayRepository> { PeriodDayRepositoryImpl(get()) }
@@ -111,7 +111,7 @@ val appModules = module {
     single<com.aroa.app.domain.repository.HygieneRepository> { com.aroa.app.data.repository.HygieneRepositoryImpl() }
 
     // 5. Use Cases
-    single { CompleteOnboardingUseCase(get(), get(), get(), get()) }
+    single { CompleteOnboardingUseCase(get(), get()) }
     single { IsOnboardingCompletedUseCase(get()) }
     single { LogPeriodDayUseCase(get()) }
     single { RemovePeriodDayUseCase(get()) }
@@ -148,7 +148,7 @@ val appModules = module {
 
     // 6. ViewModels (Cross-Platform)
     viewModel { OnboardingViewModel(get(), get()) }
-    viewModel { CalendarViewModel(get(), get(), get(), get()) }
+    viewModel { CalendarViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { DashboardViewModel(get(), get(), get()) }
     viewModel { SymptomViewModel(get(), get(), get(), get()) }
     viewModel { StatisticsViewModel(get(), get(), get(), get(), get()) }

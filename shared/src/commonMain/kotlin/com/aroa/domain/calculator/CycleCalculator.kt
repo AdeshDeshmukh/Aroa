@@ -287,7 +287,7 @@ object CycleCalculator {
         cycleLength: Int = 28,
         lutealPhaseLength: Int = DEFAULT_LUTEAL_PHASE_DAYS
     ): CyclePhase {
-        val ovulationDay = (cycleLength - lutealPhaseLength).coerceAtLeast(periodDuration + 1)
+        val ovulationDay = (cycleLength - lutealPhaseLength + 1).coerceAtLeast(periodDuration + 1)
         return when {
             cycleDay <= 0 -> CyclePhase.UNKNOWN
             cycleDay <= periodDuration -> CyclePhase.MENSTRUAL

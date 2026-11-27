@@ -35,7 +35,7 @@ class OnboardingViewModel(
         _uiState.update { it.copy(selectedGoal = goal) }
     }
 
-    fun onDateSelected(date: LocalDate) {
+    fun onDateSelected(date: LocalDate?) {
         _uiState.update { it.copy(lastPeriodStartDate = date) }
     }
 
@@ -72,6 +72,7 @@ class OnboardingViewModel(
     fun completeOnboarding() {
         viewModelScope.launch {
             val state = _uiState.value
+            if (state.isSubmitting) return@launch
             if (state.enableBiometricLock && !biometricAuthManager.canAuthenticate()) {
                 _uiState.update { it.copy(error = biometricAuthManager.unavailableMessage()) }
                 return@launch

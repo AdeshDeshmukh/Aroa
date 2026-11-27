@@ -6,7 +6,7 @@ import java.time.LocalDate
 data class OnboardingUiState(
     val currentStep: Int = 0,
     val selectedGoal: GoalType = GoalType.TRACK_CYCLE,
-    val lastPeriodStartDate: LocalDate = LocalDate.now().minusDays(14),
+    val lastPeriodStartDate: LocalDate? = null,
     val averageCycleLength: Int = 28,
     val averagePeriodDuration: Int = 5,
     val enableBiometricLock: Boolean = false,

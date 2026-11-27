@@ -38,8 +38,10 @@ import com.aroa.app.data.security.AppLockSession
 import com.aroa.app.data.security.AppLockViewModel
 import com.aroa.app.data.security.BiometricAuthManager
 import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
+import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.notification.ReminderScheduler
+import com.aroa.app.notification.reminderPrivacyMutex
 import com.aroa.app.notification.resumeAfterDatabaseRecovery
 import com.aroa.app.ui.common.DatabaseRecoveryGate
 import com.aroa.app.ui.navigation.AroaDestination
@@ -48,6 +50,11 @@ import com.aroa.app.ui.security.AppLockScreen
 import com.aroa.app.ui.settings.LocalBackupFileAccess
 import com.aroa.app.ui.theme.AroaTheme
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
 class MainActivity : FragmentActivity() {
@@ -58,6 +65,7 @@ class MainActivity : FragmentActivity() {
     private val database: AroaDatabase by inject()
     private val deleteAllDataUseCase: DeleteAllDataUseCase by inject()
     private val reminderScheduler: ReminderScheduler by inject()
+    private val dashboardData: GetDashboardDataUseCase by inject()
     private val appLockViewModel: AppLockViewModel by viewModels()
 
     private var lockSession: AppLockSession
@@ -166,6 +174,9 @@ class MainActivity : FragmentActivity() {
                     navigationState.SaveableStateProvider(navigationKey) {
                         CompositionLocalProvider(LocalBackupFileAccess provides activityResumed) {
                             DatabaseRecoveryGate(openDatabase = { openLocalData() }) {
+                                if (isOnboardingCompleted == true) {
+                                    LaunchedEffect(Unit) { observeForecastReminders() }
+                                }
                                 // Smooth, organic transition from the dawn splash into the sanctuary
                                 AnimatedContent(
                                     targetState = isOnboardingCompleted,
@@ -213,6 +224,20 @@ class MainActivity : FragmentActivity() {
             throw error
         } catch (_: Exception) {
             // A pending schedule repair will be retried on the next open.
+        }
+    }
+
+    private suspend fun observeForecastReminders() = withContext(Dispatchers.IO) {
+        try {
+            dashboardData().map { it.periodPrediction to it.showFertility }.distinctUntilChanged().collect {
+                reminderPrivacyMutex.withLock {
+                    if (userPreferencesDataStore.canReadTrackingData()) reminderScheduler.refreshCyclePredictions()
+                }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            userPreferencesDataStore.recordReminderRecovery()
         }
     }
 

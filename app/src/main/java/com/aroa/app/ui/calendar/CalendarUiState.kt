@@ -16,5 +16,5 @@ data class CalendarUiState(
     val selectedDayIsFertile: Boolean = false,
     val isPeriodLogSheetOpen: Boolean = false,
     val isDayDetailSheetOpen: Boolean = false,
-    val isFertilitySuppressed: Boolean = false
+    val isFertilitySuppressed: Boolean = true
 )

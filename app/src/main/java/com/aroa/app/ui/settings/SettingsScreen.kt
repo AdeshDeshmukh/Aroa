@@ -332,7 +332,15 @@ fun SettingsScreen(
                         val isSelected = uiState.trackingMode == mode
                         FilterChip(
                             selected = isSelected,
-                            onClick = { viewModel.setTrackingMode(mode) },
+                            onClick = {
+                                viewModel.setTrackingMode(mode) {
+                                    if (mode != TrackingMode.MENSTRUAL) {
+                                        cancelPostedReminder(context, ReminderType.FERTILE_WINDOW)
+                                        cancelPostedReminder(context, ReminderType.PERIOD_APPROACHING)
+                                        cancelPostedReminder(context, ReminderType.PERIOD_LATE)
+                                    }
+                                }
+                            },
                             label = { Text(mode.title, style = MaterialTheme.typography.labelSmall) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFFF59E0B).copy(alpha = 0.2f),
@@ -349,6 +357,24 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
+
+                if (uiState.trackingMode == TrackingMode.MENSTRUAL) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(stringResource(R.string.settings_hide_fertility), modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = uiState.suppressFertilityEstimates,
+                            onCheckedChange = { hide ->
+                                viewModel.setSuppressFertilityEstimates(hide) {
+                                    if (hide) cancelPostedReminder(context, ReminderType.FERTILE_WINDOW)
+                                }
+                            }
+                        )
+                    }
+                }
 
                 if (uiState.trackingMode == TrackingMode.PREGNANCY) {
                     Spacer(modifier = Modifier.height(14.dp))

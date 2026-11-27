@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -67,7 +68,7 @@ import com.aroa.app.ui.settings.BackupRestoreButton
 import com.aroa.app.ui.settings.SettingsViewModel
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -328,10 +329,10 @@ private fun GoalCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PeriodSetupStep(
-    lastPeriodDate: LocalDate,
+    lastPeriodDate: LocalDate?,
     cycleLength: Int,
     periodDuration: Int,
-    onDateSelected: (LocalDate) -> Unit,
+    onDateSelected: (LocalDate?) -> Unit,
     onCycleLengthChanged: (Int) -> Unit,
     onPeriodDurationChanged: (Int) -> Unit
 ) {
@@ -377,11 +378,15 @@ private fun PeriodSetupStep(
                 Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.size(12.dp))
                 Text(
-                    text = lastPeriodDate.format(dateFormatter),
+                    text = lastPeriodDate?.format(dateFormatter) ?: stringResource(R.string.onboarding_choose_date),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Medium
                 )
             }
+        }
+
+        TextButton(onClick = { onDateSelected(null) }) {
+            Text(stringResource(R.string.onboarding_unknown_date))
         }
 
         Spacer(modifier = Modifier.height(28.dp))
@@ -428,15 +433,20 @@ private fun PeriodSetupStep(
     }
 
     if (showDatePicker) {
+        val today = LocalDate.now()
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = lastPeriodDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            initialSelectedDateMillis = lastPeriodDate?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate() <= today
+            }
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
                 TextButton(onClick = {
                     datePickerState.selectedDateMillis?.let { millis ->
-                        val selected = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+                        val selected = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
                         onDateSelected(selected)
                     }
                     showDatePicker = false

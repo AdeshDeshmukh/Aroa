@@ -117,10 +117,10 @@ fun DayDetailSheet(
                         stringResource(R.string.calendar_logged_flow, stringResource(flowIntensity.labelResource)),
                         AroaRose.copy(alpha = 0.2f), AroaRose
                     )
-                    isOvulationDay -> Triple("Ovulation Day", AroaNectarContainerLight, CalendarOvulationDay)
-                    isFertileWindow -> Triple("Fertile Window", AroaNectarContainerLight, AroaSunsetNectar)
-                    cyclePhase == CyclePhase.FOLLICULAR -> Triple("Follicular Phase", AroaSunriseLilacContainer, AroaSunriseLilac)
-                    cyclePhase == CyclePhase.LUTEAL -> Triple("Luteal Phase", AroaRose.copy(alpha = 0.15f), AroaCashmereTerracotta)
+                    isOvulationDay -> Triple(stringResource(R.string.calendar_estimated_ovulation), AroaNectarContainerLight, CalendarOvulationDay)
+                    isFertileWindow -> Triple(stringResource(R.string.calendar_estimated_fertile_window), AroaNectarContainerLight, AroaSunsetNectar)
+                    cyclePhase == CyclePhase.FOLLICULAR -> Triple("Estimated follicular phase", AroaSunriseLilacContainer, AroaSunriseLilac)
+                    cyclePhase == CyclePhase.LUTEAL -> Triple("Estimated luteal phase", AroaRose.copy(alpha = 0.15f), AroaCashmereTerracotta)
                     else -> Triple("Cycle Day", MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
@@ -141,82 +141,13 @@ fun DayDetailSheet(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Hormonal & Wellbeing Guidance Card (Female Psychology Rooted)
-            val guidanceText = when {
-                flowIntensity != null -> "Rest, stay warm, and replenish hydration and iron. Your body is releasing and renewing."
-                isOvulationDay -> "Estrogen peaks today. You may notice higher energy, glowing skin, and heightened social confidence."
-                isFertileWindow -> "Estrogen is steadily rising, boosting endurance, motivation, and positive mood."
-                cyclePhase == CyclePhase.FOLLICULAR -> "Fresh beginnings: Estrogen levels are rising, ushering in mental clarity and renewal."
-                cyclePhase == CyclePhase.LUTEAL -> "Progesterone is high: Prioritize gentle movement, nourishing comfort foods, and restful sleep."
-                else -> "Listen closely to your body's natural cues and log how you feel today."
-            }
-
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Favorite,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .size(20.dp)
-                            .padding(top = 2.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = guidanceText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Fertility Status Row
-            if (!isFertilitySuppressed) {
-                val fertilityLabel = when {
-                    isOvulationDay -> "Peak Chance of Conception"
-                    isFertileWindow -> "High Chance of Conception"
-                    else -> "Low Chance of Conception"
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.WaterDrop,
-                            contentDescription = null,
-                            tint = if (isFertileWindow) AroaSunsetNectar else MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = fertilityLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
+            if (flowIntensity == null) {
+                val description = if (cyclePhase != null) {
+                    R.string.calendar_phase_estimate
+                } else R.string.calendar_no_saved_flow
+                Text(stringResource(description), style = MaterialTheme.typography.bodySmall)
                 Spacer(modifier = Modifier.height(14.dp))
             }
-
             // Action Buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),

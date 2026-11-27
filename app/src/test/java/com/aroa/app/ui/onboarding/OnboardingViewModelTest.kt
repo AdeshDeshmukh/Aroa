@@ -73,7 +73,7 @@ class OnboardingViewModelTest {
 
     @Test
     fun `should advance steps and complete when reaching final step`() = runTest(testDispatcher) {
-        coEvery { completeOnboardingUseCase(any(), any(), any(), any(), any()) } returns Result.success(Unit)
+        coEvery { completeOnboardingUseCase(any(), null, any(), any(), any()) } returns Result.success(Unit)
 
         assertEquals(0, viewModel.uiState.value.currentStep)
 
