@@ -2,10 +2,34 @@ package com.aroa.app.domain.notification
 
 import com.aroa.app.domain.model.enums.ReminderType
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class NotificationPayloadPrivacyTest {
+
+    @Test
+    fun `discreet notifications omit custom titles and sleep actions`() {
+        for (type in ReminderType.entries) {
+            val payload = NotificationPayloadBuilder.buildPayload(
+                type = type,
+                isDiscreet = true,
+                customTitle = "An arbitrary personal note"
+            )
+            assertEquals(NotificationPayloadBuilder.DISCREET_TITLE, payload.title)
+            assertEquals(NotificationPayloadBuilder.DISCREET_BODY, payload.body)
+            assertFalse(payload.offersSleepActions)
+        }
+    }
+
+    @Test
+    fun `only a detailed sleep reminder with no required app lock offers sleep actions`() {
+        val type = ReminderType.SLEEP_PHASE_REMINDER
+
+        assertTrue(NotificationPayloadBuilder.buildPayload(type, false).offersSleepActions)
+        assertFalse(NotificationPayloadBuilder.buildPayload(type, true).offersSleepActions)
+        assertFalse(NotificationPayloadBuilder.buildPayload(type, false, requireAppUnlock = true).offersSleepActions)
+    }
 
     @Test
     fun `discreet mode never leaks health terms in title or body for any reminder type`() {

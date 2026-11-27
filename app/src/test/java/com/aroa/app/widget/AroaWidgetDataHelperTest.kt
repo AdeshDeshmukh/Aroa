@@ -84,23 +84,28 @@ class AroaWidgetDataHelperTest {
     }
 
     @Test
-    fun `discreet mode masks sensitive cycle words and terms`() {
-        val data = AroaWidgetDataHelper.computeWidgetData(
-            cycleDayNumber = 14,
-            currentPhase = CyclePhase.OVULATORY,
-            countdownDays = 14,
-            daysLate = null,
-            isCurrentlyBleeding = false,
-            isDiscreet = true,
-            today = fixedToday
-        )
+    fun `discreet mode gives identical neutral output across all tracking modes`() {
+        for (mode in TrackingMode.entries) {
+            val data = AroaWidgetDataHelper.computeWidgetData(
+                trackingMode = mode,
+                pregnancyLmpDate = fixedToday.minusWeeks(14),
+                postpartumDeliveryDate = fixedToday.minusWeeks(2),
+                cycleDayNumber = 14,
+                currentPhase = CyclePhase.OVULATORY,
+                countdownDays = 14,
+                daysLate = 2,
+                isCurrentlyBleeding = true,
+                isDiscreet = true,
+                today = fixedToday
+            )
 
-        assertEquals("Day 14", data.dayHeadline)
-        assertEquals("Active", data.phaseBadge)
-        assertEquals("Cycle underway", data.countdownText)
-        assertTrue(data.isDiscreet)
-        assertFalse(data.phaseBadge.contains("Ovulation", ignoreCase = true))
-        assertFalse(data.phaseBadge.contains("Period", ignoreCase = true))
+            assertEquals("Aroa", data.dayHeadline)
+            assertEquals("Private", data.phaseBadge)
+            assertEquals("Your details are hidden", data.countdownText)
+            assertEquals("Open Aroa", data.actionText)
+            assertTrue(data.isDiscreet)
+            assertFalse(data.isPeriodLoggedToday)
+        }
     }
 
     @Test

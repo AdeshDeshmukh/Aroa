@@ -44,7 +44,7 @@
             android:id="@+id/widget_day_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Day 1"
+            android:text="@string/app_name"
             android:textColor="#2D2522"
             android:textSize="26sp"
             android:textStyle="bold" />
@@ -62,7 +62,7 @@
             android:paddingTop="3dp"
             android:paddingEnd="8dp"
             android:paddingBottom="3dp"
-            android:text="Follicular"
+            android:text="@string/widget_private_badge"
             android:textColor="#9D174D"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -76,7 +76,7 @@
         android:layout_marginTop="4dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:text="Next period in -- days"
+        android:text="@string/widget_private_details"
         android:textColor="#665954"
         android:textSize="12sp" />
 
@@ -98,7 +98,7 @@
             android:paddingTop="6dp"
             android:paddingEnd="12dp"
             android:paddingBottom="6dp"
-            android:text="@string/widget_log_flow"
+            android:text="@string/widget_private_open"
             android:textColor="#FFFFFF"
             android:textSize="11sp"
             android:textStyle="bold" />

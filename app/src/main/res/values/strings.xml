@@ -127,7 +127,12 @@
     <string name="settings_temp_unit">Temperature Unit</string>
     <string name="settings_privacy_security">Privacy &amp; Security</string>
     <string name="settings_discreet_notifications">Discreet Notifications</string>
-    <string name="settings_discreet_notifications_desc">Hides sensitive cycle words from push notifications on lock screen</string>
+    <string name="settings_discreet_notifications_desc">Hide health details in reminders and the home-screen widget</string>
+    <string name="widget_private_badge">Private</string>
+    <string name="widget_private_details">Your details are hidden</string>
+    <string name="widget_private_open">Open Aroa</string>
+    <string name="discreet_display_preview">Discreet preview\nReminder: %1$s · %2$s\nWidget: %3$s · %4$s · %5$s · %6$s</string>
+    <string name="reminder_display_preview">Preview: %1$s · %2$s</string>
     <string name="settings_biometric_lock">Biometric Lock</string>
     <string name="settings_biometric_lock_desc">Require your device screen lock to open Aroa</string>
     <string name="biometric_prompt_title">Unlock Aroa</string>

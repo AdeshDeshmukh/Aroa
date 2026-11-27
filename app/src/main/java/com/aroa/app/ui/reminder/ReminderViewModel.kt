@@ -8,11 +8,15 @@ import com.aroa.app.domain.usecase.reminder.ToggleReminderUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateDiscreetModeUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateReminderDaysBeforeUseCase
 import com.aroa.app.domain.usecase.reminder.UpdateReminderTimeUseCase
+import com.aroa.app.notification.reminderPrivacyMutex
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 class ReminderViewModel(
@@ -51,12 +55,18 @@ class ReminderViewModel(
         }
     }
 
-    fun onToggleDiscreet(type: ReminderType, isDiscreet: Boolean) {
+    fun onToggleDiscreet(type: ReminderType, isDiscreet: Boolean, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
-            updateDiscreetModeUseCase(type, isDiscreet)
+            withContext(NonCancellable) {
+                reminderPrivacyMutex.withLock {
+                    updateDiscreetModeUseCase(type, isDiscreet)
+                    onSaved()
+                }
+            }
         }
     }
 
-    fun updateDiscreetMode(type: ReminderType, isDiscreet: Boolean) = onToggleDiscreet(type, isDiscreet)
+    fun updateDiscreetMode(type: ReminderType, isDiscreet: Boolean, onSaved: () -> Unit = {}) =
+        onToggleDiscreet(type, isDiscreet, onSaved)
 }
 

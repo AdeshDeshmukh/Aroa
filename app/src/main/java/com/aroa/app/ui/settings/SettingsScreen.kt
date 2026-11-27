@@ -68,12 +68,15 @@ import androidx.compose.ui.text.font.FontWeight
 import com.aroa.app.domain.model.enums.TrackingMode
 import androidx.compose.ui.unit.dp
 import com.aroa.app.R
+import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.model.enums.TemperatureUnit
+import com.aroa.app.notification.cancelPostedReminder
 import com.aroa.app.ui.common.MedicalDisclaimerCard
 import com.aroa.app.ui.medication.PillTrackerCard
 import com.aroa.app.ui.reminder.DiscreetModePrivacyCard
 import com.aroa.app.ui.reminder.ReminderCard
 import com.aroa.app.ui.reminder.ReminderViewModel
+import com.aroa.app.widget.AroaWidgetUpdater
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -548,7 +551,12 @@ fun SettingsScreen(
                 }
                 Switch(
                     checked = uiState.useBiometricLock,
-                    onCheckedChange = { viewModel.setBiometricLock(it) }
+                    onCheckedChange = { enabled ->
+                        viewModel.setBiometricLock(enabled) {
+                            if (enabled) cancelPostedReminder(context, ReminderType.SLEEP_PHASE_REMINDER)
+                            AroaWidgetUpdater.updateAllWidgets(context.applicationContext)
+                        }
+                    }
                 )
             }
 
@@ -587,7 +595,12 @@ fun SettingsScreen(
                 }
                 Switch(
                     checked = uiState.discreetNotifications,
-                    onCheckedChange = { viewModel.setDiscreetNotifications(it) }
+                    onCheckedChange = { enabled ->
+                        viewModel.setDiscreetNotifications(enabled) {
+                            if (enabled) ReminderType.entries.forEach { cancelPostedReminder(context, it) }
+                            AroaWidgetUpdater.updateAllWidgets(context.applicationContext)
+                        }
+                    }
                 )
             }
 
@@ -604,11 +617,15 @@ fun SettingsScreen(
                 reminderState.reminders.forEach { reminder ->
                     ReminderCard(
                         reminder = reminder,
+                        globalDiscreet = uiState.discreetNotifications,
+                        requireAppUnlock = uiState.useBiometricLock,
                         onToggleEnabled = { enabled ->
                             reminderViewModel.toggleReminder(reminder.type, enabled)
                         },
                         onToggleDiscreet = { discreet ->
-                            reminderViewModel.updateDiscreetMode(reminder.type, discreet)
+                            reminderViewModel.updateDiscreetMode(reminder.type, discreet) {
+                                if (discreet) cancelPostedReminder(context, reminder.type)
+                            }
                         },
                         onUpdateTime = { time ->
                             reminderViewModel.onUpdateTime(reminder.type, time)

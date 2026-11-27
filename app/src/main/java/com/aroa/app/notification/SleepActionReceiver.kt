@@ -9,13 +9,20 @@ import android.content.Intent
 import android.os.Build
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import com.aroa.app.MainActivity
+import com.aroa.app.data.local.datastore.AppLockPreference
+import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.data.local.db.dao.DailyLogDao
+import com.aroa.app.data.local.db.dao.ReminderDao
 import com.aroa.app.data.local.db.entity.DailyLogEntity
+import com.aroa.app.domain.model.enums.ReminderType
+import com.aroa.app.domain.notification.NotificationPayload
+import com.aroa.app.domain.notification.NotificationPayloadBuilder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.time.LocalDate
@@ -24,6 +31,8 @@ import java.util.UUID
 class SleepActionReceiver : BroadcastReceiver(), KoinComponent {
 
     private val dailyLogDao: DailyLogDao by inject()
+    private val reminderDao: ReminderDao by inject()
+    private val preferences: UserPreferencesDataStore by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
@@ -48,45 +57,57 @@ class SleepActionReceiver : BroadcastReceiver(), KoinComponent {
             else -> "Sleep logged"
         }
 
-        // Dismiss the notification
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_SLEEP)
-
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val today = LocalDate.now()
-                val existing = dailyLogDao.getDailyLogForDate(today)
-                if (existing != null) {
-                    dailyLogDao.update(
-                        existing.copy(
-                            sleepHours = hours,
-                            sleepQuality = qualityLabel,
-                            updatedAt = System.currentTimeMillis()
-                        )
+                reminderPrivacyMutex.withLock {
+                    val type = ReminderType.SLEEP_PHASE_REMINDER
+                    val reminder = reminderDao.getReminderByTypeOnce(type) ?: return@launch
+                    val payload = NotificationPayloadBuilder.buildPayload(
+                        type = type,
+                        isDiscreet = reminder.isDiscreet || preferences.discreetNotifications.first(),
+                        requireAppUnlock = preferences.appLockPreference.first() != AppLockPreference.DISABLED
                     )
-                } else {
-                    dailyLogDao.insert(
-                        DailyLogEntity(
-                            id = UUID.randomUUID().toString(),
-                            date = today,
-                            sleepHours = hours,
-                            sleepQuality = qualityLabel,
-                            createdAt = System.currentTimeMillis(),
-                            updatedAt = System.currentTimeMillis()
+                    if (!reminder.isEnabled || !payload.offersSleepActions) {
+                        cancelPostedReminder(context, type)
+                        return@launch
+                    }
+
+                    val today = LocalDate.now()
+                    val existing = dailyLogDao.getDailyLogForDate(today)
+                    if (existing != null) {
+                        dailyLogDao.update(
+                            existing.copy(
+                                sleepHours = hours,
+                                sleepQuality = qualityLabel,
+                                updatedAt = System.currentTimeMillis()
+                            )
                         )
-                    )
+                    } else {
+                        dailyLogDao.insert(
+                            DailyLogEntity(
+                                id = UUID.randomUUID().toString(),
+                                date = today,
+                                sleepHours = hours,
+                                sleepQuality = qualityLabel,
+                                createdAt = System.currentTimeMillis(),
+                                updatedAt = System.currentTimeMillis()
+                            )
+                        )
+                    }
+                    cancelPostedReminder(context, type)
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, friendlyToast, Toast.LENGTH_SHORT).show()
+                    }
                 }
             } finally {
                 pendingResult.finish()
             }
         }
-
-        Toast.makeText(context, friendlyToast, Toast.LENGTH_SHORT).show()
     }
 
     companion object {
-        const val NOTIFICATION_ID_SLEEP = 9001
-        const val CHANNEL_ID_SLEEP = "channel_sleep_sanctuary"
+        const val CHANNEL_ID_SLEEP = NotificationPayloadBuilder.CHANNEL_SLEEP
 
         const val ACTION_LOG_SLEEP_LESS_THAN_6 = "com.aroa.app.ACTION_LOG_SLEEP_LESS_THAN_6"
         const val ACTION_LOG_SLEEP_7_8 = "com.aroa.app.ACTION_LOG_SLEEP_7_8"
@@ -110,18 +131,11 @@ object MorningSleepNotificationHelper {
         }
     }
 
-    fun buildSleepNotification(context: Context): NotificationCompat.Builder {
-        createNotificationChannel(context)
-
-        val contentIntent = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
+    fun buildSleepNotification(
+        context: Context,
+        payload: NotificationPayload,
+        contentIntent: PendingIntent
+    ): NotificationCompat.Builder {
         fun createAction(action: String, title: String, requestCode: Int): NotificationCompat.Action {
             val intent = Intent(context, SleepActionReceiver::class.java).apply {
                 this.action = action
@@ -137,12 +151,9 @@ object MorningSleepNotificationHelper {
 
         return NotificationCompat.Builder(context, SleepActionReceiver.CHANNEL_ID_SLEEP)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("Good morning ☀️ How did you rest?")
-            .setContentText("Tap your sleep hours below with one touch:")
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText("Good morning! Log your rest in one tap to tailor your daily cycle energy:")
-            )
+            .setContentTitle(payload.title)
+            .setContentText(payload.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(payload.body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(contentIntent)

@@ -152,6 +152,8 @@ class UserPreferencesDataStore(
 
     val discreetNotifications: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[KEY_DISCREET_NOTIFICATIONS] ?: true
+    }.catch { exception ->
+        if (exception is IOException) emit(true) else throw exception
     }
 
     val temperatureUnit: Flow<TemperatureUnit> = userPreferences.map { it.temperatureUnit }

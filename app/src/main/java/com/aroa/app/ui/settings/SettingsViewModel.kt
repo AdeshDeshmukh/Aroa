@@ -9,16 +9,19 @@ import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
 import com.aroa.app.domain.usecase.settings.ExportEncryptedBackupUseCase
 import com.aroa.app.domain.usecase.settings.ImportEncryptedBackupUseCase
+import com.aroa.app.notification.reminderPrivacyMutex
 import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class SettingsViewModel(
@@ -99,19 +102,29 @@ class SettingsViewModel(
         }
     }
 
-    fun setDiscreetNotifications(enabled: Boolean) {
+    fun setDiscreetNotifications(enabled: Boolean, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
-            userPreferencesDataStore.setDiscreetNotifications(enabled)
+            withContext(NonCancellable) {
+                reminderPrivacyMutex.withLock {
+                    userPreferencesDataStore.setDiscreetNotifications(enabled)
+                    onSaved()
+                }
+            }
         }
     }
 
-    fun setBiometricLock(enabled: Boolean) {
+    fun setBiometricLock(enabled: Boolean, onSaved: () -> Unit = {}) {
         viewModelScope.launch {
             if (enabled && !biometricAuthManager.canAuthenticate()) {
                 _uiState.update { it.copy(errorMessage = biometricAuthManager.unavailableMessage()) }
                 return@launch
             }
-            userPreferencesDataStore.setBiometricLock(enabled)
+            withContext(NonCancellable) {
+                reminderPrivacyMutex.withLock {
+                    userPreferencesDataStore.setBiometricLock(enabled)
+                    onSaved()
+                }
+            }
         }
     }
 
