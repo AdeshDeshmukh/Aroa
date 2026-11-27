@@ -48,7 +48,7 @@ internal class PeriodEditController(
 
     fun remove(date: LocalDate, removePeriodDay: RemovePeriodDayUseCase, onRemoved: () -> Unit) = write {
         val undo = removePeriodDay(date)
-        mutableState.update { it.copy(outcome = if (undo == null) null else PeriodEditOutcome.REMOVED, undo = undo) }
+        if (undo != null) mutableState.update { it.copy(outcome = PeriodEditOutcome.REMOVED, undo = undo) }
         onRemoved()
     }
 
@@ -65,7 +65,11 @@ internal class PeriodEditController(
         val result = logPeriodDay(date, intensity, forceCreateCycle = force)
         mutableState.update {
             when (result) {
-                is LogPeriodResult.Success -> it.copy(pending = null, outcome = PeriodEditOutcome.SAVED, undo = result.undo)
+                is LogPeriodResult.Success -> it.copy(
+                    pending = null,
+                    outcome = PeriodEditOutcome.SAVED,
+                    undo = result.undo ?: it.undo
+                )
                 is LogPeriodResult.ShortCycleWarning -> it.copy(pending = PendingPeriodLog(date, intensity, result.daysElapsed))
             }
         }

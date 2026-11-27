@@ -6,6 +6,7 @@ import com.aroa.app.domain.model.enums.CyclePhase
 import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.usecase.calendar.LogPeriodDayUseCase
 import com.aroa.app.domain.usecase.calendar.LogPeriodResult
+import com.aroa.app.domain.usecase.calendar.PeriodHistoryUndo
 import com.aroa.app.domain.usecase.dashboard.DashboardData
 import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
 import com.aroa.app.ui.animation.CeremonyType
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -168,6 +170,22 @@ class DashboardViewModelTest {
         assertTrue(viewModel.uiState.value.isPeriodLogSheetOpen)
         assertEquals(PeriodEditOutcome.FAILED, viewModel.periodEdits.value.outcome)
         assertNull(viewModel.uiState.value.activeCeremony)
+    }
+
+    @Test
+    fun `saving an unchanged flow keeps undo for the last actual write`() = runTest {
+        val previous = mockk<PeriodHistoryUndo>()
+        coEvery { logPeriodDayUseCase(any(), FlowIntensity.LIGHT, false) } returns
+            savedFlow(FlowIntensity.LIGHT).copy(undo = previous)
+
+        viewModel.onSavePeriodLog(FlowIntensity.LIGHT)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coEvery { logPeriodDayUseCase(any(), FlowIntensity.LIGHT, false) } returns savedFlow(FlowIntensity.LIGHT)
+        viewModel.onSavePeriodLog(FlowIntensity.LIGHT)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertSame(previous, viewModel.periodEdits.value.undo)
     }
 
     @Test
