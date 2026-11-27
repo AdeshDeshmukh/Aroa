@@ -327,9 +327,9 @@ fun BbtCurveChart(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = if (result.dataPoints.size == 1) Arrangement.Center else Arrangement.SpaceBetween
                 ) {
-                    val labels = listOf(0, result.dataPoints.size / 2, result.dataPoints.lastIndex).distinct()
+                    val labels = listOf(0, result.dataPoints.lastIndex).distinct()
                     for (index in labels) {
                         val point = result.dataPoints[index]
                         val label = if (result.cycleStartDate == null) point.date.format(dateFormat) else "Day ${point.cycleDay}"
