@@ -332,7 +332,15 @@ fun SettingsScreen(
                         val isSelected = uiState.trackingMode == mode
                         FilterChip(
                             selected = isSelected,
-                            onClick = { viewModel.setTrackingMode(mode) },
+                            onClick = {
+                                viewModel.setTrackingMode(mode) {
+                                    if (mode != TrackingMode.MENSTRUAL) {
+                                        cancelPostedReminder(context, ReminderType.FERTILE_WINDOW)
+                                        cancelPostedReminder(context, ReminderType.PERIOD_APPROACHING)
+                                        cancelPostedReminder(context, ReminderType.PERIOD_LATE)
+                                    }
+                                }
+                            },
                             label = { Text(mode.title, style = MaterialTheme.typography.labelSmall) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFFF59E0B).copy(alpha = 0.2f),

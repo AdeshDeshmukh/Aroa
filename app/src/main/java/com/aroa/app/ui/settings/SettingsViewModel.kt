@@ -76,8 +76,13 @@ class SettingsViewModel(
         }
     }
 
-    fun setTrackingMode(mode: com.aroa.app.domain.model.enums.TrackingMode) {
-        saveProtectedPreference { setTrackingMode(mode) }
+    fun setTrackingMode(mode: com.aroa.app.domain.model.enums.TrackingMode, onSaved: () -> Unit = {}) {
+        saveProtectedPreference {
+            reminderPrivacyMutex.withLock {
+                setTrackingMode(mode)
+                onSaved()
+            }
+        }
     }
 
     fun setPregnancyDates(lmpDate: String, dueDate: String) {
