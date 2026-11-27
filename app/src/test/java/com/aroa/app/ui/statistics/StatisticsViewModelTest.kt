@@ -69,8 +69,8 @@ class StatisticsViewModelTest {
 
     private val mockBbt = BbtThermalShiftResult(
         dataPoints = emptyList(),
-        isOvulationConfirmed = true,
-        ovulationCycleDay = 14
+        hasTemperatureShift = true,
+        shiftStartCycleDay = 14
     )
 
     @BeforeEach
@@ -135,8 +135,8 @@ class StatisticsViewModelTest {
 
         val bbt = viewModel.uiState.value.bbtResult
         org.junit.jupiter.api.Assertions.assertNotNull(bbt)
-        org.junit.jupiter.api.Assertions.assertTrue(bbt?.isOvulationConfirmed == true)
-        assertEquals(14, bbt?.ovulationCycleDay)
+        org.junit.jupiter.api.Assertions.assertTrue(bbt?.hasTemperatureShift == true)
+        assertEquals(14, bbt?.shiftStartCycleDay)
     }
 }
 

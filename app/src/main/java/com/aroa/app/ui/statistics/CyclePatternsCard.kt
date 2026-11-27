@@ -188,12 +188,14 @@ fun CyclePatternsCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = anomaly.clinicalGuidance,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline
-                            )
+                            if (anomaly.clinicalGuidance.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = anomaly.clinicalGuidance,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                            }
                         }
                     }
                 }
@@ -204,7 +206,7 @@ fun CyclePatternsCard(
             // Recurring PMS Symptoms
             if (report.recurringSymptoms.isNotEmpty()) {
                 Text(
-                    text = "Recurring Luteal & PMS Symptoms",
+                    text = "Recurring symptoms near cycle end",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = AroaSunsetNectar
@@ -278,7 +280,7 @@ fun CyclePatternsCard(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "No severe pre-menstrual patterns or cycle irregularities detected across your recorded cycles. Your biological rhythm is consistent.",
+                        text = "No recurring pattern was found in the available entries.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

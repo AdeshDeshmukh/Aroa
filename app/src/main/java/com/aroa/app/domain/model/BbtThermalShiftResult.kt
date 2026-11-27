@@ -10,18 +10,18 @@ data class BbtDataPoint(
     val tempDisplay: Float,
     val unit: TemperatureUnit,
     val isPostShift: Boolean,
-    val isOvulationConfirmedDay: Boolean
+    val isShiftStartDay: Boolean
 )
 
 data class BbtThermalShiftResult(
     val dataPoints: List<BbtDataPoint> = emptyList(),
     val coverlineCelsius: Float? = null,
     val coverlineDisplay: Float? = null,
-    val ovulationConfirmedDate: LocalDate? = null,
-    val ovulationCycleDay: Int? = null,
-    val isOvulationConfirmed: Boolean = false,
-    val avgFollicularTemp: Float? = null,
-    val avgLutealTemp: Float? = null,
+    val shiftStartDate: LocalDate? = null,
+    val shiftStartCycleDay: Int? = null,
+    val hasTemperatureShift: Boolean = false,
+    val averageBeforeShift: Float? = null,
+    val averageAfterShift: Float? = null,
     val thermalShiftDelta: Float? = null,
     val unit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val cycleStartDate: LocalDate? = null

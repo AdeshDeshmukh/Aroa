@@ -28,17 +28,7 @@ class DailyLogRepositoryImpl constructor(
                 flowOf(null)
             } else {
                 symptomEntryDao.getEntriesForDailyLog(entity.id).map { entries ->
-                    DailyLog(
-                        id = entity.id,
-                        date = entity.date,
-                        notes = entity.notes,
-                        basalBodyTemperature = entity.basalBodyTemperature,
-                        weight = entity.weight,
-                        sleepHours = entity.sleepHours,
-                        sleepQuality = entity.sleepQuality?.let { runCatching { SleepQuality.valueOf(it) }.getOrNull() },
-                        waterIntakeMl = entity.waterIntakeMl,
-                        selectedSymptomOptionIds = entries.map { it.symptomOptionId }.toSet()
-                    )
+                    entity.asDailyLog(entries)
                 }
             }
         }
@@ -47,35 +37,26 @@ class DailyLogRepositoryImpl constructor(
     override suspend fun getDailyLogOnce(date: LocalDate): DailyLog? {
         val entity = dailyLogDao.getDailyLogForDate(date) ?: return null
         val entries = symptomEntryDao.getEntriesForDailyLogOnce(entity.id)
-        return DailyLog(
-            id = entity.id,
-            date = entity.date,
-            notes = entity.notes,
-            basalBodyTemperature = entity.basalBodyTemperature,
-            weight = entity.weight,
-            sleepHours = entity.sleepHours,
-            sleepQuality = entity.sleepQuality?.let { runCatching { SleepQuality.valueOf(it) }.getOrNull() },
-            waterIntakeMl = entity.waterIntakeMl,
-            selectedSymptomOptionIds = entries.map { it.symptomOptionId }.toSet()
-        )
+        return entity.asDailyLog(entries)
     }
 
     override fun getDailyLogsInRange(from: LocalDate, to: LocalDate): Flow<List<DailyLog>> {
-        return dailyLogDao.getDailyLogsInRange(from, to).map { list ->
-            list.map { entity ->
-                DailyLog(
-                    id = entity.id,
-                    date = entity.date,
-                    notes = entity.notes,
-                    basalBodyTemperature = entity.basalBodyTemperature,
-                    weight = entity.weight,
-                    sleepHours = entity.sleepHours,
-                    sleepQuality = entity.sleepQuality?.let { runCatching { SleepQuality.valueOf(it) }.getOrNull() },
-                    waterIntakeMl = entity.waterIntakeMl
-                )
-            }
+        return dailyLogDao.getDailyLogsInRange(from, to).map { rows ->
+            rows.map { it.log.asDailyLog(it.entries) }
         }
     }
+
+    private fun DailyLogEntity.asDailyLog(entries: List<SymptomEntryEntity>) = DailyLog(
+        id = id,
+        date = date,
+        notes = notes,
+        basalBodyTemperature = basalBodyTemperature,
+        weight = weight,
+        sleepHours = sleepHours,
+        sleepQuality = sleepQuality?.let { runCatching { SleepQuality.valueOf(it) }.getOrNull() },
+        waterIntakeMl = waterIntakeMl,
+        selectedSymptomOptionIds = entries.map { it.symptomOptionId }.toSet()
+    )
 
     override suspend fun toggleSymptom(date: LocalDate, symptomOptionId: String) {
         val log = getOrCreateDailyLogEntity(date)

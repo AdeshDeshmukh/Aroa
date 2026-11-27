@@ -5,13 +5,11 @@ import com.aroa.app.domain.model.Cycle
 import com.aroa.app.domain.model.DailyLog
 import com.aroa.app.domain.model.SymptomCategory
 import com.aroa.app.domain.model.SymptomOption
-import com.aroa.app.domain.model.UserProfile
 import com.aroa.app.domain.model.enums.CycleRegularity
-import com.aroa.app.domain.model.enums.GoalType
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.DailyLogRepository
 import com.aroa.app.domain.repository.SymptomRepository
-import com.aroa.app.domain.repository.UserProfileRepository
+import com.aroa.app.domain.repository.PeriodDayRepository
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -25,7 +23,7 @@ import java.time.LocalDate
 class GetClinicalReportUseCaseTest {
 
     private val cycleRepository = mockk<CycleRepository>()
-    private val userProfileRepository = mockk<UserProfileRepository>()
+    private val periodDayRepository = mockk<PeriodDayRepository>()
     private val dailyLogRepository = mockk<DailyLogRepository>()
     private val symptomRepository = mockk<SymptomRepository>()
 
@@ -37,7 +35,7 @@ class GetClinicalReportUseCaseTest {
     fun setUp() {
         useCase = GetClinicalReportUseCase(
             cycleRepository = cycleRepository,
-            userProfileRepository = userProfileRepository,
+            periodDayRepository = periodDayRepository,
             dailyLogRepository = dailyLogRepository,
             symptomRepository = symptomRepository
         )
@@ -61,9 +59,7 @@ class GetClinicalReportUseCaseTest {
         )
 
         every { cycleRepository.getAllCycles() } returns flowOf(listOf(cycle1, cycle2))
-        every { userProfileRepository.getUserProfile() } returns flowOf(
-            UserProfile(id = "u1", onboardingGoal = GoalType.TRACK_CYCLE, averageCycleLength = 28, averagePeriodDuration = 5)
-        )
+        every { periodDayRepository.getPeriodDaysBetween(any(), any()) } returns flowOf(emptyList())
         every { dailyLogRepository.getDailyLogsInRange(any(), any()) } returns flowOf(
             listOf(
                 DailyLog(id = "d1", date = LocalDate.of(2026, 9, 1), selectedSymptomOptionIds = setOf("opt_cramps")),
@@ -95,15 +91,17 @@ class GetClinicalReportUseCaseTest {
             val report = awaitItem()
 
             assertEquals(2, report.completedCycleCount)
-            assertEquals(28.0, report.averageCycleLength, 0.1)
-            assertEquals(5.0, report.averagePeriodDuration, 0.1)
+            assertEquals(28.0, checkNotNull(report.averageCycleLength), 0.1)
+            assertEquals(5.0, checkNotNull(report.averagePeriodDuration), 0.1)
             assertEquals(CycleRegularity.REGULAR, report.regularity)
             assertEquals(1, report.intermenstrualSpottingCount)
             assertEquals(2, report.cycleStrips.size)
 
             val cramps = report.topSymptoms.firstOrNull { it.symptomId == "opt_cramps" }
             assertNotNull(cramps)
-            assertEquals(2, cramps?.occurrences)
+            assertEquals(2, cramps?.loggedDays)
+            assertEquals(1, cramps?.affectedCycles)
+            assertEquals("Cycle days 1–2", cramps?.timingSummary)
 
             cancelAndIgnoreRemainingEvents()
         }

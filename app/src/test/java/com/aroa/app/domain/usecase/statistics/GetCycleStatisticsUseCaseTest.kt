@@ -87,5 +87,36 @@ class GetCycleStatisticsUseCaseTest {
         // Chart points should still show c2 with isExcluded = true
         assertTrue(stats.chartPoints.any { it.isExcluded })
     }
+
+    @Test
+    fun `all exclusions keep the chart and leave estimates unavailable`() = runTest {
+        val start = LocalDate.of(2026, 9, 1)
+        coEvery { cycleRepository.getAllCycles() } returns flowOf(listOf(
+            Cycle("excluded", start, start.plusDays(27), 28, periodDuration = 5, isExcludedFromCalculations = true)
+        ))
+
+        val stats = useCase(TimeWindow.SIX_MONTHS, start.plusDays(28)).first()
+
+        org.junit.jupiter.api.Assertions.assertNull(stats.averageCycleLength)
+        org.junit.jupiter.api.Assertions.assertNull(stats.averagePeriodDuration)
+        org.junit.jupiter.api.Assertions.assertNull(stats.regularity)
+        assertEquals(1, stats.completedCycleCount)
+        assertEquals(0, stats.usableCycleCount)
+        assertTrue(stats.chartPoints.single().isExcluded)
+    }
+
+    @Test
+    fun `weighted lengths and bleeding means report their separate sample sizes`() = runTest {
+        val start = LocalDate.of(2025, 1, 1)
+        coEvery { cycleRepository.getAllCycles() } returns flowOf((0..6).map { index ->
+            val date = start.plusDays(index * 28L)
+            Cycle("cycle-$index", date, date.plusDays(27), 28, periodDuration = if (index < 2) 5 else null)
+        })
+
+        val stats = useCase(TimeWindow.ALL_TIME, start.plusYears(1)).first()
+        assertEquals(7, stats.usableCycleCount)
+        assertEquals(6, stats.lengthSampleCount)
+        assertEquals(2, stats.durationSampleCount)
+    }
 }
 

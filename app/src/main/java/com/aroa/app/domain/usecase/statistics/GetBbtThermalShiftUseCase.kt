@@ -9,11 +9,11 @@ import com.aroa.app.domain.repository.DailyLogRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 private data class BbtCycleParams(
-    val cycleStart: LocalDate,
+    val cycleStart: LocalDate?,
     val cycleEnd: LocalDate,
     val unit: TemperatureUnit
 )
@@ -33,23 +33,23 @@ class GetBbtThermalShiftUseCase(
             userPreferencesDataStore.temperatureUnit
         ) { currentCycle, allCycles, unit ->
             // Use current active cycle or most recent recorded cycle
-            val activeCycle = currentCycle ?: allCycles.maxByOrNull { it.startDate }
-            val cycleStart = activeCycle?.startDate ?: today.minusDays(28)
-            val cycleEnd = activeCycle?.endDate ?: today
+            val activeCycle = currentCycle?.takeIf { it.startDate <= today }
+                ?: allCycles.filter { it.startDate <= today }.maxByOrNull { it.startDate }
+            val cycleStart = activeCycle?.startDate
+            val cycleEnd = activeCycle?.endDate?.coerceAtMost(today) ?: today
 
             BbtCycleParams(cycleStart, cycleEnd, unit)
         }.flatMapLatest { params ->
-            dailyLogRepository.getDailyLogsInRange(params.cycleStart, params.cycleEnd).flatMapLatest { logs ->
+            dailyLogRepository.getDailyLogsInRange(params.cycleStart ?: today.minusDays(27), params.cycleEnd).map { logs ->
                 val bbtPairs = logs
                     .filter { it.basalBodyTemperature != null }
                     .map { Pair(it.date, it.basalBodyTemperature!!) }
 
-                val result = BbtThermalShiftCalculator.calculate(
+                BbtThermalShiftCalculator.calculate(
                     rawLogs = bbtPairs,
                     cycleStartDate = params.cycleStart,
                     unit = params.unit
                 )
-                flowOf(result)
             }
         }
     }

@@ -5,8 +5,10 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.aroa.app.data.local.db.entity.DailyLogEntity
+import com.aroa.app.data.local.db.entity.DailyLogWithSymptoms
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -19,8 +21,9 @@ interface DailyLogDao {
     @Query("SELECT * FROM daily_log WHERE date = :date LIMIT 1")
     fun observeDailyLogForDate(date: LocalDate): Flow<DailyLogEntity?>
 
+    @Transaction
     @Query("SELECT * FROM daily_log WHERE date BETWEEN :from AND :to ORDER BY date DESC")
-    fun getDailyLogsInRange(from: LocalDate, to: LocalDate): Flow<List<DailyLogEntity>>
+    fun getDailyLogsInRange(from: LocalDate, to: LocalDate): Flow<List<DailyLogWithSymptoms>>
 
     @Insert
     suspend fun insertNew(dailyLog: DailyLogEntity)

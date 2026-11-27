@@ -47,10 +47,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.aroa.app.R
 import com.aroa.app.ui.common.MedicalDisclaimerCard
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.format.DateTimeFormatter
@@ -240,7 +242,7 @@ fun ClinicianGlanceScreen(
                             // Cycle Length
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = String.format(Locale.US, "%.1f d", summary.averageCycleLength),
+                                    text = summary.averageCycleLength?.let { String.format(Locale.US, "%.1f d", it) } ?: "Unavailable",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -251,7 +253,7 @@ fun ClinicianGlanceScreen(
                                     color = MaterialTheme.colorScheme.outline
                                 )
                                 Text(
-                                    text = String.format(Locale.US, "±%.1fd SD", summary.cycleLengthVariance),
+                                    text = summary.cycleLengthVariance?.let { String.format(Locale.US, "±%.1f d SD", it) } ?: "${summary.completedCycleCount} usable cycles",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -260,7 +262,7 @@ fun ClinicianGlanceScreen(
                             // Bleeding Duration
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = String.format(Locale.US, "%.1f d", summary.averagePeriodDuration),
+                                    text = summary.averagePeriodDuration?.let { String.format(Locale.US, "%.1f d", it) } ?: "Unavailable",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
@@ -271,7 +273,7 @@ fun ClinicianGlanceScreen(
                                     color = MaterialTheme.colorScheme.outline
                                 )
                                 Text(
-                                    text = "Spotting: ${summary.intermenstrualSpottingCount}",
+                                    text = "${summary.intermenstrualSpottingCount} spotting days",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.outline
                                 )
@@ -286,7 +288,7 @@ fun ClinicianGlanceScreen(
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
                                 ) {
                                     Text(
-                                        text = summary.regularity.name,
+                                        text = summary.regularity?.name?.replace('_', ' ') ?: "Insufficient data",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -316,11 +318,16 @@ fun ClinicianGlanceScreen(
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Range: ${summary.minCycleLength}–${summary.maxCycleLength} days",
+                                text = summary.minCycleLength?.let { "Range $it–${summary.maxCycleLength} days" }
+                                    ?: "Cycle length range unavailable",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
                         }
+                        Text(
+                            stringResource(R.string.stats_measurement_samples, summary.lengthSampleCount, summary.durationSampleCount),
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
 
@@ -365,7 +372,7 @@ fun ClinicianGlanceScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = strip.monthLabel,
+                                        text = if (strip.isExcluded) "${strip.monthLabel}\nExcluded" else strip.monthLabel,
                                         style = MaterialTheme.typography.bodySmall,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.width(75.dp)
@@ -380,7 +387,11 @@ fun ClinicianGlanceScreen(
                                             .background(MaterialTheme.colorScheme.surfaceVariant)
                                     ) {
                                         // Bleeding bar (Red)
-                                        val bleedFraction = (strip.periodDuration.toFloat() / strip.cycleLength.toFloat()).coerceIn(0.1f, 0.5f)
+                                        val periodDays = strip.periodDuration
+                                        val cycleDays = strip.cycleLength
+                                        val bleedFraction = if (periodDays != null && cycleDays != null) {
+                                            (periodDays.toFloat() / cycleDays).coerceIn(0f, 1f)
+                                        } else 0f
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth(fraction = bleedFraction)
@@ -392,7 +403,7 @@ fun ClinicianGlanceScreen(
 
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        text = "${strip.cycleLength}d (${strip.periodDuration}d bleed)",
+                                        text = "${strip.cycleLength?.let { "${it}d" } ?: "—"} (${strip.periodDuration?.let { "${it}d flow" } ?: "no duration"})",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.outline,
                                         modifier = Modifier.width(95.dp)
@@ -420,7 +431,7 @@ fun ClinicianGlanceScreen(
                                         .background(MaterialTheme.colorScheme.surfaceVariant)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Follicular & Luteal Phase", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                Text("Recorded cycle length", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                             }
                         }
                     }
@@ -454,7 +465,7 @@ fun ClinicianGlanceScreen(
 
                         if (summary.topSymptoms.isEmpty()) {
                             Text(
-                                text = "No physical symptoms logged during this period.",
+                                text = "No symptoms logged in this date range.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -474,7 +485,7 @@ fun ClinicianGlanceScreen(
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         Text(
-                                            text = symp.typicalTimingPhase,
+                                            text = symp.timingSummary,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary
                                         )
@@ -486,7 +497,7 @@ fun ClinicianGlanceScreen(
                                             .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Text(
-                                            text = "${symp.occurrences} times",
+                                            text = symp.frequencyLabel,
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
