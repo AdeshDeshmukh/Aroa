@@ -9,7 +9,9 @@ import com.aroa.app.domain.model.PeriodPrediction
 import com.aroa.app.domain.model.PostpartumStatus
 import com.aroa.app.domain.model.PregnancyStatus
 import com.aroa.app.domain.model.enums.CyclePhase
+import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.model.enums.TrackingMode
+import com.aroa.app.domain.model.preferredByDate
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.PeriodDayRepository
 import com.aroa.app.domain.repository.UserProfileRepository
@@ -31,7 +33,8 @@ data class DashboardData(
     val hormonalInsight: DailyHormonalInsight? = null,
     val trackingMode: TrackingMode = TrackingMode.MENSTRUAL,
     val pregnancyStatus: PregnancyStatus? = null,
-    val postpartumStatus: PostpartumStatus? = null
+    val postpartumStatus: PostpartumStatus? = null,
+    val loggedFlowIntensity: FlowIntensity? = null
 )
 
 class GetDashboardDataUseCase(
@@ -47,8 +50,9 @@ class GetDashboardDataUseCase(
             cycleRepository.observeCurrentCycle(),
             cycleRepository.getAllCycles(),
             userProfileRepository.getUserProfile(),
-            userPreferencesDataStore.userPreferences
-        ) { currentCycle, allCycles, userProfile, prefs ->
+            userPreferencesDataStore.userPreferences,
+            periodDayRepository.getPeriodDaysBetween(today, today)
+        ) { currentCycle, allCycles, userProfile, prefs, todayPeriods ->
             val fallbackCycleLength = userProfile?.averageCycleLength ?: 28
             val fallbackPeriodDuration = userProfile?.averagePeriodDuration ?: 5
             val lutealPhaseLength = prefs.lutealPhaseLength
@@ -62,8 +66,8 @@ class GetDashboardDataUseCase(
             val currentCyclePeriodDuration = currentCycle?.periodDuration ?: fallbackPeriodDuration
 
             // Check if user logged bleeding for today
-            val todayPeriod = periodDayRepository.getPeriodDayByDate(today)
-            val isBleeding = todayPeriod != null
+            val todayFlow = todayPeriods.preferredByDate(allCycles)[today]?.flowIntensity
+            val isBleeding = todayFlow != null
 
             // Predict next period
             val prediction = CycleCalculator.predictNextPeriod(
@@ -124,7 +128,8 @@ class GetDashboardDataUseCase(
                         hormonalInsight = insight,
                         trackingMode = TrackingMode.PREGNANCY,
                         pregnancyStatus = pregnancyStatus,
-                        postpartumStatus = null
+                        postpartumStatus = null,
+                        loggedFlowIntensity = todayFlow
                     )
                 }
                 TrackingMode.POSTPARTUM -> {
@@ -153,7 +158,8 @@ class GetDashboardDataUseCase(
                         hormonalInsight = insight,
                         trackingMode = TrackingMode.POSTPARTUM,
                         pregnancyStatus = null,
-                        postpartumStatus = postpartumStatus
+                        postpartumStatus = postpartumStatus,
+                        loggedFlowIntensity = todayFlow
                     )
                 }
                 TrackingMode.MENSTRUAL -> {
@@ -178,7 +184,8 @@ class GetDashboardDataUseCase(
                         hormonalInsight = insight,
                         trackingMode = TrackingMode.MENSTRUAL,
                         pregnancyStatus = null,
-                        postpartumStatus = null
+                        postpartumStatus = null,
+                        loggedFlowIntensity = todayFlow
                     )
                 }
             }

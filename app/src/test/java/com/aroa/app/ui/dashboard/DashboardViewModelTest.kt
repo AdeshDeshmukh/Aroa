@@ -1,10 +1,15 @@
 package com.aroa.app.ui.dashboard
 
+import com.aroa.app.domain.model.Cycle
+import com.aroa.app.domain.model.PeriodDay
 import com.aroa.app.domain.model.enums.CyclePhase
 import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.usecase.calendar.LogPeriodDayUseCase
+import com.aroa.app.domain.usecase.calendar.LogPeriodResult
 import com.aroa.app.domain.usecase.dashboard.DashboardData
 import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
+import com.aroa.app.ui.animation.CeremonyType
+import com.aroa.app.ui.calendar.PeriodEditOutcome
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -19,6 +24,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -49,6 +55,7 @@ class DashboardViewModelTest {
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        coEvery { logPeriodDayUseCase(any(), any(), any()) } returns savedFlow(FlowIntensity.MEDIUM)
         coEvery { getDashboardDataUseCase.invoke(any()) } returns flowOf(mockDashboardData)
         coEvery { getSleepCycleTrendsUseCase.invoke(any(), any()) } returns flowOf(
             com.aroa.app.domain.model.sleep.SleepCycleTrendData(
@@ -132,6 +139,38 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun `dashboard waits for an actual short cycle commit before celebrating`() = runTest {
+        coEvery { logPeriodDayUseCase(any(), FlowIntensity.HEAVY, false) } returns LogPeriodResult.ShortCycleWarning(12)
+        coEvery { logPeriodDayUseCase(any(), FlowIntensity.HEAVY, true) } returns savedFlow(FlowIntensity.HEAVY, true)
+
+        viewModel.onOpenPeriodLogSheet()
+        viewModel.onSavePeriodLog(FlowIntensity.HEAVY)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(12, viewModel.periodEdits.value.pending?.daysElapsed)
+        assertNull(viewModel.periodEdits.value.outcome)
+        assertNull(viewModel.uiState.value.activeCeremony)
+
+        viewModel.onConfirmShortCycle()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertNull(viewModel.periodEdits.value.pending)
+        assertEquals(PeriodEditOutcome.SAVED, viewModel.periodEdits.value.outcome)
+        assertEquals(CeremonyType.PERIOD_START, viewModel.uiState.value.activeCeremony)
+    }
+
+    @Test
+    fun `a failed dashboard write keeps the sheet open and shows failure without a ceremony`() = runTest {
+        coEvery { logPeriodDayUseCase(any(), any(), any()) } throws IllegalStateException("Synthetic storage failure")
+
+        viewModel.onOpenPeriodLogSheet()
+        viewModel.onSavePeriodLog(FlowIntensity.HEAVY)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isPeriodLogSheetOpen)
+        assertEquals(PeriodEditOutcome.FAILED, viewModel.periodEdits.value.outcome)
+        assertNull(viewModel.uiState.value.activeCeremony)
+    }
+
+    @Test
     fun `uiState emits hormonalInsight when provided by GetDashboardDataUseCase`() = runTest {
         val mockInsight = com.aroa.app.domain.model.DailyHormonalInsight(
             cycleDay = 12,
@@ -162,6 +201,12 @@ class DashboardViewModelTest {
         org.junit.jupiter.api.Assertions.assertNotNull(insight)
         assertEquals("Follicular Awakening", insight?.subPhaseTitle)
         assertEquals(65, insight?.hormonalLevels?.estrogenPercent)
+    }
+
+    private fun savedFlow(intensity: FlowIntensity, started: Boolean = false): LogPeriodResult.Success {
+        val date = LocalDate.now()
+        val cycle = Cycle("synthetic-cycle", date)
+        return LogPeriodResult.Success(cycle, PeriodDay("synthetic-day", cycle.id, date, intensity), started)
     }
 }
 

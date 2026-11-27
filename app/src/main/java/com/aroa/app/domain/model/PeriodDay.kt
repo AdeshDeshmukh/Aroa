@@ -9,3 +9,10 @@ data class PeriodDay(
     val date: LocalDate,
     val flowIntensity: FlowIntensity
 )
+
+internal fun List<PeriodDay>.preferredByDate(cycles: List<Cycle>): Map<LocalDate, PeriodDay> {
+    val starts = cycles.associate { it.id to it.startDate }
+    return sortedWith(compareBy<PeriodDay> { day ->
+        starts[day.cycleId]?.takeIf { it <= day.date } ?: LocalDate.MIN
+    }.thenBy { it.id }).associateBy { it.date }
+}

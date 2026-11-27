@@ -6,12 +6,12 @@ import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.calculator.CycleCalculator
 import com.aroa.app.domain.model.Cycle
 import com.aroa.app.domain.model.PeriodDay
+import com.aroa.app.domain.model.preferredByDate
 import com.aroa.app.domain.model.enums.CyclePhase
 import com.aroa.app.domain.model.enums.FlowIntensity
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.PeriodDayRepository
 import com.aroa.app.domain.usecase.calendar.LogPeriodDayUseCase
-import com.aroa.app.domain.usecase.calendar.LogPeriodResult
 import com.aroa.app.domain.usecase.calendar.RemovePeriodDayUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,7 +27,7 @@ import java.time.YearMonth
 class CalendarViewModel(
     private val cycleRepository: CycleRepository,
     private val periodDayRepository: PeriodDayRepository,
-    private val logPeriodDayUseCase: LogPeriodDayUseCase,
+    logPeriodDayUseCase: LogPeriodDayUseCase,
     private val removePeriodDayUseCase: RemovePeriodDayUseCase,
     private val userPreferencesDataStore: UserPreferencesDataStore? = null
 ) : ViewModel() {
@@ -36,8 +36,10 @@ class CalendarViewModel(
     private val _selectedDate = MutableStateFlow(LocalDate.now())
     private val _isPeriodLogSheetOpen = MutableStateFlow(false)
     private val _isDayDetailSheetOpen = MutableStateFlow(false)
-    private val _shortCycleWarningDays = MutableStateFlow<Int?>(null)
-    private val _pendingFlowToConfirm = MutableStateFlow<FlowIntensity?>(null)
+    private val periodEditor = PeriodEditController(viewModelScope, logPeriodDayUseCase) {
+        _isPeriodLogSheetOpen.value = false
+    }
+    internal val periodEdits = periodEditor.state
 
     private data class CalendarDateState(
         val yearMonth: YearMonth,
@@ -48,21 +50,7 @@ class CalendarViewModel(
         CalendarDateState(ym, sd)
     }
 
-    private data class CalendarDialogState(
-        val isPeriodLogOpen: Boolean,
-        val isDayDetailOpen: Boolean,
-        val warningDays: Int?,
-        val pendingFlow: FlowIntensity?
-    )
-
-    private val _dialogState = combine(
-        _isPeriodLogSheetOpen,
-        _isDayDetailSheetOpen,
-        _shortCycleWarningDays,
-        _pendingFlowToConfirm
-    ) { periodLogOpen, dayDetailOpen, warn, flow ->
-        CalendarDialogState(periodLogOpen, dayDetailOpen, warn, flow)
-    }
+    private val _dialogState = combine(_isPeriodLogSheetOpen, _isDayDetailSheetOpen, ::Pair)
 
     private val userPreferencesFlow = userPreferencesDataStore?.userPreferences ?: flowOf(null)
 
@@ -75,17 +63,18 @@ class CalendarViewModel(
     ) { dateState, dialogState, periodDays, cycles, preferences ->
         val suppressFertility = preferences?.suppressFertilityEstimates ?: false
         val lutealPhase = preferences?.lutealPhaseLength ?: 14
+        val observedPeriods = periodDays.preferredByDate(cycles)
 
         val daysMap = buildCalendarDaysMap(
             yearMonth = dateState.yearMonth,
-            periodDays = periodDays,
+            observedPeriods = observedPeriods,
             cycles = cycles,
             selectedDate = dateState.selectedDate,
             suppressFertility = suppressFertility,
             lutealPhaseLength = lutealPhase
         )
 
-        val selectedPeriod = periodDays.firstOrNull { it.date == dateState.selectedDate }
+        val selectedPeriod = observedPeriods[dateState.selectedDate]
         val selectedCycleNumber = computeCycleDayNumber(dateState.selectedDate, cycles)
         val selectedDayState = daysMap[dateState.selectedDate]
 
@@ -98,10 +87,8 @@ class CalendarViewModel(
             selectedDayPhase = selectedDayState?.cyclePhase,
             selectedDayIsOvulation = selectedDayState?.isOvulationPredicted ?: false,
             selectedDayIsFertile = selectedDayState?.isFertileWindow ?: false,
-            isPeriodLogSheetOpen = dialogState.isPeriodLogOpen,
-            isDayDetailSheetOpen = dialogState.isDayDetailOpen,
-            shortCycleWarningDays = dialogState.warningDays,
-            pendingFlowToConfirm = dialogState.pendingFlow,
+            isPeriodLogSheetOpen = dialogState.first,
+            isDayDetailSheetOpen = dialogState.second,
             isFertilitySuppressed = suppressFertility
         )
     }.stateIn(
@@ -145,56 +132,28 @@ class CalendarViewModel(
         _isPeriodLogSheetOpen.value = false
     }
 
-    fun onSavePeriodLog(intensity: FlowIntensity) {
-        viewModelScope.launch {
-            val date = _selectedDate.value
-            when (val result = logPeriodDayUseCase(date, intensity, forceCreateCycle = false)) {
-                is LogPeriodResult.Success -> {
-                    _isPeriodLogSheetOpen.value = false
-                }
-                is LogPeriodResult.ShortCycleWarning -> {
-                    _isPeriodLogSheetOpen.value = false
-                    _shortCycleWarningDays.value = result.daysElapsed
-                    _pendingFlowToConfirm.value = intensity
-                }
-            }
-        }
+    fun onSavePeriodLog(intensity: FlowIntensity) = periodEditor.log(_selectedDate.value, intensity)
+
+    fun onConfirmShortCycle() = periodEditor.confirm(asSpotting = false)
+
+    fun onLogSpotting() = periodEditor.confirm(asSpotting = true)
+
+    fun onDismissShortCycleWarning() = periodEditor.dismissWarning()
+
+    fun onRemovePeriodLog() = periodEditor.remove(_selectedDate.value, removePeriodDayUseCase) {
+        _isPeriodLogSheetOpen.value = false
     }
 
-    fun onConfirmShortCycle() {
-        val pendingIntensity = _pendingFlowToConfirm.value ?: return
-        viewModelScope.launch {
-            logPeriodDayUseCase(
-                date = _selectedDate.value,
-                flowIntensity = pendingIntensity,
-                forceCreateCycle = true
-            )
-            _shortCycleWarningDays.value = null
-            _pendingFlowToConfirm.value = null
-        }
-    }
-
-    fun onDismissShortCycleWarning() {
-        _shortCycleWarningDays.value = null
-        _pendingFlowToConfirm.value = null
-    }
-
-    fun onRemovePeriodLog() {
-        viewModelScope.launch {
-            removePeriodDayUseCase(_selectedDate.value)
-            _isPeriodLogSheetOpen.value = false
-        }
-    }
+    fun onUndoPeriodEdit() = periodEditor.undo()
 
     private fun buildCalendarDaysMap(
         yearMonth: YearMonth,
-        periodDays: List<PeriodDay>,
+        observedPeriods: Map<LocalDate, PeriodDay>,
         cycles: List<Cycle>,
         selectedDate: LocalDate,
         suppressFertility: Boolean,
         lutealPhaseLength: Int
     ): Map<LocalDate, CalendarDayState> {
-        val periodMap = periodDays.associateBy { it.date }
         val today = LocalDate.now()
         val result = mutableMapOf<LocalDate, CalendarDayState>()
 
@@ -214,7 +173,7 @@ class CalendarViewModel(
 
         var date = startScan
         while (!date.isAfter(endScan)) {
-            val period = periodMap[date]
+            val period = observedPeriods[date]
             val isBleedingLogged = period != null
             val cycleNumber = computeCycleDayNumber(date, cycles)
 

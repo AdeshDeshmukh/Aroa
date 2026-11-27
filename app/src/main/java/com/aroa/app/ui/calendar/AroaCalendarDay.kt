@@ -58,6 +58,9 @@ fun AroaCalendarDay(
     )
 
     val isFlowLogged = state.flowIntensity != null
+    val flowDescription = state.flowIntensity?.let {
+        stringResource(R.string.calendar_logged_flow, stringResource(it.labelResource))
+    } ?: if (state.isPeriodPredicted) stringResource(R.string.calendar_predicted_period) else null
 
     val flowColor = when (state.flowIntensity) {
         FlowIntensity.SPOTTING -> AroaMauve.copy(alpha = 0.5f)
@@ -88,7 +91,7 @@ fun AroaCalendarDay(
         modifier = modifier
             .aspectRatio(1f)
             .padding(vertical = 2.dp)
-            .semantics { contentDescription = dayDescription },
+            .semantics { contentDescription = listOfNotNull(dayDescription, flowDescription).joinToString(". ") },
         contentAlignment = Alignment.Center
     ) {
         // 1. Continuous Connected Fertile Window Strip Layer
