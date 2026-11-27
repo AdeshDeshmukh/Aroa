@@ -69,10 +69,8 @@ import com.aroa.app.domain.model.enums.TrackingMode
 import androidx.compose.ui.unit.dp
 import com.aroa.app.R
 import com.aroa.app.domain.model.enums.TemperatureUnit
-import com.aroa.app.ui.auth.CloudBackupSettingsCard
 import com.aroa.app.ui.common.MedicalDisclaimerCard
 import com.aroa.app.ui.medication.PillTrackerCard
-import com.aroa.app.ui.partner.PartnerSharingSettingsCard
 import com.aroa.app.ui.reminder.DiscreetModePrivacyCard
 import com.aroa.app.ui.reminder.ReminderCard
 import com.aroa.app.ui.reminder.ReminderViewModel
@@ -95,20 +93,12 @@ fun SettingsScreen(
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        uri?.let {
-            try {
-                context.contentResolver.openOutputStream(it)?.use { outputStream ->
-                    uiState.exportedJson?.let { json ->
-                        outputStream.write(json.toByteArray(Charsets.UTF_8))
-                    }
-                }
-                Toast.makeText(context, "Encrypted backup saved securely.", Toast.LENGTH_LONG).show()
-            } catch (e: Exception) {
-                Toast.makeText(context, "Export failed: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
-            } finally {
-                viewModel.clearExportedDataNotice()
-            }
-        } ?: viewModel.clearExportedDataNotice()
+        if (uri == null) {
+            viewModel.cancelExport()
+        } else {
+            val resolver = context.applicationContext.contentResolver
+            viewModel.saveExport { resolver.openOutputStream(uri) }
+        }
     }
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -130,12 +120,21 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(uiState.exportedJson) {
-        val exported = uiState.exportedJson
-        if (exported != null) {
+    LaunchedEffect(uiState.exportPickerPending) {
+        if (uiState.exportPickerPending && viewModel.takeExportPickerRequest()) {
             val fileName = "aroa_backup_${System.currentTimeMillis()}.json"
             exportLauncher.launch(fileName)
         }
+    }
+
+    LaunchedEffect(uiState.exportResult) {
+        val message = when (uiState.exportResult) {
+            HealthDataExportResult.SAVED -> R.string.health_data_export_saved
+            HealthDataExportResult.FAILED -> R.string.health_data_export_failed
+            null -> return@LaunchedEffect
+        }
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        viewModel.clearExportResult()
     }
 
     LaunchedEffect(uiState.isDataDeleted) {
@@ -172,26 +171,6 @@ fun SettingsScreen(
             )
         }
 
-        // Section: Cloud Backup & Authentication Gateway
-        CloudBackupSettingsCard(
-            authMode = uiState.authMode,
-            userEmail = uiState.userEmail,
-            cloudBackupEnabled = uiState.cloudBackupEnabled,
-            lastBackupTimestamp = uiState.lastCloudBackupTimestamp,
-            onSignInWithGoogle = {
-                viewModel.setAuthMode("GOOGLE", "connected.user@gmail.com")
-                Toast.makeText(context, "Connected with Google Account", Toast.LENGTH_SHORT).show()
-            },
-            onBackupNow = {
-                viewModel.backupToCloudNow()
-                Toast.makeText(context, "Encrypted backup synced to cloud", Toast.LENGTH_SHORT).show()
-            },
-            onDisconnect = {
-                viewModel.disconnectCloudAccount()
-                Toast.makeText(context, "Cloud account disconnected. App in offline mode.", Toast.LENGTH_SHORT).show()
-            }
-        )
-
         // Section: Medications & Birth Control
         PillTrackerCard(
             currentDay = uiState.pillPackCurrentDay,
@@ -199,30 +178,6 @@ fun SettingsScreen(
             isTakenToday = uiState.isPillTakenToday,
             onMarkTaken = { taken ->
                 viewModel.setPillTakenToday(taken)
-            }
-        )
-
-        // Section: End-to-End Encrypted Partner Sharing
-        PartnerSharingSettingsCard(
-            partnerConnected = uiState.partnerConnected,
-            partnerName = uiState.partnerName,
-            partnerPairingCode = uiState.partnerPairingCode,
-            sharePhase = uiState.partnerShareCyclePhase,
-            shareMood = uiState.partnerShareMood,
-            shareSymptoms = uiState.partnerShareSymptoms,
-            onPermissionsChanged = { phase, mood, symptoms ->
-                viewModel.setPartnerPermissions(phase, mood, symptoms)
-            },
-            onConnectPartner = { name, code ->
-                viewModel.connectPartner(name, code)
-                Toast.makeText(context, "Securely paired with partner", Toast.LENGTH_SHORT).show()
-            },
-            onDisconnectPartner = {
-                viewModel.disconnectPartner()
-                Toast.makeText(context, "Partner disconnected", Toast.LENGTH_SHORT).show()
-            },
-            onGenerateCode = {
-                viewModel.generatePairingCode()
             }
         )
 
@@ -672,17 +627,24 @@ fun SettingsScreen(
             icon = Icons.Default.Security
         ) {
             Text(
-                text = stringResource(R.string.privacy_guarantee),
+                text = stringResource(R.string.settings_remote_sharing_unavailable),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Export Backup Button
+            Text(
+                text = stringResource(R.string.health_data_export_format),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
             OutlinedButton(
                 onClick = { viewModel.exportData() },
-                enabled = !uiState.isExporting && !uiState.isImporting,
+                enabled = !uiState.isExporting && !uiState.isImporting && uiState.exportedJson == null,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
@@ -692,7 +654,7 @@ fun SettingsScreen(
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Exporting Backup...")
+                    Text(stringResource(R.string.health_data_export_preparing))
                 } else {
                     Icon(
                         imageVector = Icons.Default.Download,
@@ -711,7 +673,7 @@ fun SettingsScreen(
                 onClick = {
                     importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
                 },
-                enabled = !uiState.isImporting && !uiState.isExporting,
+                enabled = !uiState.isImporting && !uiState.isExporting && uiState.exportedJson == null,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {

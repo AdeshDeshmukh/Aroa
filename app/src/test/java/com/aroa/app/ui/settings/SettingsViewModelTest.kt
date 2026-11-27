@@ -11,6 +11,7 @@ import com.aroa.app.domain.usecase.settings.RestoreResult
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -56,7 +58,8 @@ class SettingsViewModelTest {
             userPreferencesDataStore = userPreferencesDataStore,
             deleteAllDataUseCase = deleteAllDataUseCase,
             exportEncryptedBackupUseCase = exportEncryptedBackupUseCase,
-            importEncryptedBackupUseCase = importEncryptedBackupUseCase
+            importEncryptedBackupUseCase = importEncryptedBackupUseCase,
+            exportDispatcher = testDispatcher
         )
     }
 
@@ -112,7 +115,55 @@ class SettingsViewModelTest {
             val state = expectMostRecentItem()
             assertFalse(state.isExporting)
             assertEquals("{\"version\":1}", state.exportedJson)
+            assertTrue(viewModel.takeExportPickerRequest())
+            assertFalse(viewModel.takeExportPickerRequest())
+            assertEquals("{\"version\":1}", viewModel.uiState.value.exportedJson)
         }
+    }
+
+    @Test
+    fun `successful export clears the payload and reports that the file was saved`() = runTest {
+        val json = "{\"version\":1}"
+        coEvery { exportEncryptedBackupUseCase() } returns json
+        viewModel.exportData()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.takeExportPickerRequest())
+
+        val destination = ByteArrayOutputStream()
+        viewModel.saveExport { destination }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(json, destination.toByteArray().toString(Charsets.UTF_8))
+        assertEquals(HealthDataExportResult.SAVED, viewModel.uiState.value.exportResult)
+        assertNull(viewModel.uiState.value.exportedJson)
+    }
+
+    @Test
+    fun `unavailable export destination reports failure instead of success`() = runTest {
+        coEvery { exportEncryptedBackupUseCase() } returns "{\"version\":1}"
+        viewModel.exportData()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(viewModel.takeExportPickerRequest())
+
+        viewModel.saveExport { null }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(HealthDataExportResult.FAILED, viewModel.uiState.value.exportResult)
+        assertFalse(viewModel.uiState.value.isExporting)
+        assertNull(viewModel.uiState.value.exportedJson)
+    }
+
+    @Test
+    fun `cancelled picker clears the pending export without reporting a save`() = runTest {
+        coEvery { exportEncryptedBackupUseCase() } returns "{\"version\":1}"
+        viewModel.exportData()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.cancelExport()
+
+        assertFalse(viewModel.takeExportPickerRequest())
+        assertNull(viewModel.uiState.value.exportedJson)
+        assertNull(viewModel.uiState.value.exportResult)
     }
 
     @Test
@@ -129,13 +180,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun `setAuthMode updates preferences datastore`() = runTest(testDispatcher) {
-        viewModel.setAuthMode("GOOGLE", "test@gmail.com")
-        testDispatcher.scheduler.advanceUntilIdle()
-        coVerify { userPreferencesDataStore.setAuthMode("GOOGLE", "test@gmail.com") }
-    }
-
-    @Test
     fun `setPillTrackerEnabled updates preferences datastore`() = runTest(testDispatcher) {
         viewModel.setPillTrackerEnabled(true)
         testDispatcher.scheduler.advanceUntilIdle()
@@ -147,36 +191,6 @@ class SettingsViewModelTest {
         viewModel.setSuppressFertilityEstimates(true)
         testDispatcher.scheduler.advanceUntilIdle()
         coVerify { userPreferencesDataStore.setSuppressFertilityEstimates(true) }
-    }
-
-    @Test
-    fun `connectPartner updates preferences datastore with partner credentials`() = runTest(testDispatcher) {
-        viewModel.connectPartner("Alex", "AROA-XYZ123")
-        testDispatcher.scheduler.advanceUntilIdle()
-        coVerify { userPreferencesDataStore.setPartnerConnection(true, "Alex", "AROA-XYZ123") }
-    }
-
-    @Test
-    fun `disconnectPartner invokes disconnect on preferences datastore`() = runTest(testDispatcher) {
-        viewModel.disconnectPartner()
-        testDispatcher.scheduler.advanceUntilIdle()
-        coVerify { userPreferencesDataStore.disconnectPartner() }
-    }
-
-    @Test
-    fun `setPartnerPermissions updates phase mood and symptoms flags`() = runTest(testDispatcher) {
-        viewModel.setPartnerPermissions(sharePhase = true, shareMood = false, shareSymptoms = true)
-        testDispatcher.scheduler.advanceUntilIdle()
-        coVerify { userPreferencesDataStore.setPartnerPermissions(true, false, true) }
-    }
-
-    @Test
-    fun `generatePairingCode generates code starting with AROA prefix`() = runTest(testDispatcher) {
-        val code = viewModel.generatePairingCode()
-        testDispatcher.scheduler.advanceUntilIdle()
-        assertTrue(code.startsWith("AROA-"))
-        assertEquals(11, code.length) // "AROA-" (5) + 6 chars = 11
-        coVerify { userPreferencesDataStore.setPartnerConnection(false, "", code) }
     }
 
     @Test
