@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <!-- Exclude database and shared preferences from legacy full backup -->
-    <exclude domain="database" path="aroa.db" />
-    <exclude domain="database" path="aroa.db-shm" />
-    <exclude domain="database" path="aroa.db-wal" />
+    <exclude domain="database" path="." />
     <exclude domain="sharedpref" path="." />
+    <exclude domain="file" path="datastore" />
 </full-backup-content>

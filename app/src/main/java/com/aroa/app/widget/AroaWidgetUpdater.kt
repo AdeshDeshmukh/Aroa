@@ -9,7 +9,7 @@ import android.widget.RemoteViews
 import com.aroa.app.MainActivity
 import com.aroa.app.R
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
-import com.aroa.app.domain.model.enums.CyclePhase
+import com.aroa.app.data.local.db.DatabaseUnavailableException
 import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.domain.usecase.dashboard.GetDashboardDataUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +44,6 @@ object AroaWidgetUpdater {
         CoroutineScope(Dispatchers.IO).launch {
             refreshMutex.withLock {
                 val koin = GlobalContext.getOrNull()
-                val getDashboardDataUseCase: GetDashboardDataUseCase? = koin?.getOrNull()
                 val userPreferencesDataStore: UserPreferencesDataStore? = koin?.getOrNull()
 
                 val initialPreferences = userPreferencesDataStore?.userPreferences?.firstOrNull()
@@ -53,11 +52,17 @@ object AroaWidgetUpdater {
                 ) {
                     null
                 } else {
-                    getDashboardDataUseCase?.invoke()?.firstOrNull()
+                    try {
+                        koin?.getOrNull<GetDashboardDataUseCase>()?.invoke()?.firstOrNull()
+                    } catch (_: DatabaseUnavailableException) {
+                        null
+                    }
                 }
                 val userPrefs = userPreferencesDataStore?.userPreferences?.firstOrNull()
                 val trackingMode = userPrefs?.trackingMode ?: TrackingMode.MENSTRUAL
-                val widgetData = if (userPrefs == null || userPrefs.discreetNotifications || userPrefs.useBiometricLock) {
+                val widgetData = if (dashboardData == null || userPrefs == null ||
+                    userPrefs.discreetNotifications || userPrefs.useBiometricLock
+                ) {
                     AroaWidgetDataHelper.computeWidgetData(isDiscreet = true)
                 } else {
                     AroaWidgetDataHelper.computeWidgetData(
@@ -65,11 +70,11 @@ object AroaWidgetUpdater {
                         pregnancyLmpDate = userPrefs.pregnancyLmpDate.toWidgetDate(),
                         pregnancyDueDate = userPrefs.pregnancyDueDate.toWidgetDate(),
                         postpartumDeliveryDate = userPrefs.postpartumDeliveryDate.toWidgetDate(),
-                        cycleDayNumber = dashboardData?.cycleDayNumber ?: 1,
-                        currentPhase = dashboardData?.currentPhase ?: CyclePhase.FOLLICULAR,
-                        countdownDays = dashboardData?.countdownDays ?: 0,
-                        daysLate = dashboardData?.daysLate,
-                        isCurrentlyBleeding = dashboardData?.isCurrentlyBleeding ?: false
+                        cycleDayNumber = dashboardData.cycleDayNumber,
+                        currentPhase = dashboardData.currentPhase,
+                        countdownDays = dashboardData.countdownDays ?: 0,
+                        daysLate = dashboardData.daysLate,
+                        isCurrentlyBleeding = dashboardData.isCurrentlyBleeding
                     )
                 }
 

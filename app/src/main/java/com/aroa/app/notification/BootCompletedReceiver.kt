@@ -3,6 +3,7 @@ package com.aroa.app.notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.aroa.app.data.local.db.DatabaseUnavailableException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -24,6 +25,8 @@ class BootCompletedReceiver : BroadcastReceiver(), KoinComponent {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     reminderScheduler.rescheduleAllActive()
+                } catch (_: DatabaseUnavailableException) {
+                    // Wait for the database to become available before rescheduling.
                 } finally {
                     pendingResult.finish()
                 }
