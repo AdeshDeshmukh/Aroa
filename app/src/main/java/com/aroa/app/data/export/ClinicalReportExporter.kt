@@ -6,19 +6,27 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import android.net.Uri
 import androidx.core.content.FileProvider
 import com.aroa.app.domain.model.ClinicalReportSummary
 import java.io.File
 import java.io.FileOutputStream
+import java.nio.file.Files
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 object ClinicalReportExporter {
 
+    private const val REPORTS_PATH = "reports"
     private val dateFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())
+    internal val filesMutex = Mutex()
+
+    private fun reportsDirectory(context: Context): File = File(context.cacheDir, REPORTS_PATH)
 
     fun generateClinicalPdf(context: Context, summary: ClinicalReportSummary): File {
-        val reportDir = File(context.cacheDir, "reports").apply { mkdirs() }
+        val reportDir = reportsDirectory(context).apply { mkdirs() }
         val pdfFile = File(reportDir, "Aroa_Clinical_Summary_${System.currentTimeMillis()}.pdf")
 
         val pdfDocument = PdfDocument()
@@ -200,7 +208,7 @@ object ClinicalReportExporter {
     }
 
     fun generateRawCsv(context: Context, summary: ClinicalReportSummary): File {
-        val reportDir = File(context.cacheDir, "reports").apply { mkdirs() }
+        val reportDir = reportsDirectory(context).apply { mkdirs() }
         val csvFile = File(reportDir, "Aroa_Cycle_History_${System.currentTimeMillis()}.csv")
 
         csvFile.bufferedWriter().use { writer ->
@@ -219,11 +227,7 @@ object ClinicalReportExporter {
     }
 
     fun shareReport(context: Context, file: File, mimeType: String, title: String = "Share Clinical Report") {
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            file
-        )
+        val uri = reportUri(context, file)
 
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
@@ -236,5 +240,29 @@ object ClinicalReportExporter {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         })
     }
+
+    internal suspend fun removeLocalReports(context: Context) = filesMutex.withLock {
+        removeClinicalReportFiles(reportsDirectory(context)) {
+            val reportsUri = Uri.Builder()
+                .scheme("content")
+                .authority("${context.packageName}.fileprovider")
+                .appendPath(REPORTS_PATH)
+                .build()
+            context.revokeUriPermission(reportsUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    private fun reportUri(context: Context, file: File) =
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+}
+
+internal fun removeClinicalReportFiles(directory: File, revokeReadGrants: () -> Unit) {
+    revokeReadGrants()
+    if (!directory.exists()) return
+    check(!Files.isSymbolicLink(directory.toPath())) { "The report directory is unavailable" }
+    for (file in checkNotNull(directory.listFiles())) {
+        check(file.delete()) { "An app-owned report could not be removed" }
+    }
+    check(directory.delete()) { "The app-owned report directory could not be removed" }
 }
 

@@ -59,59 +59,11 @@ User's Device (encrypted on-device storage)
 
 ## 3. Encryption at Rest
 
-### SQLCipher + Android Keystore
+### Android database and preferences
 
-All user health data is stored in a SQLCipher-encrypted Room database.
+Android stores tracking records in the SQLCipher database `aroa_encrypted.db`. Aroa generates a random database passphrase and protects it with an Android Keystore AES-GCM key. Opening or migrating an existing database requires the matching key. If the database cannot be opened, Aroa keeps the file and displays a retry action. It rewraps legacy key material after a successful open.
 
-```kotlin
-// DatabaseKeyProvider.kt
-class DatabaseKeyProvider @Inject constructor(@ApplicationContext private val context: Context) {
-
-    private val keystore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-    private val masterKeyAlias = "aroa_db_master_key"
-
-    fun getOrCreateKey(): ByteArray {
-        // 1. Get or create an AES key in Android Keystore
-        if (!keystore.containsAlias(masterKeyAlias)) {
-            val keyGenSpec = KeyGenParameterSpec.Builder(
-                masterKeyAlias,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-            )
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .setUserAuthenticationRequired(false)  // Unlocked on app open, not per-operation
-                .build()
-            KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-                .apply { init(keyGenSpec) }
-                .generateKey()
-        }
-
-        // 2. Use Keystore key to encrypt/decrypt a SQLCipher passphrase
-        // The passphrase is derived from the Keystore key and stored in
-        // EncryptedSharedPreferences (wrapped by Keystore).
-        return retrieveOrGenerateSqlCipherPassphrase()
-    }
-}
-
-// AroaDatabase.kt — Using SupportFactory for SQLCipher
-@Provides @Singleton
-fun provideDatabase(
-    @ApplicationContext context: Context,
-    keyProvider: DatabaseKeyProvider
-): AroaDatabase {
-    val passphrase = keyProvider.getOrCreateKey()
-    val factory = SupportFactory(passphrase)
-    return Room.databaseBuilder(context, AroaDatabase::class.java, "aroa.db")
-        .openHelperFactory(factory)
-        .fallbackToDestructiveMigrationOnDowngrade()
-        .build()
-}
-```
-
-**Encryption guarantee:** The database file at `/data/data/com.aroa.app/databases/aroa.db` is AES-256-CBC/GCM encrypted. It is unreadable without the correct passphrase, which is protected by the Android Keystore hardware-security module.
-
-**Hardware backing:** On devices with a Trusted Execution Environment (TEE) or StrongBox (Pixel 3+, Samsung flagship), keys are hardware-bound and cannot be extracted from the device even with root access.
+A separate Android Keystore key protects DataStore fields that carry tracking mode, pregnancy and postpartum dates, pill progress, cycle settings, and legacy sharing or account details. The DataStore migration writes the authenticated encrypted envelope and removes the legacy plaintext fields in the same edit. Device appearance and app lock settings retain their ordinary app-private storage.
 
 ---
 
@@ -230,37 +182,11 @@ All exports are user-initiated and user-controlled. No automatic cloud export.
 
 ## 8. Data Deletion
 
-### Complete Data Deletion
+### Android reset
 
-```kotlin
-// DeleteAllDataUseCase.kt
-class DeleteAllDataUseCase @Inject constructor(
-    private val database: AroaDatabase,
-    private val preferences: UserPreferencesDataStore,
-    private val context: Context
-) {
-    suspend operator fun invoke() {
-        // 1. Clear all Room tables
-        database.clearAllTables()
-        // 2. Delete the database file itself
-        context.deleteDatabase("aroa.db")
-        // 3. Clear all DataStore preferences
-        preferences.clear()
-        // 4. Delete all cached/temp files
-        context.cacheDir.deleteRecursively()
-        // 5. Cancel all WorkManager jobs
-        WorkManager.getInstance(context).cancelAllWork()
-        // 6. Cancel all notifications
-        NotificationManagerCompat.from(context).cancelAll()
-        // 7. Mark onboarding as not completed → fresh start on relaunch
-    }
-}
-```
+Confirm **Delete All Data** to remove tracked health records, saved preferences, and clinical files in Aroa's report cache. The reset cancels Aroa reminder alarms, clears posted notifications, replaces widget details with the private view, and revokes temporary read access to the report cache. Room deletes the health records and restores default reminder configuration in one database transaction.
 
-**UI confirmation flow:**
-- Step 1: Destructive action warning dialog: "This will permanently delete all your health data. This cannot be undone."
-- Step 2: User must type "DELETE" to confirm (prevents accidental taps)
-- Step 3: Action executed, app navigates to onboarding
+Aroa records a pending reset before cleanup and returns to setup after the final preferences write. If the reset is interrupted, the next launch resumes cleanup on a neutral screen. Files saved to a selected destination or copied by another app remain where they were saved.
 
 ---
 

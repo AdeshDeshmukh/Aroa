@@ -3,16 +3,20 @@ package com.aroa.app.notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.data.local.db.DatabaseUnavailableException
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
 class BootCompletedReceiver : BroadcastReceiver(), KoinComponent {
 
     private val reminderScheduler: ReminderScheduler by inject()
+    private val preferences: UserPreferencesDataStore by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
@@ -24,9 +28,16 @@ class BootCompletedReceiver : BroadcastReceiver(), KoinComponent {
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    reminderScheduler.rescheduleAllActive()
+                    reminderPrivacyMutex.withLock {
+                        if (preferences.canReadTrackingData()) {
+                            reminderScheduler.rescheduleAllActive()
+                            preferences.finishReminderRecovery()
+                        }
+                    }
                 } catch (_: DatabaseUnavailableException) {
-                    // Wait for the database to become available before rescheduling.
+                    preferences.recordReminderRecovery()
+                } catch (_: IOException) {
+                    preferences.recordReminderRecovery()
                 } finally {
                     pendingResult.finish()
                 }

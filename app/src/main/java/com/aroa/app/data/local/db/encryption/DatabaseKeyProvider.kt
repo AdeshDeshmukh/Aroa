@@ -2,16 +2,12 @@ package com.aroa.app.data.local.db.encryption
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.aroa.app.data.local.db.AroaDatabase
 import java.io.File
-import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -20,11 +16,12 @@ internal data class DatabasePassphrase(val bytes: ByteArray, val usesLegacyStora
 
 class DatabaseKeyProvider internal constructor(
     private val context: Context,
-    private val keyAlias: String = KEY_ALIAS
+    keyAlias: String = KEY_ALIAS
 ) {
     private data class WrappedPassphrase(val encrypted: String, val iv: String)
 
     private var pendingNewPassphrase: WrappedPassphrase? = null
+    private val keystoreKey = AndroidKeystoreAesKey(keyAlias)
 
     @Synchronized
     internal fun getOrCreatePassphrase(): DatabasePassphrase {
@@ -43,7 +40,7 @@ class DatabaseKeyProvider internal constructor(
         val legacySeed = preferences.getString(KEY_SOFTWARE_SEED, null)
 
         if (encodedPassphrase != null && encodedIv != null) {
-            val protected = readWrappedPassphrase(encodedPassphrase, encodedIv) { existingKeystoreKey() }
+            val protected = readWrappedPassphrase(encodedPassphrase, encodedIv) { keystoreKey.existing() }
             if (protected != null) return DatabasePassphrase(protected)
 
             if (legacySeed != null) {
@@ -109,7 +106,7 @@ class DatabaseKeyProvider internal constructor(
 
     private fun wrapPassphrase(passphrase: ByteArray): WrappedPassphrase {
         val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, existingKeystoreKey() ?: newKeystoreKey())
+        cipher.init(Cipher.ENCRYPT_MODE, keystoreKey.existing() ?: keystoreKey.create())
         val encrypted = cipher.doFinal(passphrase)
         return WrappedPassphrase(
             Base64.encodeToString(encrypted, Base64.NO_WRAP),
@@ -127,33 +124,11 @@ class DatabaseKeyProvider internal constructor(
         check(saved) { "Database key could not be saved" }
     }
 
-    private fun existingKeystoreKey(): SecretKey? =
-        KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }.getKey(keyAlias, null) as? SecretKey
-
-    private fun newKeystoreKey(): SecretKey {
-        val spec = KeyGenParameterSpec.Builder(
-            keyAlias,
-            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-        )
-            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-            .setKeySize(256)
-            .setUserAuthenticationRequired(false)
-            .setRandomizedEncryptionRequired(true)
-            .build()
-
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER).run {
-            init(spec)
-            generateKey()
-        }
-    }
-
     private val keyPreferences: SharedPreferences
         get() = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     companion object {
         private const val PASSPHRASE_BYTES = 32
-        private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
         private const val KEY_ALIAS = "aroa_master_db_key_v2"
         private const val AES_GCM_TRANSFORMATION = "AES/GCM/NoPadding"
         private const val PREFS_NAME = "aroa_secure_keystore_prefs"

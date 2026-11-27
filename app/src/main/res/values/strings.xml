@@ -100,7 +100,7 @@
 
     <!-- Privacy & Security -->
     <string name="privacy_title">Privacy &amp; Security</string>
-    <string name="privacy_guarantee">All your health data is stored encrypted on this device.</string>
+    <string name="privacy_guarantee">Aroa encrypts its local records and sensitive settings. Keep readable exports and shared reports somewhere private.</string>
     <string name="action_export_data">Export health data (.json)</string>
     <string name="settings_remote_sharing_unavailable">Cloud backup and partner sharing are unavailable. You can save a copy of your data to a location you choose.</string>
     <string name="health_data_export_format">The JSON file contains readable health data. The file is unencrypted. Save it somewhere private.</string>
@@ -127,7 +127,10 @@
     <string name="action_delete_all_data">Delete All Data</string>
     <string name="import_backup_success_title">Backup restored</string>
     <string name="confirm_delete_title">Permanently delete all data?</string>
-    <string name="confirm_delete_message">This will erase all historical cycles, logs, and preferences. This action cannot be undone.</string>
+    <string name="confirm_delete_message">This erases your cycles, logs, preferences, and app-owned reports. It clears reminders and hides widget details. Files you saved or shared remain at their destinations.</string>
+    <string name="data_reset_progress">Finishing data deletion…</string>
+    <string name="data_reset_failed">Could not finish deleting your data</string>
+    <string name="data_reset_retry_message">Try again to clear the remaining app data and continue to setup.</string>
 
     <!-- Settings Sections & Options -->
     <string name="settings_appearance">Appearance</string>

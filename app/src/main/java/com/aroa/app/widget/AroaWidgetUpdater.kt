@@ -8,6 +8,7 @@ import android.content.Intent
 import android.widget.RemoteViews
 import com.aroa.app.MainActivity
 import com.aroa.app.R
+import com.aroa.app.data.local.datastore.UserPreferences
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.data.local.db.DatabaseUnavailableException
 import com.aroa.app.domain.model.enums.TrackingMode
@@ -47,9 +48,7 @@ object AroaWidgetUpdater {
                 val userPreferencesDataStore: UserPreferencesDataStore? = koin?.getOrNull()
 
                 val initialPreferences = userPreferencesDataStore?.userPreferences?.firstOrNull()
-                val dashboardData = if (initialPreferences == null ||
-                    initialPreferences.discreetNotifications || initialPreferences.useBiometricLock
-                ) {
+                val dashboardData = if (!initialPreferences.canShowWidgetDetails()) {
                     null
                 } else {
                     try {
@@ -60,9 +59,7 @@ object AroaWidgetUpdater {
                 }
                 val userPrefs = userPreferencesDataStore?.userPreferences?.firstOrNull()
                 val trackingMode = userPrefs?.trackingMode ?: TrackingMode.MENSTRUAL
-                val widgetData = if (dashboardData == null || userPrefs == null ||
-                    userPrefs.discreetNotifications || userPrefs.useBiometricLock
-                ) {
+                val widgetData = if (dashboardData == null || userPrefs == null || !userPrefs.canShowWidgetDetails()) {
                     AroaWidgetDataHelper.computeWidgetData(isDiscreet = true)
                 } else {
                     AroaWidgetDataHelper.computeWidgetData(
@@ -78,44 +75,69 @@ object AroaWidgetUpdater {
                     )
                 }
 
-                for (widgetId in appWidgetIds) {
-                    val views = RemoteViews(context.packageName, R.layout.widget_cycle_glance)
-                    views.setTextViewText(R.id.widget_date_text, widgetData.dateText)
-                    views.setTextViewText(R.id.widget_day_text, widgetData.dayHeadline)
-                    views.setTextViewText(R.id.widget_phase_badge, widgetData.phaseBadge)
-                    views.setTextViewText(R.id.widget_countdown_text, widgetData.countdownText)
-                    views.setTextViewText(R.id.widget_action_button, widgetData.actionText)
-
-                    // Root click intent: opens MainActivity
-                    val mainIntent = Intent(context, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    }
-                    val rootPendingIntent = PendingIntent.getActivity(
-                        context,
-                        widgetId * 10,
-                        mainIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                    views.setOnClickPendingIntent(R.id.widget_root, rootPendingIntent)
-
-                    // A private widget only opens the app.
-                    val actionIntent = Intent(context, MainActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        putExtra(EXTRA_OPEN_PERIOD_LOG, !widgetData.isDiscreet && trackingMode == TrackingMode.MENSTRUAL)
-                    }
-                    val actionPendingIntent = PendingIntent.getActivity(
-                        context,
-                        widgetId * 10 + 1,
-                        actionIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                    views.setOnClickPendingIntent(R.id.widget_action_button, actionPendingIntent)
-
-                    appWidgetManager.updateAppWidget(widgetId, views)
-                }
+                publishWidgets(context, appWidgetManager, appWidgetIds, widgetData, trackingMode)
             }
         }
     }
+
+    internal suspend fun showPrivateWidgets(context: Context) {
+        val manager = AppWidgetManager.getInstance(context) ?: return
+        val ids = manager.getAppWidgetIds(ComponentName(context, AroaCycleWidgetProvider::class.java)) ?: return
+        refreshMutex.withLock {
+            publishWidgets(
+                context, manager, ids,
+                AroaWidgetDataHelper.computeWidgetData(isDiscreet = true),
+                TrackingMode.MENSTRUAL
+            )
+        }
+    }
+
+    private fun publishWidgets(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+        widgetData: AroaWidgetData,
+        trackingMode: TrackingMode
+    ) {
+        for (widgetId in appWidgetIds) {
+            val views = RemoteViews(context.packageName, R.layout.widget_cycle_glance)
+            views.setTextViewText(R.id.widget_date_text, widgetData.dateText)
+            views.setTextViewText(R.id.widget_day_text, widgetData.dayHeadline)
+            views.setTextViewText(R.id.widget_phase_badge, widgetData.phaseBadge)
+            views.setTextViewText(R.id.widget_countdown_text, widgetData.countdownText)
+            views.setTextViewText(R.id.widget_action_button, widgetData.actionText)
+
+            // Root click intent: opens MainActivity
+            val mainIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val rootPendingIntent = PendingIntent.getActivity(
+                context,
+                widgetId * 10,
+                mainIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_root, rootPendingIntent)
+
+            // A private widget only opens the app.
+            val actionIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_OPEN_PERIOD_LOG, !widgetData.isDiscreet && trackingMode == TrackingMode.MENSTRUAL)
+            }
+            val actionPendingIntent = PendingIntent.getActivity(
+                context,
+                widgetId * 10 + 1,
+                actionIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_action_button, actionPendingIntent)
+
+            appWidgetManager.updateAppWidget(widgetId, views)
+        }
+    }
+
+    private fun UserPreferences?.canShowWidgetDetails(): Boolean =
+        this != null && onboardingCompleted && !dataResetPending && !discreetNotifications && !useBiometricLock
 
     private fun String.toWidgetDate(): LocalDate? =
         takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }

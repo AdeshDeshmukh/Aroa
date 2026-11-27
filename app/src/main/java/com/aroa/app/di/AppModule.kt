@@ -65,7 +65,7 @@ import org.koin.dsl.module
 
 val appModules = module {
     // 1. DataStore Preferences, Keystore & Biometric Security
-    single { UserPreferencesDataStore(get()) }
+    single { UserPreferencesDataStore(get<android.content.Context>()) }
     single { DatabaseKeyProvider(get()) }
     single { com.aroa.app.data.security.BiometricAuthManager(get()) }
     single { com.aroa.app.ui.animation.SomaticHapticManager(get()) }
@@ -131,7 +131,7 @@ val appModules = module {
     single { UpdateReminderTimeUseCase(get()) }
     single { UpdateReminderDaysBeforeUseCase(get()) }
     single { UpdateDiscreetModeUseCase(get()) }
-    single { DeleteAllDataUseCase(get(), get(), get(), get(), get(), get(), get()) }
+    single { DeleteAllDataUseCase(get<android.content.Context>(), get(), get(), get()) }
     single { ExportEncryptedBackupUseCase(get()) }
     single { ImportEncryptedBackupUseCase(get(), get()) }
     single { GetClinicalReportUseCase(get(), get(), get(), get()) }
@@ -154,6 +154,6 @@ val appModules = module {
     viewModel { StatisticsViewModel(get(), get(), get(), get(), get()) }
     viewModel { ReminderViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), get(), get()) }
-    viewModel { ClinicianGlanceViewModel(get()) }
+    viewModel { ClinicianGlanceViewModel(get(), get()) }
     viewModel { HealthLibraryViewModel(get()) }
 }

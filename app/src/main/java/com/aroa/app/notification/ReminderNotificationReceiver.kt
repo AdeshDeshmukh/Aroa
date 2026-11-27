@@ -20,6 +20,7 @@ import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.notification.NotificationPayload
 import com.aroa.app.domain.notification.NotificationPayloadBuilder
 import com.aroa.app.data.local.db.DatabaseUnavailableException
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -52,7 +53,9 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
             try {
                 handleNotification(context, type)
             } catch (_: DatabaseUnavailableException) {
-                // Skip this occurrence when the local schedule cannot be read.
+                preferencesDataStore.recordReminderRecovery()
+            } catch (_: IOException) {
+                preferencesDataStore.recordReminderRecovery()
             } finally {
                 pendingResult.finish()
             }
@@ -70,7 +73,8 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
             }
         }
 
-        val reminder = reminderPrivacyMutex.withLock {
+        reminderPrivacyMutex.withLock {
+            if (!preferencesDataStore.canReadTrackingData()) return
             // 2. Fetch reminder entity to verify it is still enabled
             val reminder = reminderDao.getReminderByTypeOnce(type) ?: return
             if (!reminder.isEnabled) return
@@ -105,21 +109,19 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
                 AndroidReminderScheduler.getRequestCode(type),
                 buildReminderNotification(context, payload, contentPendingIntent)
             )
-            reminder
-        }
-
-        // 7. Schedule the next occurrence
-        reminderScheduler.scheduleReminder(
-            Reminder(
-                id = reminder.id,
-                type = reminder.type,
-                isEnabled = reminder.isEnabled,
-                timeOfDay = reminder.timeOfDay,
-                daysBefore = reminder.daysBefore,
-                customTitle = reminder.customTitle,
-                isDiscreet = reminder.isDiscreet
+            // Keep rescheduling serialized with canceling and clearing local data.
+            reminderScheduler.scheduleReminder(
+                Reminder(
+                    id = reminder.id,
+                    type = reminder.type,
+                    isEnabled = reminder.isEnabled,
+                    timeOfDay = reminder.timeOfDay,
+                    daysBefore = reminder.daysBefore,
+                    customTitle = reminder.customTitle,
+                    isDiscreet = reminder.isDiscreet
+                )
             )
-        )
+        }
     }
 }
 

@@ -2,23 +2,32 @@ package com.aroa.app.data.local.datastore
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.model.enums.TrackingMode
 import androidx.datastore.preferences.core.emptyPreferences
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import java.io.IOException
+import org.json.JSONObject
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "user_preferences")
+private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "user_preferences",
+    produceMigrations = { listOf(UserPreferencesDataStore.protectedPreferences) }
+)
 
 internal enum class AppLockPreference { ENABLED, DISABLED, UNAVAILABLE }
 
@@ -47,13 +56,14 @@ data class UserPreferences(
     val trackingMode: TrackingMode = TrackingMode.MENSTRUAL,
     val pregnancyLmpDate: String = "",
     val pregnancyDueDate: String = "",
-    val postpartumDeliveryDate: String = ""
+    val postpartumDeliveryDate: String = "",
+    val dataResetPending: Boolean = false
 )
 
-class UserPreferencesDataStore(
-    private val context: Context
+class UserPreferencesDataStore internal constructor(
+    private val dataStore: DataStore<Preferences>
 ) {
-    private val dataStore = context.dataStore
+    constructor(context: Context) : this(context.dataStore)
 
     // A failed read is different from a successfully read, disabled lock.
     internal val appLockPreference = dataStore.data
@@ -75,7 +85,14 @@ class UserPreferencesDataStore(
                 throw exception
             }
         }
-        .map { preferences ->
+        .map { stored ->
+            val protected = try {
+                protectedPreferences.read(stored)
+            } catch (_: ProtectedPreferencesUnavailable) {
+                null
+            }
+            val preferences = protected ?: stored
+            val resetPending = stored[KEY_DATA_RESET_PENDING] == true
             val onboardingCompleted = preferences[KEY_ONBOARDING_COMPLETED] ?: false
             val themeMode = preferences[KEY_THEME_MODE] ?: "SYSTEM"
             val tempUnitName = preferences[KEY_TEMPERATURE_UNIT]
@@ -88,72 +105,110 @@ class UserPreferencesDataStore(
             } else {
                 TemperatureUnit.defaultForCurrentLocale()
             }
-        val lutealPhaseLength = preferences[KEY_LUTEAL_PHASE_LENGTH] ?: 14
-        val discreetNotifications = preferences[KEY_DISCREET_NOTIFICATIONS] ?: true
-        val useBiometricLock = preferences[KEY_BIOMETRIC_LOCK] ?: false
-        val authMode = preferences[KEY_AUTH_MODE] ?: "GUEST"
-        val userEmail = preferences[KEY_USER_EMAIL] ?: ""
-        val cloudBackupEnabled = preferences[KEY_CLOUD_BACKUP_ENABLED] ?: false
-        val lastCloudBackupTimestamp = preferences[KEY_LAST_CLOUD_BACKUP] ?: 0L
-        val isPillTrackerEnabled = preferences[KEY_PILL_TRACKER_ENABLED] ?: false
-        val pillPackCurrentDay = preferences[KEY_PILL_CURRENT_DAY] ?: 1
-        val isPillTakenToday = preferences[KEY_PILL_TAKEN_TODAY] ?: false
-        val suppressFertilityEstimates = preferences[KEY_SUPPRESS_FERTILITY] ?: false
-        val partnerSharingEnabled = preferences[KEY_PARTNER_SHARING_ENABLED] ?: false
-        val partnerConnected = preferences[KEY_PARTNER_CONNECTED] ?: false
-        val partnerName = preferences[KEY_PARTNER_NAME] ?: ""
-        val partnerPairingCode = preferences[KEY_PARTNER_PAIRING_CODE] ?: ""
-        val partnerShareCyclePhase = preferences[KEY_PARTNER_SHARE_PHASE] ?: true
-        val partnerShareMood = preferences[KEY_PARTNER_SHARE_MOOD] ?: true
-        val partnerShareSymptoms = preferences[KEY_PARTNER_SHARE_SYMPTOMS] ?: false
+            val lutealPhaseLength = preferences[KEY_LUTEAL_PHASE_LENGTH] ?: 14
+            val discreetNotifications = protected == null || resetPending || (preferences[KEY_DISCREET_NOTIFICATIONS] ?: true)
+            val useBiometricLock = preferences[KEY_BIOMETRIC_LOCK] ?: false
+            val authMode = preferences[KEY_AUTH_MODE] ?: "GUEST"
+            val userEmail = preferences[KEY_USER_EMAIL] ?: ""
+            val cloudBackupEnabled = preferences[KEY_CLOUD_BACKUP_ENABLED] ?: false
+            val lastCloudBackupTimestamp = preferences[KEY_LAST_CLOUD_BACKUP] ?: 0L
+            val isPillTrackerEnabled = preferences[KEY_PILL_TRACKER_ENABLED] ?: false
+            val pillPackCurrentDay = preferences[KEY_PILL_CURRENT_DAY] ?: 1
+            val isPillTakenToday = preferences[KEY_PILL_TAKEN_TODAY] ?: false
+            val suppressFertilityEstimates = preferences[KEY_SUPPRESS_FERTILITY] ?: false
+            val partnerSharingEnabled = preferences[KEY_PARTNER_SHARING_ENABLED] ?: false
+            val partnerConnected = preferences[KEY_PARTNER_CONNECTED] ?: false
+            val partnerName = preferences[KEY_PARTNER_NAME] ?: ""
+            val partnerPairingCode = preferences[KEY_PARTNER_PAIRING_CODE] ?: ""
+            val partnerShareCyclePhase = preferences[KEY_PARTNER_SHARE_PHASE] ?: true
+            val partnerShareMood = preferences[KEY_PARTNER_SHARE_MOOD] ?: true
+            val partnerShareSymptoms = preferences[KEY_PARTNER_SHARE_SYMPTOMS] ?: false
 
-        val trackingModeName = preferences[KEY_TRACKING_MODE] ?: TrackingMode.MENSTRUAL.name
-        val trackingMode = try {
-            TrackingMode.valueOf(trackingModeName)
-        } catch (e: Exception) {
-            TrackingMode.MENSTRUAL
+            val trackingModeName = preferences[KEY_TRACKING_MODE] ?: TrackingMode.MENSTRUAL.name
+            val trackingMode = try {
+                TrackingMode.valueOf(trackingModeName)
+            } catch (e: Exception) {
+                TrackingMode.MENSTRUAL
+            }
+            val pregnancyLmpDate = preferences[KEY_PREGNANCY_LMP] ?: ""
+            val pregnancyDueDate = preferences[KEY_PREGNANCY_DUE_DATE] ?: ""
+            val postpartumDeliveryDate = preferences[KEY_POSTPARTUM_DELIVERY_DATE] ?: ""
+
+            UserPreferences(
+                onboardingCompleted = onboardingCompleted,
+                themeMode = themeMode,
+                temperatureUnit = temperatureUnit,
+                lutealPhaseLength = lutealPhaseLength,
+                discreetNotifications = discreetNotifications,
+                useBiometricLock = useBiometricLock,
+                authMode = authMode,
+                userEmail = userEmail,
+                cloudBackupEnabled = cloudBackupEnabled,
+                lastCloudBackupTimestamp = lastCloudBackupTimestamp,
+                isPillTrackerEnabled = isPillTrackerEnabled,
+                pillPackCurrentDay = pillPackCurrentDay,
+                isPillTakenToday = isPillTakenToday,
+                suppressFertilityEstimates = suppressFertilityEstimates,
+                partnerSharingEnabled = partnerSharingEnabled,
+                partnerConnected = partnerConnected,
+                partnerName = partnerName,
+                partnerPairingCode = partnerPairingCode,
+                partnerShareCyclePhase = partnerShareCyclePhase,
+                partnerShareMood = partnerShareMood,
+                partnerShareSymptoms = partnerShareSymptoms,
+                trackingMode = trackingMode,
+                pregnancyLmpDate = pregnancyLmpDate,
+                pregnancyDueDate = pregnancyDueDate,
+                postpartumDeliveryDate = postpartumDeliveryDate,
+                dataResetPending = resetPending
+            )
+        }.flowOn(Dispatchers.IO)
+
+    val lutealPhaseLength: Flow<Int> = userPreferences.map { it.lutealPhaseLength }
+
+    val discreetNotifications: Flow<Boolean> = userPreferences.map { it.discreetNotifications }
+
+    internal val dataResetPending: Flow<Boolean> = dataStore.data.map { it[KEY_DATA_RESET_PENDING] == true }
+
+    internal suspend fun readProtectedPreferences() {
+        protectedPreferences.read(dataStore.data.first())
+    }
+
+    internal suspend fun markDataResetPending() {
+        dataStore.edit { it[KEY_DATA_RESET_PENDING] = true }
+    }
+
+    internal suspend fun canReadTrackingData(): Boolean {
+        val preferences = dataStore.data.first()
+        if (preferences[KEY_ONBOARDING_COMPLETED] != true || preferences[KEY_DATA_RESET_PENDING] == true) return false
+        protectedPreferences.read(preferences)
+        return true
+    }
+
+    internal suspend fun reminderRecoveryPending(): Boolean =
+        dataStore.data.first()[KEY_REMINDER_RECOVERY_PENDING] == true
+
+    internal suspend fun recordReminderRecovery() {
+        try {
+            dataStore.edit {
+                if (it[KEY_ONBOARDING_COMPLETED] == true && it[KEY_DATA_RESET_PENDING] != true) {
+                    it[KEY_REMINDER_RECOVERY_PENDING] = true
+                }
+            }
+        } catch (_: IOException) {
+            // A later boot event can retry if preferences are temporarily unavailable.
         }
-        val pregnancyLmpDate = preferences[KEY_PREGNANCY_LMP] ?: ""
-        val pregnancyDueDate = preferences[KEY_PREGNANCY_DUE_DATE] ?: ""
-        val postpartumDeliveryDate = preferences[KEY_POSTPARTUM_DELIVERY_DATE] ?: ""
-
-        UserPreferences(
-            onboardingCompleted = onboardingCompleted,
-            themeMode = themeMode,
-            temperatureUnit = temperatureUnit,
-            lutealPhaseLength = lutealPhaseLength,
-            discreetNotifications = discreetNotifications,
-            useBiometricLock = useBiometricLock,
-            authMode = authMode,
-            userEmail = userEmail,
-            cloudBackupEnabled = cloudBackupEnabled,
-            lastCloudBackupTimestamp = lastCloudBackupTimestamp,
-            isPillTrackerEnabled = isPillTrackerEnabled,
-            pillPackCurrentDay = pillPackCurrentDay,
-            isPillTakenToday = isPillTakenToday,
-            suppressFertilityEstimates = suppressFertilityEstimates,
-            partnerSharingEnabled = partnerSharingEnabled,
-            partnerConnected = partnerConnected,
-            partnerName = partnerName,
-            partnerPairingCode = partnerPairingCode,
-            partnerShareCyclePhase = partnerShareCyclePhase,
-            partnerShareMood = partnerShareMood,
-            partnerShareSymptoms = partnerShareSymptoms,
-            trackingMode = trackingMode,
-            pregnancyLmpDate = pregnancyLmpDate,
-            pregnancyDueDate = pregnancyDueDate,
-            postpartumDeliveryDate = postpartumDeliveryDate
-        )
     }
 
-    val lutealPhaseLength: Flow<Int> = dataStore.data.map { preferences ->
-        preferences[KEY_LUTEAL_PHASE_LENGTH] ?: 14
+    internal suspend fun finishReminderRecovery() {
+        dataStore.edit { it.remove(KEY_REMINDER_RECOVERY_PENDING) }
     }
 
-    val discreetNotifications: Flow<Boolean> = dataStore.data.map { preferences ->
-        preferences[KEY_DISCREET_NOTIFICATIONS] ?: true
-    }.catch { exception ->
-        if (exception is IOException) emit(true) else throw exception
+    internal suspend fun finishSetupAfterRestore() {
+        dataStore.edit {
+            it[KEY_ONBOARDING_COMPLETED] = true
+            it[KEY_REMINDER_RECOVERY_PENDING] = true
+        }
     }
 
     val temperatureUnit: Flow<TemperatureUnit> = userPreferences.map { it.temperatureUnit }
@@ -161,24 +216,24 @@ class UserPreferencesDataStore(
     val trackingMode: Flow<TrackingMode> = userPreferences.map { it.trackingMode }
 
     suspend fun setTrackingMode(mode: TrackingMode) {
-        dataStore.edit { it[KEY_TRACKING_MODE] = mode.name }
+        editProtectedPreferences { it[KEY_TRACKING_MODE] = mode.name }
     }
 
     suspend fun setPregnancyDates(lmpDate: String, dueDate: String) {
-        dataStore.edit {
+        editProtectedPreferences {
             it[KEY_PREGNANCY_LMP] = lmpDate
             it[KEY_PREGNANCY_DUE_DATE] = dueDate
         }
     }
 
     suspend fun setPostpartumDeliveryDate(deliveryDate: String) {
-        dataStore.edit {
+        editProtectedPreferences {
             it[KEY_POSTPARTUM_DELIVERY_DATE] = deliveryDate
         }
     }
 
     suspend fun setLutealPhaseLength(length: Int) {
-        dataStore.edit { it[KEY_LUTEAL_PHASE_LENGTH] = length }
+        editProtectedPreferences { it[KEY_LUTEAL_PHASE_LENGTH] = length }
     }
 
     suspend fun setDiscreetNotifications(enabled: Boolean) {
@@ -202,7 +257,7 @@ class UserPreferencesDataStore(
     }
 
     suspend fun setAuthMode(mode: String, email: String) {
-        dataStore.edit {
+        editProtectedPreferences {
             it[KEY_AUTH_MODE] = mode
             it[KEY_USER_EMAIL] = email
             it[KEY_CLOUD_BACKUP_ENABLED] = (mode == "GOOGLE")
@@ -210,30 +265,30 @@ class UserPreferencesDataStore(
     }
 
     suspend fun setLastCloudBackupTimestamp(timestamp: Long) {
-        dataStore.edit { it[KEY_LAST_CLOUD_BACKUP] = timestamp }
+        editProtectedPreferences { it[KEY_LAST_CLOUD_BACKUP] = timestamp }
     }
 
     suspend fun setPillTrackerEnabled(enabled: Boolean) {
-        dataStore.edit { it[KEY_PILL_TRACKER_ENABLED] = enabled }
+        editProtectedPreferences { it[KEY_PILL_TRACKER_ENABLED] = enabled }
     }
 
     suspend fun setPillTaken(taken: Boolean, currentDay: Int) {
-        dataStore.edit {
+        editProtectedPreferences {
             it[KEY_PILL_TAKEN_TODAY] = taken
             it[KEY_PILL_CURRENT_DAY] = currentDay
         }
     }
 
     suspend fun setSuppressFertilityEstimates(suppress: Boolean) {
-        dataStore.edit { it[KEY_SUPPRESS_FERTILITY] = suppress }
+        editProtectedPreferences { it[KEY_SUPPRESS_FERTILITY] = suppress }
     }
 
     suspend fun setPartnerSharingEnabled(enabled: Boolean) {
-        dataStore.edit { it[KEY_PARTNER_SHARING_ENABLED] = enabled }
+        editProtectedPreferences { it[KEY_PARTNER_SHARING_ENABLED] = enabled }
     }
 
     suspend fun setPartnerConnection(connected: Boolean, name: String, code: String) {
-        dataStore.edit {
+        editProtectedPreferences {
             it[KEY_PARTNER_CONNECTED] = connected
             it[KEY_PARTNER_NAME] = name
             it[KEY_PARTNER_PAIRING_CODE] = code
@@ -244,7 +299,7 @@ class UserPreferencesDataStore(
     }
 
     suspend fun setPartnerPermissions(sharePhase: Boolean, shareMood: Boolean, shareSymptoms: Boolean) {
-        dataStore.edit {
+        editProtectedPreferences {
             it[KEY_PARTNER_SHARE_PHASE] = sharePhase
             it[KEY_PARTNER_SHARE_MOOD] = shareMood
             it[KEY_PARTNER_SHARE_SYMPTOMS] = shareSymptoms
@@ -252,10 +307,16 @@ class UserPreferencesDataStore(
     }
 
     suspend fun disconnectPartner() {
-        dataStore.edit {
+        editProtectedPreferences {
             it[KEY_PARTNER_CONNECTED] = false
             it[KEY_PARTNER_NAME] = ""
             it[KEY_PARTNER_PAIRING_CODE] = ""
+        }
+    }
+
+    private suspend fun editProtectedPreferences(change: (MutablePreferences) -> Unit) {
+        dataStore.edit {
+            if (it[KEY_DATA_RESET_PENDING] != true) protectedPreferences.update(it, change)
         }
     }
 
@@ -264,6 +325,8 @@ class UserPreferencesDataStore(
     }
 
     companion object {
+        private val KEY_DATA_RESET_PENDING = booleanPreferencesKey("data_reset_pending")
+        private val KEY_REMINDER_RECOVERY_PENDING = booleanPreferencesKey("reminder_recovery_pending")
         private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         private val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
         private val KEY_TEMPERATURE_UNIT = stringPreferencesKey("temperature_unit")
@@ -273,7 +336,7 @@ class UserPreferencesDataStore(
         private val KEY_AUTH_MODE = stringPreferencesKey("auth_mode")
         private val KEY_USER_EMAIL = stringPreferencesKey("user_email")
         private val KEY_CLOUD_BACKUP_ENABLED = booleanPreferencesKey("cloud_backup_enabled")
-        private val KEY_LAST_CLOUD_BACKUP = androidx.datastore.preferences.core.longPreferencesKey("last_cloud_backup")
+        private val KEY_LAST_CLOUD_BACKUP = longPreferencesKey("last_cloud_backup")
         private val KEY_PILL_TRACKER_ENABLED = booleanPreferencesKey("pill_tracker_enabled")
         private val KEY_PILL_CURRENT_DAY = intPreferencesKey("pill_current_day")
         private val KEY_PILL_TAKEN_TODAY = booleanPreferencesKey("pill_taken_today")
@@ -289,6 +352,31 @@ class UserPreferencesDataStore(
         private val KEY_PREGNANCY_LMP = stringPreferencesKey("pregnancy_lmp")
         private val KEY_PREGNANCY_DUE_DATE = stringPreferencesKey("pregnancy_due_date")
         private val KEY_POSTPARTUM_DELIVERY_DATE = stringPreferencesKey("postpartum_delivery_date")
+
+        internal val protectedPreferences = ProtectedPreferences(
+            listOf(
+                ProtectedPreferenceField(KEY_LUTEAL_PHASE_LENGTH, JSONObject::getInt),
+                ProtectedPreferenceField(KEY_AUTH_MODE, JSONObject::getString),
+                ProtectedPreferenceField(KEY_USER_EMAIL, JSONObject::getString),
+                ProtectedPreferenceField(KEY_CLOUD_BACKUP_ENABLED, JSONObject::getBoolean),
+                ProtectedPreferenceField(KEY_LAST_CLOUD_BACKUP, JSONObject::getLong),
+                ProtectedPreferenceField(KEY_PILL_TRACKER_ENABLED, JSONObject::getBoolean),
+                ProtectedPreferenceField(KEY_PILL_CURRENT_DAY, JSONObject::getInt),
+                ProtectedPreferenceField(KEY_PILL_TAKEN_TODAY, JSONObject::getBoolean),
+                ProtectedPreferenceField(KEY_SUPPRESS_FERTILITY, JSONObject::getBoolean),
+                ProtectedPreferenceField(KEY_PARTNER_SHARING_ENABLED, JSONObject::getBoolean),
+                ProtectedPreferenceField(KEY_PARTNER_CONNECTED, JSONObject::getBoolean),
+                ProtectedPreferenceField(KEY_PARTNER_NAME, JSONObject::getString),
+                ProtectedPreferenceField(KEY_PARTNER_PAIRING_CODE, JSONObject::getString),
+                ProtectedPreferenceField(KEY_PARTNER_SHARE_PHASE, JSONObject::getBoolean),
+                ProtectedPreferenceField(KEY_PARTNER_SHARE_MOOD, JSONObject::getBoolean),
+                ProtectedPreferenceField(KEY_PARTNER_SHARE_SYMPTOMS, JSONObject::getBoolean),
+                ProtectedPreferenceField(KEY_TRACKING_MODE, JSONObject::getString),
+                ProtectedPreferenceField(KEY_PREGNANCY_LMP, JSONObject::getString),
+                ProtectedPreferenceField(KEY_PREGNANCY_DUE_DATE, JSONObject::getString),
+                ProtectedPreferenceField(KEY_POSTPARTUM_DELIVERY_DATE, JSONObject::getString)
+            )
+        )
     }
 }
 

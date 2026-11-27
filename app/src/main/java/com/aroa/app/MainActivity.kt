@@ -33,16 +33,21 @@ import androidx.lifecycle.withResumed
 import com.aroa.app.data.local.datastore.AppLockPreference
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.data.local.db.AroaDatabase
+import com.aroa.app.data.local.db.DatabaseUnavailableException
 import com.aroa.app.data.security.AppLockSession
 import com.aroa.app.data.security.AppLockViewModel
 import com.aroa.app.data.security.BiometricAuthManager
 import com.aroa.app.domain.usecase.onboarding.IsOnboardingCompletedUseCase
+import com.aroa.app.domain.usecase.settings.DeleteAllDataUseCase
+import com.aroa.app.notification.ReminderScheduler
+import com.aroa.app.notification.resumeAfterDatabaseRecovery
 import com.aroa.app.ui.common.DatabaseRecoveryGate
 import com.aroa.app.ui.navigation.AroaDestination
 import com.aroa.app.ui.navigation.AroaNavHost
 import com.aroa.app.ui.security.AppLockScreen
 import com.aroa.app.ui.settings.LocalBackupFileAccess
 import com.aroa.app.ui.theme.AroaTheme
+import kotlinx.coroutines.CancellationException
 import org.koin.android.ext.android.inject
 
 class MainActivity : FragmentActivity() {
@@ -51,6 +56,8 @@ class MainActivity : FragmentActivity() {
     private val userPreferencesDataStore: UserPreferencesDataStore by inject()
     private val biometricAuthManager: BiometricAuthManager by inject()
     private val database: AroaDatabase by inject()
+    private val deleteAllDataUseCase: DeleteAllDataUseCase by inject()
+    private val reminderScheduler: ReminderScheduler by inject()
     private val appLockViewModel: AppLockViewModel by viewModels()
 
     private var lockSession: AppLockSession
@@ -106,6 +113,13 @@ class MainActivity : FragmentActivity() {
                 isAmoled = isAmoled
             ) {
                 val isOnboardingCompleted by isOnboardingCompletedUseCase().collectAsState(initial = null)
+                val resetPending = preferences?.dataResetPending == true
+
+                LaunchedEffect(isOnboardingCompleted, resetPending) {
+                    if (isOnboardingCompleted == false || resetPending) {
+                        navigationState.removeState("authenticated_home_navigation")
+                    }
+                }
 
                 val useBiometric = when (lockPreference) {
                     AppLockPreference.ENABLED -> true
@@ -113,7 +127,8 @@ class MainActivity : FragmentActivity() {
                     AppLockPreference.UNAVAILABLE, null -> null
                 }
 
-                LaunchedEffect(lockPreference, relockVersion) {
+                LaunchedEffect(lockPreference, relockVersion, preferences?.dataResetPending) {
+                    if (preferences == null || resetPending) return@LaunchedEffect
                     if (useBiometric == false || lockPreference == AppLockPreference.UNAVAILABLE) {
                         lockSession = lockSession.reset()
                         lockErrorMessage = null
@@ -122,7 +137,16 @@ class MainActivity : FragmentActivity() {
                     }
                 }
 
-                if (lockPreference == AppLockPreference.UNAVAILABLE) {
+                if (resetPending) {
+                    DatabaseRecoveryGate(
+                        openDatabase = { deleteAllDataUseCase.resumeIfPending() },
+                        failureTitle = R.string.data_reset_failed,
+                        failureMessage = R.string.data_reset_retry_message,
+                        progressMessage = R.string.data_reset_progress
+                    ) {
+                        com.aroa.app.ui.splash.AroaSplashScreen()
+                    }
+                } else if (lockPreference == AppLockPreference.UNAVAILABLE) {
                     AppLockScreen(
                         onUnlockClick = {},
                         errorMessage = getString(R.string.app_lock_preferences_unavailable),
@@ -136,9 +160,12 @@ class MainActivity : FragmentActivity() {
                         errorMessage = lockErrorMessage
                     )
                 } else {
-                    navigationState.SaveableStateProvider("authenticated_navigation") {
+                    val navigationKey = if (isOnboardingCompleted == true) {
+                        "authenticated_home_navigation"
+                    } else "authenticated_setup_navigation"
+                    navigationState.SaveableStateProvider(navigationKey) {
                         CompositionLocalProvider(LocalBackupFileAccess provides activityResumed) {
-                            DatabaseRecoveryGate(openDatabase = { database.openHelper.writableDatabase }) {
+                            DatabaseRecoveryGate(openDatabase = { openLocalData() }) {
                                 // Smooth, organic transition from the dawn splash into the sanctuary
                                 AnimatedContent(
                                     targetState = isOnboardingCompleted,
@@ -168,6 +195,24 @@ class MainActivity : FragmentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun openLocalData() {
+        try {
+            database.openHelper.writableDatabase
+        } catch (error: DatabaseUnavailableException) {
+            userPreferencesDataStore.recordReminderRecovery()
+            throw error
+        }
+        deleteAllDataUseCase.resumeIfPending()
+        userPreferencesDataStore.readProtectedPreferences()
+        try {
+            reminderScheduler.resumeAfterDatabaseRecovery(userPreferencesDataStore)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            // A pending schedule repair will be retried on the next open.
         }
     }
 

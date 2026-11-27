@@ -37,7 +37,7 @@ class ReminderViewModel(
 
     fun onToggleReminder(type: ReminderType, enabled: Boolean) {
         viewModelScope.launch {
-            toggleReminderUseCase(type, enabled)
+            reminderPrivacyMutex.withLock { toggleReminderUseCase(type, enabled) }
         }
     }
 
@@ -45,13 +45,13 @@ class ReminderViewModel(
 
     fun onUpdateTime(type: ReminderType, time: LocalTime) {
         viewModelScope.launch {
-            updateReminderTimeUseCase(type, time)
+            reminderPrivacyMutex.withLock { updateReminderTimeUseCase(type, time) }
         }
     }
 
     fun onUpdateDaysBefore(type: ReminderType, daysBefore: Int) {
         viewModelScope.launch {
-            updateReminderDaysBeforeUseCase(type, daysBefore)
+            reminderPrivacyMutex.withLock { updateReminderDaysBeforeUseCase(type, daysBefore) }
         }
     }
 
