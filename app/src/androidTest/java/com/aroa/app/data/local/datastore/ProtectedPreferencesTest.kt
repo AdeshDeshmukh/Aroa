@@ -9,12 +9,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.security.KeyStore
+import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -94,6 +96,70 @@ class ProtectedPreferencesTest {
             assertTrue(failure.exceptionOrNull() is ProtectedPreferencesUnavailable)
             assertArrayEquals(original, file.readBytes())
             assertFalse(keyStore.containsAlias(alias))
+        } finally {
+            reopenedScope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+    }
+
+    @Test
+    fun pillUpgradeKeepsPackDayAndOnlyRecognizesDatedDoses() = runBlocking {
+        val taken = booleanPreferencesKey("pill_taken_today")
+        val anchor = stringPreferencesKey("pill_pack_anchor_date")
+        val history = stringPreferencesKey("pill_dose_dates")
+        val date = LocalDate.parse(sampleDate)
+        val dates = MutableStateFlow(date)
+
+        val oldScope = storageScope()
+        try {
+            PreferenceDataStoreFactory.create(scope = oldScope) { file }.edit {
+                it[pill] = 28
+                it[taken] = true
+            }
+        } finally {
+            oldScope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+        val migration = ProtectedPreferences(UserPreferencesDataStore.protectedPreferenceFields, keyAlias = alias)
+        val newScope = storageScope()
+        try {
+            val store = PreferenceDataStoreFactory.create(migrations = listOf(migration), scope = newScope) { file }
+            val preferences = UserPreferencesDataStore(store, dates, migration)
+            preferences.initializePillPackIfNeeded(date)
+            assertEquals(28, preferences.userPreferences.first().pillPackCurrentDay)
+            assertFalse(preferences.userPreferences.first().isPillTakenToday)
+
+            preferences.setPillTaken(true, date)
+            preferences.setPillTaken(true, date)
+            assertTrue(preferences.userPreferences.first().isPillTakenToday)
+            assertEquals(28, preferences.userPreferences.first().pillPackCurrentDay)
+
+            val tomorrow = date.plusDays(1)
+            dates.value = tomorrow
+            assertEquals(1, preferences.userPreferences.first().pillPackCurrentDay)
+            assertFalse(preferences.userPreferences.first().isPillTakenToday)
+            preferences.setPillTaken(true, tomorrow)
+            preferences.setPillTaken(false, tomorrow)
+            preferences.setPillPackDay(7, tomorrow)
+
+            val raw = store.data.first()
+            assertNull(raw[anchor])
+            assertNull(raw[history])
+            assertNull(migration.read(raw)[taken])
+            assertEquals(date.toString(), migration.read(raw)[history])
+            assertFalse(file.readBytes().toString(Charsets.ISO_8859_1).contains(sampleDate))
+        } finally {
+            newScope.coroutineContext[Job]!!.cancelAndJoin()
+        }
+
+        val reopenedScope = storageScope()
+        try {
+            val store = PreferenceDataStoreFactory.create(migrations = listOf(migration), scope = reopenedScope) { file }
+            val preferences = UserPreferencesDataStore(store, dates, migration)
+            preferences.initializePillPackIfNeeded(dates.value)
+            assertEquals(7, preferences.userPreferences.first().pillPackCurrentDay)
+            assertFalse(preferences.userPreferences.first().isPillTakenToday)
+            dates.value = date
+            assertTrue(preferences.userPreferences.first().isPillTakenToday)
         } finally {
             reopenedScope.coroutineContext[Job]!!.cancelAndJoin()
         }

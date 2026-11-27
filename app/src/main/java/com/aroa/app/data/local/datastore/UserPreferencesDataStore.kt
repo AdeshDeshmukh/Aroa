@@ -10,6 +10,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.aroa.app.domain.model.PillPackHistory
+import com.aroa.app.domain.model.observeLocalPillDates
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.model.enums.TrackingMode
 import androidx.datastore.preferences.core.emptyPreferences
@@ -17,11 +19,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import java.io.IOException
+import java.time.LocalDate
 import java.util.UUID
 import org.json.JSONObject
 
@@ -46,6 +50,8 @@ data class UserPreferences(
     val isPillTrackerEnabled: Boolean = false,
     val pillPackCurrentDay: Int = 1,
     val isPillTakenToday: Boolean = false,
+    val pillStatusDate: LocalDate? = null,
+    val hasPillPackStarted: Boolean = false,
     val suppressFertilityEstimates: Boolean = false,
     val partnerSharingEnabled: Boolean = false,
     val partnerConnected: Boolean = false,
@@ -63,7 +69,9 @@ data class UserPreferences(
 )
 
 class UserPreferencesDataStore internal constructor(
-    private val dataStore: DataStore<Preferences>
+    private val dataStore: DataStore<Preferences>,
+    private val localDates: Flow<LocalDate> = observeLocalPillDates(),
+    private val protectedFields: ProtectedPreferences = protectedPreferences
 ) {
     constructor(context: Context) : this(context.dataStore)
 
@@ -79,7 +87,7 @@ class UserPreferencesDataStore internal constructor(
             true
         }
 
-    val userPreferences: Flow<UserPreferences> = dataStore.data
+    private val readablePreferences = dataStore.data
         .map { it to true }
         .catch { exception ->
             if (exception is IOException) {
@@ -88,9 +96,11 @@ class UserPreferencesDataStore internal constructor(
                 throw exception
             }
         }
-        .map { (stored, fileAvailable) ->
+
+    val userPreferences: Flow<UserPreferences> = readablePreferences
+        .combine(localDates) { (stored, fileAvailable), today ->
             val protected = try {
-                protectedPreferences.read(stored)
+                protectedFields.read(stored)
             } catch (_: ProtectedPreferencesUnavailable) {
                 null
             }
@@ -117,8 +127,9 @@ class UserPreferencesDataStore internal constructor(
             val cloudBackupEnabled = preferences[KEY_CLOUD_BACKUP_ENABLED] ?: false
             val lastCloudBackupTimestamp = preferences[KEY_LAST_CLOUD_BACKUP] ?: 0L
             val isPillTrackerEnabled = preferences[KEY_PILL_TRACKER_ENABLED] ?: false
-            val pillPackCurrentDay = preferences[KEY_PILL_CURRENT_DAY] ?: 1
-            val isPillTakenToday = preferences[KEY_PILL_TAKEN_TODAY] ?: false
+            val pillPack = preferences.pillPack()
+            val pillPackCurrentDay = pillPack.packDay(today)
+            val isPillTakenToday = pillPack.isTakenOn(today)
             val suppressFertilityEstimates = preferences[KEY_SUPPRESS_FERTILITY] ?: false
             val partnerSharingEnabled = preferences[KEY_PARTNER_SHARING_ENABLED] ?: false
             val partnerConnected = preferences[KEY_PARTNER_CONNECTED] ?: false
@@ -152,6 +163,8 @@ class UserPreferencesDataStore internal constructor(
                 isPillTrackerEnabled = isPillTrackerEnabled,
                 pillPackCurrentDay = pillPackCurrentDay,
                 isPillTakenToday = isPillTakenToday,
+                pillStatusDate = today.takeIf { protectedFieldsAvailable && !resetPending },
+                hasPillPackStarted = pillPack.anchor != null,
                 suppressFertilityEstimates = suppressFertilityEstimates,
                 partnerSharingEnabled = partnerSharingEnabled,
                 partnerConnected = partnerConnected,
@@ -175,10 +188,6 @@ class UserPreferencesDataStore internal constructor(
 
     internal val dataResetPending: Flow<Boolean> = dataStore.data.map { it[KEY_DATA_RESET_PENDING] == true }
 
-    internal suspend fun readProtectedPreferences() {
-        protectedPreferences.read(dataStore.data.first())
-    }
-
     internal suspend fun markDataResetPending() {
         dataStore.edit { it[KEY_DATA_RESET_PENDING] = true }
     }
@@ -186,7 +195,7 @@ class UserPreferencesDataStore internal constructor(
     internal suspend fun canReadTrackingData(): Boolean {
         val preferences = dataStore.data.first()
         if (preferences[KEY_ONBOARDING_COMPLETED] != true || preferences[KEY_DATA_RESET_PENDING] == true) return false
-        protectedPreferences.read(preferences)
+        protectedFields.read(preferences)
         return true
     }
 
@@ -295,11 +304,40 @@ class UserPreferencesDataStore internal constructor(
         editProtectedPreferences { it[KEY_PILL_TRACKER_ENABLED] = enabled }
     }
 
-    suspend fun setPillTaken(taken: Boolean, currentDay: Int) {
-        editProtectedPreferences {
-            it[KEY_PILL_TAKEN_TODAY] = taken
-            it[KEY_PILL_CURRENT_DAY] = currentDay
+    suspend fun setPillTaken(taken: Boolean, date: LocalDate = LocalDate.now()) {
+        editProtectedPreferences { it.savePillPack(it.pillPack().record(date, taken)) }
+    }
+
+    suspend fun setPillPackDay(day: Int, date: LocalDate = LocalDate.now()) {
+        editProtectedPreferences { it.savePillPack(it.pillPack().adjustPackDay(date, day)) }
+    }
+
+    internal suspend fun initializePillPackIfNeeded(date: LocalDate = LocalDate.now()) {
+        val current = protectedFields.read(dataStore.data.first())
+        if (current[KEY_PILL_ANCHOR_DATE] != null || !current.hasLegacyPillPosition()) return
+
+        try {
+            editProtectedPreferences {
+                if (it[KEY_PILL_ANCHOR_DATE] == null && it.hasLegacyPillPosition()) {
+                    it.savePillPack(it.pillPack().adjustPackDay(date, it[KEY_PILL_CURRENT_DAY] ?: 1))
+                }
+            }
+        } catch (_: IOException) {
+            // Reads succeeded. Leave the old pack intact and retry on another open or pill edit.
         }
+    }
+
+    private fun Preferences.hasLegacyPillPosition(): Boolean =
+        this[KEY_PILL_TRACKER_ENABLED] == true || KEY_PILL_CURRENT_DAY in this || KEY_PILL_TAKEN_TODAY in this
+
+    private fun Preferences.pillPack(): PillPackHistory =
+        PillPackHistory.fromStored(this[KEY_PILL_ANCHOR_DATE], this[KEY_PILL_CURRENT_DAY], this[KEY_PILL_DOSE_DATES])
+
+    private fun MutablePreferences.savePillPack(pack: PillPackHistory) {
+        this[KEY_PILL_ANCHOR_DATE] = checkNotNull(pack.anchor).toString()
+        this[KEY_PILL_CURRENT_DAY] = pack.anchorDay
+        this[KEY_PILL_DOSE_DATES] = pack.encodedDoses()
+        remove(KEY_PILL_TAKEN_TODAY)
     }
 
     suspend fun setSuppressFertilityEstimates(suppress: Boolean) {
@@ -339,7 +377,7 @@ class UserPreferencesDataStore internal constructor(
 
     private suspend fun editProtectedPreferences(change: (MutablePreferences) -> Unit) {
         dataStore.edit {
-            if (it[KEY_DATA_RESET_PENDING] != true) protectedPreferences.update(it, change)
+            if (it[KEY_DATA_RESET_PENDING] != true) protectedFields.update(it, change)
         }
     }
 
@@ -364,6 +402,8 @@ class UserPreferencesDataStore internal constructor(
         private val KEY_PILL_TRACKER_ENABLED = booleanPreferencesKey("pill_tracker_enabled")
         private val KEY_PILL_CURRENT_DAY = intPreferencesKey("pill_current_day")
         private val KEY_PILL_TAKEN_TODAY = booleanPreferencesKey("pill_taken_today")
+        private val KEY_PILL_ANCHOR_DATE = stringPreferencesKey("pill_pack_anchor_date")
+        private val KEY_PILL_DOSE_DATES = stringPreferencesKey("pill_dose_dates")
         private val KEY_SUPPRESS_FERTILITY = booleanPreferencesKey("suppress_fertility")
         private val KEY_PARTNER_SHARING_ENABLED = booleanPreferencesKey("partner_sharing_enabled")
         private val KEY_PARTNER_CONNECTED = booleanPreferencesKey("partner_connected")
@@ -377,30 +417,32 @@ class UserPreferencesDataStore internal constructor(
         private val KEY_PREGNANCY_DUE_DATE = stringPreferencesKey("pregnancy_due_date")
         private val KEY_POSTPARTUM_DELIVERY_DATE = stringPreferencesKey("postpartum_delivery_date")
 
-        internal val protectedPreferences = ProtectedPreferences(
-            listOf(
-                ProtectedPreferenceField(KEY_LUTEAL_PHASE_LENGTH, JSONObject::getInt),
-                ProtectedPreferenceField(KEY_AUTH_MODE, JSONObject::getString),
-                ProtectedPreferenceField(KEY_USER_EMAIL, JSONObject::getString),
-                ProtectedPreferenceField(KEY_CLOUD_BACKUP_ENABLED, JSONObject::getBoolean),
-                ProtectedPreferenceField(KEY_LAST_CLOUD_BACKUP, JSONObject::getLong),
-                ProtectedPreferenceField(KEY_PILL_TRACKER_ENABLED, JSONObject::getBoolean),
-                ProtectedPreferenceField(KEY_PILL_CURRENT_DAY, JSONObject::getInt),
-                ProtectedPreferenceField(KEY_PILL_TAKEN_TODAY, JSONObject::getBoolean),
-                ProtectedPreferenceField(KEY_SUPPRESS_FERTILITY, JSONObject::getBoolean),
-                ProtectedPreferenceField(KEY_PARTNER_SHARING_ENABLED, JSONObject::getBoolean),
-                ProtectedPreferenceField(KEY_PARTNER_CONNECTED, JSONObject::getBoolean),
-                ProtectedPreferenceField(KEY_PARTNER_NAME, JSONObject::getString),
-                ProtectedPreferenceField(KEY_PARTNER_PAIRING_CODE, JSONObject::getString),
-                ProtectedPreferenceField(KEY_PARTNER_SHARE_PHASE, JSONObject::getBoolean),
-                ProtectedPreferenceField(KEY_PARTNER_SHARE_MOOD, JSONObject::getBoolean),
-                ProtectedPreferenceField(KEY_PARTNER_SHARE_SYMPTOMS, JSONObject::getBoolean),
-                ProtectedPreferenceField(KEY_TRACKING_MODE, JSONObject::getString),
-                ProtectedPreferenceField(KEY_PREGNANCY_LMP, JSONObject::getString),
-                ProtectedPreferenceField(KEY_PREGNANCY_DUE_DATE, JSONObject::getString),
-                ProtectedPreferenceField(KEY_POSTPARTUM_DELIVERY_DATE, JSONObject::getString)
-            )
+        internal val protectedPreferenceFields = listOf(
+            ProtectedPreferenceField(KEY_LUTEAL_PHASE_LENGTH, JSONObject::getInt),
+            ProtectedPreferenceField(KEY_AUTH_MODE, JSONObject::getString),
+            ProtectedPreferenceField(KEY_USER_EMAIL, JSONObject::getString),
+            ProtectedPreferenceField(KEY_CLOUD_BACKUP_ENABLED, JSONObject::getBoolean),
+            ProtectedPreferenceField(KEY_LAST_CLOUD_BACKUP, JSONObject::getLong),
+            ProtectedPreferenceField(KEY_PILL_TRACKER_ENABLED, JSONObject::getBoolean),
+            ProtectedPreferenceField(KEY_PILL_CURRENT_DAY, JSONObject::getInt),
+            ProtectedPreferenceField(KEY_PILL_TAKEN_TODAY, JSONObject::getBoolean),
+            ProtectedPreferenceField(KEY_PILL_ANCHOR_DATE, JSONObject::getString),
+            ProtectedPreferenceField(KEY_PILL_DOSE_DATES, JSONObject::getString),
+            ProtectedPreferenceField(KEY_SUPPRESS_FERTILITY, JSONObject::getBoolean),
+            ProtectedPreferenceField(KEY_PARTNER_SHARING_ENABLED, JSONObject::getBoolean),
+            ProtectedPreferenceField(KEY_PARTNER_CONNECTED, JSONObject::getBoolean),
+            ProtectedPreferenceField(KEY_PARTNER_NAME, JSONObject::getString),
+            ProtectedPreferenceField(KEY_PARTNER_PAIRING_CODE, JSONObject::getString),
+            ProtectedPreferenceField(KEY_PARTNER_SHARE_PHASE, JSONObject::getBoolean),
+            ProtectedPreferenceField(KEY_PARTNER_SHARE_MOOD, JSONObject::getBoolean),
+            ProtectedPreferenceField(KEY_PARTNER_SHARE_SYMPTOMS, JSONObject::getBoolean),
+            ProtectedPreferenceField(KEY_TRACKING_MODE, JSONObject::getString),
+            ProtectedPreferenceField(KEY_PREGNANCY_LMP, JSONObject::getString),
+            ProtectedPreferenceField(KEY_PREGNANCY_DUE_DATE, JSONObject::getString),
+            ProtectedPreferenceField(KEY_POSTPARTUM_DELIVERY_DATE, JSONObject::getString)
         )
+
+        internal val protectedPreferences = ProtectedPreferences(protectedPreferenceFields)
     }
 }
 

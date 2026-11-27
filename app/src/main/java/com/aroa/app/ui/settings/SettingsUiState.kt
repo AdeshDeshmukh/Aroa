@@ -2,6 +2,7 @@ package com.aroa.app.ui.settings
 
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.model.enums.TrackingMode
+import java.time.LocalDate
 
 enum class HealthDataExportResult { SAVED, FAILED, BACKUP_SAVED, BACKUP_FAILED }
 
@@ -14,6 +15,8 @@ data class SettingsUiState(
     val isPillTrackerEnabled: Boolean = false,
     val pillPackCurrentDay: Int = 1,
     val isPillTakenToday: Boolean = false,
+    val pillStatusDate: LocalDate? = null,
+    val hasPillPackStarted: Boolean = false,
     val suppressFertilityEstimates: Boolean = false,
     val trackingMode: TrackingMode = TrackingMode.MENSTRUAL,
     val pregnancyLmpDate: String = "",

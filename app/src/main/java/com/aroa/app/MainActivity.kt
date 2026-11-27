@@ -217,7 +217,7 @@ class MainActivity : FragmentActivity() {
             throw error
         }
         deleteAllDataUseCase.resumeIfPending()
-        userPreferencesDataStore.readProtectedPreferences()
+        userPreferencesDataStore.initializePillPackIfNeeded()
         try {
             reminderScheduler.resumeAfterDatabaseRecovery(userPreferencesDataStore)
         } catch (error: CancellationException) {
