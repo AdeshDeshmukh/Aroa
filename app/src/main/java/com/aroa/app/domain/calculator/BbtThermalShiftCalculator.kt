@@ -11,12 +11,14 @@ object BbtThermalShiftCalculator {
 
     fun calculate(
         rawLogs: List<Pair<LocalDate, Float>>, // (date, basalBodyTemperatureCelsius)
-        cycleStartDate: LocalDate,
+        cycleStartDate: LocalDate?,
         unit: TemperatureUnit = TemperatureUnit.CELSIUS
     ): BbtThermalShiftResult {
         // Filter out extreme non-physiological temperatures (e.g. fevers >39°C or thermometer errors <35°C)
         val validLogs = rawLogs
-            .filter { it.second in 35.0f..39.0f }
+            .filter { (cycleStartDate == null || it.first >= cycleStartDate) && it.second in 35.0f..39.0f }
+            .groupBy { it.first }
+            .values.mapNotNull { it.singleOrNull() }
             .sortedBy { it.first }
 
         if (validLogs.isEmpty()) {
@@ -30,37 +32,32 @@ object BbtThermalShiftCalculator {
         var shiftStartIndex: Int? = null
         var calculatedCoverline: Float? = null
 
-        // Evaluate the clinical 3-over-6 rule
-        // Need at least 6 pre-shift readings and 3 post-shift readings (total >= 9)
-        if (validLogs.size >= 9) {
-            for (i in 6 until validLogs.size - 2) {
-                val prior6 = validLogs.subList(i - 6, i).map { it.second }
-                val maxPrior6 = prior6.maxOrNull() ?: continue
+        // Aroa flags a temperature pattern only when all nine calendar dates are consecutive.
+        for (i in 6 until validLogs.size - 2) {
+            val window = validLogs.subList(i - 6, i + 3)
+            val consecutive = window.zipWithNext().all { (earlier, later) -> earlier.first.plusDays(1) == later.first }
+            if (!consecutive) continue
 
-                val t1 = validLogs[i].second
-                val t2 = validLogs[i + 1].second
-                val t3 = validLogs[i + 2].second
-
-                // All 3 must be higher than the highest of the previous 6,
-                // with the 3rd reading showing a definitive elevation of at least 0.15°C
-                if (t1 > maxPrior6 && t2 > maxPrior6 && (t3 >= maxPrior6 + 0.15f || (t1 + t2 + t3) / 3f >= maxPrior6 + 0.15f)) {
-                    shiftStartIndex = i
-                    calculatedCoverline = round2(maxPrior6 + 0.05f)
-                    break
-                }
+            val centidegrees = window.map { (it.second * 100).roundToInt() }
+            val maxPrior = centidegrees.take(6).max()
+            val elevated = centidegrees.drop(6)
+            if (elevated.all { it > maxPrior } && elevated.last() >= maxPrior + 15) {
+                shiftStartIndex = i
+                calculatedCoverline = maxPrior / 100f
+                break
             }
         }
 
-        val isConfirmed = shiftStartIndex != null
-        val ovulationConfirmedDate = if (isConfirmed) validLogs[shiftStartIndex!! - 1].first else null
-        val ovulationCycleDay = if (ovulationConfirmedDate != null) {
-            ChronoUnit.DAYS.between(cycleStartDate, ovulationConfirmedDate).toInt() + 1
+        val shiftStartDate = shiftStartIndex?.let { validLogs[it].first }
+        val shiftStartCycleDay = if (cycleStartDate != null) {
+            shiftStartDate?.let { ChronoUnit.DAYS.between(cycleStartDate, it).toInt() + 1 }
         } else null
+        val axisStart = cycleStartDate ?: validLogs.first().first
 
         val dataPoints = validLogs.mapIndexed { index, (date, tempC) ->
-            val isPostShift = isConfirmed && index >= shiftStartIndex!!
-            val isOvulationDay = isConfirmed && (index == shiftStartIndex!! - 1)
-            val dayNumber = (ChronoUnit.DAYS.between(cycleStartDate, date).toInt() + 1).coerceAtLeast(1)
+            val isPostShift = shiftStartIndex?.let { index >= it } ?: false
+            val isShiftStart = index == shiftStartIndex
+            val dayNumber = ChronoUnit.DAYS.between(axisStart, date).toInt() + 1
 
             BbtDataPoint(
                 cycleDay = dayNumber,
@@ -69,28 +66,28 @@ object BbtThermalShiftCalculator {
                 tempDisplay = round2(celsiusToDisplay(tempC, unit)),
                 unit = unit,
                 isPostShift = isPostShift,
-                isOvulationConfirmedDay = isOvulationDay
+                isShiftStartDay = isShiftStart
             )
         }
 
-        val follicularPoints = if (isConfirmed) {
+        val beforeShift = if (shiftStartIndex != null) {
             dataPoints.filter { !it.isPostShift }
         } else emptyList()
 
-        val lutealPoints = if (isConfirmed) {
+        val afterShift = if (shiftStartIndex != null) {
             dataPoints.filter { it.isPostShift }
         } else emptyList()
 
-        val avgFollicular = if (follicularPoints.isNotEmpty()) {
-            round2(follicularPoints.map { it.tempCelsius }.average().toFloat())
+        val beforeAverage = if (beforeShift.isNotEmpty()) {
+            round2(beforeShift.map { it.tempCelsius }.average().toFloat())
         } else null
 
-        val avgLuteal = if (lutealPoints.isNotEmpty()) {
-            round2(lutealPoints.map { it.tempCelsius }.average().toFloat())
+        val afterAverage = if (afterShift.isNotEmpty()) {
+            round2(afterShift.map { it.tempCelsius }.average().toFloat())
         } else null
 
-        val delta = if (avgFollicular != null && avgLuteal != null) {
-            round2(avgLuteal - avgFollicular)
+        val delta = if (beforeAverage != null && afterAverage != null) {
+            round2(afterAverage - beforeAverage)
         } else null
 
         val coverlineDisplay = calculatedCoverline?.let { round2(celsiusToDisplay(it, unit)) }
@@ -99,11 +96,11 @@ object BbtThermalShiftCalculator {
             dataPoints = dataPoints,
             coverlineCelsius = calculatedCoverline,
             coverlineDisplay = coverlineDisplay,
-            ovulationConfirmedDate = ovulationConfirmedDate,
-            ovulationCycleDay = ovulationCycleDay,
-            isOvulationConfirmed = isConfirmed,
-            avgFollicularTemp = avgFollicular,
-            avgLutealTemp = avgLuteal,
+            shiftStartDate = shiftStartDate,
+            shiftStartCycleDay = shiftStartCycleDay,
+            hasTemperatureShift = shiftStartIndex != null,
+            averageBeforeShift = beforeAverage,
+            averageAfterShift = afterAverage,
             thermalShiftDelta = delta,
             unit = unit,
             cycleStartDate = cycleStartDate

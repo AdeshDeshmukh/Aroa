@@ -11,12 +11,15 @@ data class CycleChartPoint(
 )
 
 data class CycleStatistics(
-    val averageCycleLength: Double,
-    val averagePeriodDuration: Double,
-    val minCycleLength: Int,
-    val maxCycleLength: Int,
-    val regularity: CycleRegularity,
+    val averageCycleLength: Double?,
+    val averagePeriodDuration: Double?,
+    val minCycleLength: Int?,
+    val maxCycleLength: Int?,
+    val regularity: CycleRegularity?,
     val completedCycleCount: Int,
-    val chartPoints: List<CycleChartPoint>
+    val chartPoints: List<CycleChartPoint>,
+    val usableCycleCount: Int = completedCycleCount,
+    val lengthSampleCount: Int = minOf(usableCycleCount, 6),
+    val durationSampleCount: Int = usableCycleCount
 )
 

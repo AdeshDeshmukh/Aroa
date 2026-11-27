@@ -17,3 +17,6 @@ data class Cycle(
     val periodEnd: LocalDate?
         get() = periodEndDate
 }
+
+internal fun List<Cycle>.cycleAt(date: LocalDate): Cycle? =
+    filter { date >= it.startDate && (it.endDate == null || date <= it.endDate) }.maxByOrNull(Cycle::startDate)

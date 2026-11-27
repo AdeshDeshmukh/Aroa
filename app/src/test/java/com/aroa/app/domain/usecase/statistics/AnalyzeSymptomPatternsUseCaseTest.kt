@@ -261,11 +261,28 @@ class AnalyzeSymptomPatternsUseCaseTest {
         assertEquals(2, crampsPattern!!.occurrenceCount)
         assertEquals(100, crampsPattern.frequencyPercent)
         assertEquals(CyclePhase.LUTEAL, crampsPattern.phase)
-        assertTrue(crampsPattern.clinicalInsight.contains("prostaglandin") || crampsPattern.clinicalInsight.contains("cramping"))
+        assertTrue(crampsPattern.clinicalInsight.contains("Logged in"))
 
         // Bloating only occurred in cycle 1's luteal phase (50% frequency, but only 1 occurrence, minimum is 2)
         val bloatPattern = report.recurringSymptoms.find { it.symptomId == "bloating_mild" }
         assertEquals(null, bloatPattern)
+    }
+
+    @Test
+    fun `one symptom date in overlapping cycles cannot create a recurring pattern`() {
+        val start = LocalDate.of(2026, 7, 1)
+        val cycles = listOf(
+            Cycle("first", start, start.plusDays(30), 31),
+            Cycle("second", start.plusDays(14), start.plusDays(36), 23)
+        )
+        val observation = DailyLog(
+            "single", start.plusDays(27), selectedSymptomOptionIds = setOf("headache_tension")
+        )
+
+        val report = useCase.analyze(cycles, listOf(observation), mockCategories)
+
+        assertTrue(report.hasSufficientData)
+        assertTrue(report.recurringSymptoms.isEmpty())
     }
 }
 

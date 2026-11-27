@@ -121,15 +121,17 @@ object ClinicalReportExporter {
         val col3 = 390f
 
         canvas.drawText("Average Cycle Length:", col1, y + 20f, subtlePaint)
-        canvas.drawText(String.format(Locale.US, "%.1f Days (SD: ±%.1fd)", summary.averageCycleLength, summary.cycleLengthVariance), col1, y + 34f, boldBodyPaint)
-        canvas.drawText("Range: ${summary.minCycleLength}–${summary.maxCycleLength} Days", col1, y + 48f, bodyPaint)
+        canvas.drawText(summary.averageCycleLength.daysLabel(), col1, y + 34f, boldBodyPaint)
+        canvas.drawText(summary.minCycleLength?.let { "Range ${it}–${summary.maxCycleLength} days" } ?: "Range unavailable", col1, y + 48f, bodyPaint)
+        canvas.drawText("${summary.lengthSampleCount} length samples", col1, y + 62f, subtlePaint)
 
         canvas.drawText("Average Bleeding Duration:", col2, y + 20f, subtlePaint)
-        canvas.drawText(String.format(Locale.US, "%.1f Days", summary.averagePeriodDuration), col2, y + 34f, boldBodyPaint)
-        canvas.drawText("Spotting Occurrences: ${summary.intermenstrualSpottingCount}", col2, y + 48f, bodyPaint)
+        canvas.drawText(summary.averagePeriodDuration.daysLabel(), col2, y + 34f, boldBodyPaint)
+        canvas.drawText("${summary.intermenstrualSpottingCount} spotting days", col2, y + 48f, bodyPaint)
+        canvas.drawText("${summary.durationSampleCount} duration samples", col2, y + 62f, subtlePaint)
 
         canvas.drawText("Regularity Classification:", col3, y + 20f, subtlePaint)
-        canvas.drawText(summary.regularity.name, col3, y + 34f, boldBodyPaint)
+        canvas.drawText(summary.regularity?.name?.replace('_', ' ') ?: "Insufficient data", col3, y + 34f, boldBodyPaint)
         val lmpText = summary.lastMenstrualPeriod?.format(dateFormatter) ?: "None recorded"
         canvas.drawText("Last Period (LMP): $lmpText", col3, y + 48f, bodyPaint)
 
@@ -144,22 +146,26 @@ object ClinicalReportExporter {
             y += 30f
         } else {
             summary.cycleStrips.take(6).forEach { strip ->
-                canvas.drawText("${strip.monthLabel}:", 40f, y + 10f, boldBodyPaint)
+                val monthLabel = if (strip.isExcluded) "${strip.monthLabel}*" else strip.monthLabel
+                canvas.drawText(monthLabel, 40f, y + 10f, boldBodyPaint)
 
                 // Scale cycle bars: 1 day = ~8.5 points width
                 val barStartX = 110f
-                val periodWidth = (strip.periodDuration * 8.5f).coerceAtLeast(12f)
-                val totalWidth = (strip.cycleLength * 8.5f).coerceIn(40f, 320f)
+                val totalWidth = strip.cycleLength?.let { (it * 8.5f).coerceIn(40f, 220f) } ?: 0f
+                val periodWidth = strip.periodDuration?.let { (it * 8.5f).coerceIn(8f, 220f) } ?: 0f
+                if (totalWidth > 0f) {
+                    canvas.drawRoundRect(RectF(barStartX, y + 2f, barStartX + totalWidth, y + 12f), 3f, 3f, cycleBarPaint)
+                }
+                if (periodWidth > 0f) {
+                    canvas.drawRoundRect(RectF(barStartX, y + 2f, barStartX + periodWidth, y + 12f), 3f, 3f, periodBarPaint)
+                }
 
-                // Total cycle length bar (gray)
-                canvas.drawRoundRect(RectF(barStartX, y + 2f, barStartX + totalWidth, y + 12f), 3f, 3f, cycleBarPaint)
-                // Period bleeding duration bar (red)
-                canvas.drawRoundRect(RectF(barStartX, y + 2f, barStartX + periodWidth, y + 12f), 3f, 3f, periodBarPaint)
-
-                canvas.drawText("${strip.cycleLength}d total (bled ${strip.periodDuration}d)", barStartX + totalWidth + 10f, y + 10f, subtlePaint)
+                val length = strip.cycleLength?.let { "${it}d cycle" } ?: "Cycle length unavailable"
+                val duration = strip.periodDuration?.let { "${it}d bleeding" } ?: "Bleeding duration unavailable"
+                canvas.drawText("$length · $duration", barStartX + maxOf(totalWidth, periodWidth) + 8f, y + 10f, subtlePaint)
                 y += 20f
             }
-            canvas.drawText("Legend: [■ Red: Bleeding Days]  [■ Gray: Follicular / Luteal Phase]", 110f, y + 8f, subtlePaint)
+            canvas.drawText("Red shows bleeding days. Gray shows cycle length. * Excluded from metrics.", 110f, y + 8f, subtlePaint)
             y += 24f
         }
 
@@ -167,27 +173,27 @@ object ClinicalReportExporter {
         canvas.drawText("3. REPORTED SYMPTOMS & PAIN FREQUENCY", 40f, y, headerPaint)
         y += 14f
 
-        val sympBoxRect = RectF(40f, y, 555f, y + 115f)
+        val sympBoxRect = RectF(40f, y, 555f, y + 151f)
         canvas.drawRoundRect(sympBoxRect, 8f, 8f, boxPaint)
         canvas.drawRoundRect(sympBoxRect, 8f, 8f, strokePaint)
 
         canvas.drawText("Symptom", 55f, y + 18f, boldBodyPaint)
-        canvas.drawText("Occurrences", 200f, y + 18f, boldBodyPaint)
+        canvas.drawText("Logged days and cycles", 200f, y + 18f, boldBodyPaint)
         canvas.drawText("Observed Cycle Timing", 350f, y + 18f, boldBodyPaint)
         canvas.drawLine(50f, y + 24f, 545f, y + 24f, strokePaint)
 
         var sympY = y + 38f
         if (summary.topSymptoms.isEmpty()) {
-            canvas.drawText("No physical symptoms or pain episodes logged during this period.", 55f, sympY, subtlePaint)
+            canvas.drawText("No symptoms logged in this date range.", 55f, sympY, subtlePaint)
         } else {
-            summary.topSymptoms.take(4).forEach { symp ->
+            summary.topSymptoms.take(6).forEach { symp ->
                 canvas.drawText(symp.symptomName, 55f, sympY, bodyPaint)
-                canvas.drawText("${symp.occurrences} times (${symp.occurrences}/${summary.completedCycleCount} cycles)", 200f, sympY, bodyPaint)
-                canvas.drawText(symp.typicalTimingPhase, 350f, sympY, bodyPaint)
+                canvas.drawText(symp.frequencyLabel, 200f, sympY, bodyPaint)
+                canvas.drawText(symp.timingSummary, 350f, sympY, bodyPaint)
                 sympY += 18f
             }
         }
-        y += 135f
+        y += 171f
 
         // BLOCK 4: CLINICIAN NOTES SECTION
         canvas.drawText("4. CLINICIAN ASSESSMENT & RECOMMENDATIONS", 40f, y, headerPaint)
@@ -212,15 +218,18 @@ object ClinicalReportExporter {
         val csvFile = File(reportDir, "Aroa_Cycle_History_${System.currentTimeMillis()}.csv")
 
         csvFile.bufferedWriter().use { writer ->
-            writer.write("Cycle_Number,Month,Start_Date,End_Date,Bleeding_Duration_Days,Total_Cycle_Length_Days\n")
+            writer.write("Cycle_Number,Month,Start_Date,End_Date,Bleeding_Duration_Days,Total_Cycle_Length_Days,Excluded\n")
             summary.cycleStrips.forEach { strip ->
-                writer.write("${strip.cycleNumber},\"${strip.monthLabel}\",${strip.startDate},${strip.endDate ?: ""},${strip.periodDuration},${strip.cycleLength}\n")
+                writer.write("${strip.cycleNumber},${strip.monthLabel.csvQuoted()},${strip.startDate},${strip.endDate ?: ""},${strip.periodDuration ?: ""},${strip.cycleLength ?: ""},${strip.isExcluded}\n")
             }
             writer.write("\n")
-            writer.write("Symptom,Occurrences,Reported_Cycles,Typical_Phase_Timing\n")
+            writer.write("Symptom,Logged_Days,Affected_Recorded_Cycles,Observed_Timing\n")
             summary.topSymptoms.forEach { symp ->
-                writer.write("\"${symp.symptomName}\",${symp.occurrences},${symp.totalCycles},\"${symp.typicalTimingPhase}\"\n")
+                writer.write("${symp.symptomName.csvQuoted()},${symp.loggedDays},${symp.affectedCycles},${symp.timingSummary.csvQuoted()}\n")
             }
+            writer.write("\nMetric,Value,Samples\n")
+            writer.write("Average_Cycle_Length_Days,${summary.averageCycleLength ?: ""},${summary.lengthSampleCount}\n")
+            writer.write("Average_Bleeding_Duration_Days,${summary.averagePeriodDuration ?: ""},${summary.durationSampleCount}\n")
         }
 
         return csvFile
@@ -255,6 +264,11 @@ object ClinicalReportExporter {
     private fun reportUri(context: Context, file: File) =
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 }
+
+private fun Double?.daysLabel(): String =
+    this?.let { String.format(Locale.US, "%.1f days", it) } ?: "Unavailable"
+
+private fun String.csvQuoted(): String = "\"${replace("\"", "\"\"")}\""
 
 internal fun removeClinicalReportFiles(directory: File, revokeReadGrants: () -> Unit) {
     revokeReadGrants()

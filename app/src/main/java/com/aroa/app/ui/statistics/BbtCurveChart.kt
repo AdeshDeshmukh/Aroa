@@ -35,17 +35,22 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.aroa.app.domain.calculator.BbtThermalShiftCalculator
 import com.aroa.app.domain.model.BbtThermalShiftResult
+import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.ui.theme.AroaCashmereTerracotta
 import com.aroa.app.ui.theme.AroaNectarGlow
 import com.aroa.app.ui.theme.AroaSunriseLilac
 import com.aroa.app.ui.theme.AroaSunsetNectar
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @Composable
 fun BbtCurveChart(
     result: BbtThermalShiftResult,
     modifier: Modifier = Modifier
 ) {
+    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
@@ -90,14 +95,14 @@ fun BbtCurveChart(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "3-Over-6 Ovulation Confirmation",
+                            text = "Daily temperature observations",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
                     }
                 }
 
-                if (result.isOvulationConfirmed) {
+                if (result.hasTemperatureShift) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
@@ -113,7 +118,8 @@ fun BbtCurveChart(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Day ${result.ovulationCycleDay ?: 14} Confirmed",
+                                text = result.shiftStartCycleDay?.let { "Shift starts on day $it" }
+                                    ?: "Shift starts ${result.shiftStartDate?.format(dateFormat).orEmpty()}",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = AroaSunsetNectar
@@ -128,7 +134,7 @@ fun BbtCurveChart(
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = if (result.dataPoints.size >= 6) "Screening Shift..." else "Awaiting Data",
+                            text = if (result.dataPoints.size >= 9) "No qualifying shift" else "Awaiting readings",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -145,13 +151,13 @@ fun BbtCurveChart(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "Follicular Mean",
+                        text = "Before shift",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = if (result.avgFollicularTemp != null) "${result.avgFollicularTemp} ${result.unit.symbol}" else "--",
+                        text = result.averageBeforeShift?.let { formatTemp(BbtThermalShiftCalculator.celsiusToDisplay(it, result.unit), result.unit) } ?: "--",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = AroaSunriseLilac
@@ -160,13 +166,13 @@ fun BbtCurveChart(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = "Luteal Mean",
+                        text = "After shift",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = if (result.avgLutealTemp != null) "${result.avgLutealTemp} ${result.unit.symbol}" else "--",
+                        text = result.averageAfterShift?.let { formatTemp(BbtThermalShiftCalculator.celsiusToDisplay(it, result.unit), result.unit) } ?: "--",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = AroaSunsetNectar
@@ -181,7 +187,7 @@ fun BbtCurveChart(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = if (result.thermalShiftDelta != null) "+${result.thermalShiftDelta} ${result.unit.symbol}" else "--",
+                        text = result.thermalShiftDelta?.let { formatTemp(if (result.unit == TemperatureUnit.FAHRENHEIT) it * 1.8f else it, result.unit) } ?: "--",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -255,12 +261,11 @@ fun BbtCurveChart(
                     }
 
                     // Compute Point Coordinates
-                    val stepX = if (result.dataPoints.size > 1) {
-                        width / (result.dataPoints.size - 1)
-                    } else width / 2
-
-                    val points = result.dataPoints.mapIndexed { index, dp ->
-                        val x = if (result.dataPoints.size > 1) index * stepX else width / 2
+                    val firstDay = result.dataPoints.first().cycleDay
+                    val lastDay = result.dataPoints.last().cycleDay
+                    val span = lastDay - firstDay
+                    val points = result.dataPoints.map { dp ->
+                        val x = if (span > 0) width * (dp.cycleDay - firstDay) / span else width / 2
                         val y = height - ((dp.tempDisplay - minTemp) / tempRange) * height
                         Offset(x, y)
                     }
@@ -270,10 +275,12 @@ fun BbtCurveChart(
                         val path = Path().apply {
                             moveTo(points[0].x, points[0].y)
                             for (p in 1 until points.size) {
-                                val prev = points[p - 1]
                                 val curr = points[p]
-                                val cX = (prev.x + curr.x) / 2
-                                cubicTo(cX, prev.y, cX, curr.y, curr.x, curr.y)
+                                if (result.dataPoints[p].cycleDay - result.dataPoints[p - 1].cycleDay == 1) {
+                                    lineTo(curr.x, curr.y)
+                                } else {
+                                    moveTo(curr.x, curr.y)
+                                }
                             }
                         }
                         drawPath(
@@ -288,8 +295,8 @@ fun BbtCurveChart(
                         val dp = result.dataPoints[i]
                         val dotColor = if (dp.isPostShift) postShiftColor else preShiftColor
 
-                        if (dp.isOvulationConfirmedDay) {
-                            // Draw glowing halo around confirmed ovulation day
+                        if (dp.isShiftStartDay) {
+                            // Draw glowing halo around first elevated reading
                             drawCircle(
                                 color = beaconHaloColor.copy(alpha = 0.6f),
                                 radius = 12.dp.toPx(),
@@ -322,15 +329,12 @@ fun BbtCurveChart(
                         .padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    val firstDay = result.dataPoints.firstOrNull()?.cycleDay ?: 1
-                    val midDay = result.dataPoints.getOrNull(result.dataPoints.size / 2)?.cycleDay ?: 14
-                    val lastDay = result.dataPoints.lastOrNull()?.cycleDay ?: 28
-
-                    Text("Day $firstDay", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                    if (result.dataPoints.size > 2) {
-                        Text("Day $midDay", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    val labels = listOf(0, result.dataPoints.size / 2, result.dataPoints.lastIndex).distinct()
+                    for (index in labels) {
+                        val point = result.dataPoints[index]
+                        val label = if (result.cycleStartDate == null) point.date.format(dateFormat) else "Day ${point.cycleDay}"
+                        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                     }
-                    Text("Day $lastDay", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
             }
 
@@ -349,7 +353,7 @@ fun BbtCurveChart(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Luteal shift is confirmed when 3 consecutive temperatures rise above the previous 6 days' peak.",
+                    text = "A shift requires nine consecutive dates. Three readings must exceed the previous six, and the third must rise at least 0.15 °C above their peak.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
                 )
@@ -358,3 +362,4 @@ fun BbtCurveChart(
     }
 }
 
+private fun formatTemp(value: Float, unit: TemperatureUnit): String = "%.2f %s".format(value, unit.symbol)

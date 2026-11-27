@@ -8,17 +8,22 @@ data class ClinicalCycleStrip(
     val monthLabel: String,
     val startDate: LocalDate,
     val endDate: LocalDate?,
-    val periodDuration: Int,
-    val cycleLength: Int
+    val periodDuration: Int?,
+    val cycleLength: Int?,
+    val isExcluded: Boolean = false
 )
 
 data class ClinicalSymptomFrequency(
     val symptomId: String,
     val symptomName: String,
-    val occurrences: Int,
-    val totalCycles: Int,
-    val typicalTimingPhase: String
-)
+    val loggedDays: Int,
+    val affectedCycles: Int,
+    val timingSummary: String
+) {
+    val frequencyLabel: String
+        get() = "$loggedDays ${if (loggedDays == 1) "day" else "days"} · " +
+            "$affectedCycles ${if (affectedCycles == 1) "cycle" else "cycles"}"
+}
 
 data class ClinicalReportSummary(
     val patientId: String = "Aroa-Patient",
@@ -26,14 +31,15 @@ data class ClinicalReportSummary(
     val generatedDate: LocalDate = LocalDate.now(),
     val lastMenstrualPeriod: LocalDate? = null,
     val completedCycleCount: Int = 0,
-    val averageCycleLength: Double = 28.0,
-    val cycleLengthVariance: Double = 0.0,
-    val regularity: CycleRegularity = CycleRegularity.REGULAR,
-    val averagePeriodDuration: Double = 5.0,
-    val minCycleLength: Int = 28,
-    val maxCycleLength: Int = 28,
+    val lengthSampleCount: Int = 0,
+    val durationSampleCount: Int = 0,
+    val averageCycleLength: Double? = null,
+    val cycleLengthVariance: Double? = null,
+    val regularity: CycleRegularity? = null,
+    val averagePeriodDuration: Double? = null,
+    val minCycleLength: Int? = null,
+    val maxCycleLength: Int? = null,
     val intermenstrualSpottingCount: Int = 0,
     val cycleStrips: List<ClinicalCycleStrip> = emptyList(),
     val topSymptoms: List<ClinicalSymptomFrequency> = emptyList()
 )
-

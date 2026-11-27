@@ -184,12 +184,14 @@ fun StatisticsScreen(
             ) {
                 MetricCard(
                     title = stringResource(R.string.stats_avg_cycle),
-                    value = String.format("%.1f d", stats.averageCycleLength),
+                    value = stats.averageCycleLength?.let { String.format("%.1f d", it) }
+                        ?: stringResource(R.string.stats_unavailable),
                     modifier = Modifier.weight(1f)
                 )
                 MetricCard(
                     title = stringResource(R.string.stats_avg_period),
-                    value = String.format("%.1f d", stats.averagePeriodDuration),
+                    value = stats.averagePeriodDuration?.let { String.format("%.1f d", it) }
+                        ?: stringResource(R.string.stats_unavailable),
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -202,7 +204,8 @@ fun StatisticsScreen(
             ) {
                 MetricCard(
                     title = stringResource(R.string.stats_cycle_range),
-                    value = "${stats.minCycleLength}–${stats.maxCycleLength} d",
+                    value = stats.minCycleLength?.let { "$it–${stats.maxCycleLength} d" }
+                        ?: stringResource(R.string.stats_unavailable),
                     modifier = Modifier.weight(1f)
                 )
 
@@ -210,6 +213,7 @@ fun StatisticsScreen(
                     CycleRegularity.REGULAR -> stringResource(R.string.stats_regular)
                     CycleRegularity.IRREGULAR -> stringResource(R.string.stats_irregular)
                     CycleRegularity.HIGHLY_IRREGULAR -> stringResource(R.string.stats_highly_irregular)
+                    null -> stringResource(R.string.stats_unavailable)
                 }
 
                 MetricCard(
@@ -238,6 +242,14 @@ fun StatisticsScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        stringResource(R.string.stats_used_cycle_count, stats.usableCycleCount, stats.completedCycleCount),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        stringResource(R.string.stats_measurement_samples, stats.lengthSampleCount, stats.durationSampleCount),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                     AroaBarChart(points = stats.chartPoints)
                 }
             }

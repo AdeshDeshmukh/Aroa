@@ -62,28 +62,23 @@ class HealthLibraryRepositoryImpl : HealthLibraryRepository {
         ),
         HealthTopic(
             id = "topic_bbt_3_over_6_rule",
-            title = "Demystifying the 3-Over-6 BBT Rule",
-            subtitle = "The gold standard for natural ovulation confirmation at home.",
+            title = "Reading your temperature chart",
+            subtitle = "Recorded temperatures and the pattern Aroa highlights.",
             category = HealthCategory.FERTILITY,
-            readTimeMinutes = 6,
+            readTimeMinutes = 2,
             sections = listOf(
                 HealthSection(
-                    heading = "Why Calendar Apps Guess, but BBT Confirms",
-                    body = "Calendar apps use statistical averages to predict when ovulation might occur. Basal Body Temperature (BBT)—measured immediately upon waking before getting out of bed—is the only non-invasive biomarker that biologically proves ovulation has completed.",
-                    keyHighlight = "After the follicle ruptures, the corpus luteum produces progesterone, a thermogenic hormone that raises core basal temperature by 0.2°C to 0.5°C."
+                    heading = "Recorded temperatures",
+                    body = "The chart shows the basal temperatures you recorded on their saved dates. Gaps in the chart are dates without a usable reading."
                 ),
                 HealthSection(
-                    heading = "The Clinical 3-Over-6 Criteria",
-                    body = "To confirm ovulation has occurred with high clinical certainty: 1) Identify 6 consecutive low temperatures (the follicular baseline). 2) Draw a coverline 0.05°C (0.1°F) above the highest of these 6 days. 3) Observe 3 consecutive elevated temperatures that stay strictly above this coverline."
-                ),
-                HealthSection(
-                    heading = "Best Practices for Precision",
-                    body = "Measure temperature at the same time every morning with a two-decimal basal thermometer after at least 3–4 hours of uninterrupted sleep. Log disruptions like alcohol, travel, or late nights as notes."
+                    heading = "How Aroa marks a shift",
+                    body = "The chart checks nine consecutive dates. Each of the last three readings must be above the highest of the first six. The third elevated reading must exceed that peak by at least 0.15 °C."
                 )
             ),
-            clinicalTakeaway = "Thermal shift confirms the fertile window has closed. It is an indispensable tool for natural family planning and understanding progesterone vitality.",
-            whenToConsultDoctor = "If your luteal temperature shift consistently lasts fewer than 10 days, discuss luteal phase defect and progesterone support with your doctor.",
-            tags = listOf("bbt", "temperature", "ovulation", "coverline", "progesterone", "fertility")
+            clinicalTakeaway = "Aroa marks the first elevated reading in the observed temperature pattern.",
+            whenToConsultDoctor = "Your saved dates and temperatures can provide context when discussing a pattern with a clinician.",
+            tags = listOf("bbt", "temperature", "fertility")
         ),
         HealthTopic(
             id = "topic_pms_vs_pmdd",
