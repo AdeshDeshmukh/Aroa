@@ -65,12 +65,12 @@ class CycleRepositoryImpl constructor(
             id = UUID.randomUUID().toString(),
             startDate = date
         )
-        cycleDao.insert(newCycle.toEntity())
+        cycleDao.insertNew(newCycle.toEntity())
         return newCycle
     }
 
     override suspend fun saveCycle(cycle: Cycle) {
-        cycleDao.insert(cycle.toEntity())
+        cycleDao.savePreservingPeriodDays(cycle.toEntity())
     }
 
     override suspend fun deleteCycle(cycle: Cycle) {

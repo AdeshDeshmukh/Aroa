@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.aroa.app.data.local.db.entity.CycleEntity
 import kotlinx.coroutines.flow.Flow
@@ -43,8 +44,19 @@ interface CycleDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(cycle: CycleEntity)
 
+    @Insert
+    suspend fun insertNew(cycle: CycleEntity)
+
     @Update
-    suspend fun update(cycle: CycleEntity)
+    suspend fun update(cycle: CycleEntity): Int
+
+    @Transaction
+    suspend fun savePreservingPeriodDays(cycle: CycleEntity) {
+        // Replacing a cycle deletes its period days through the foreign key.
+        if (update(cycle) == 0) {
+            insertNew(cycle)
+        }
+    }
 
     @Delete
     suspend fun delete(cycle: CycleEntity)

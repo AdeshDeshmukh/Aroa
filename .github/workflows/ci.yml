@@ -39,6 +39,19 @@ jobs:
           path: app/build/outputs/apk/foss/debug/app-foss-debug.apk
           if-no-files-found: warn
 
+      - name: Enable Android emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Room persistence regression
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          script: gradle :app:connectedFossDebugAndroidTest --no-daemon
+
   build-and-test-server:
     name: Server Tests (Go)
     runs-on: ubuntu-latest
