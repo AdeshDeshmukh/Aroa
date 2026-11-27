@@ -38,9 +38,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.aroa.app.domain.notification.NotificationPayloadBuilder
+import com.aroa.app.widget.AroaWidgetDataHelper
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.aroa.app.R
 import com.aroa.app.domain.model.Reminder
 import com.aroa.app.domain.model.enums.ReminderType
 import java.time.LocalTime
@@ -54,10 +58,19 @@ fun ReminderCard(
     onToggleDiscreet: (Boolean) -> Unit,
     onUpdateTime: ((LocalTime) -> Unit)? = null,
     onUpdateDaysBefore: ((Int) -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    globalDiscreet: Boolean = false,
+    requireAppUnlock: Boolean = false
 ) {
     val context = LocalContext.current
     val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+    val preview = NotificationPayloadBuilder.buildPayload(
+        type = reminder.type,
+        isDiscreet = reminder.isDiscreet || globalDiscreet,
+        daysBefore = reminder.daysBefore,
+        customTitle = reminder.customTitle,
+        requireAppUnlock = requireAppUnlock
+    )
 
     val (title, icon) = when (reminder.type) {
         ReminderType.PERIOD_APPROACHING -> Pair("Period Approaching", Icons.Default.CalendarMonth)
@@ -234,7 +247,7 @@ fun ReminderCard(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = if (reminder.isDiscreet) "Preview: Aroa • You have a reminder" else "Preview: Detailed cycle notification",
+                                text = stringResource(R.string.reminder_display_preview, preview.title, preview.body),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -255,6 +268,7 @@ fun ReminderCard(
 fun DiscreetModePrivacyCard(
     modifier: Modifier = Modifier
 ) {
+    val privateWidget = remember { AroaWidgetDataHelper.computeWidgetData(isDiscreet = true) }
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
@@ -274,7 +288,15 @@ fun DiscreetModePrivacyCard(
             )
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                text = "Privacy Guarantee: Discreet reminders display 'Aroa — You have a reminder' so cycle vocabulary never appears on your lock screen.",
+                text = stringResource(
+                    R.string.discreet_display_preview,
+                    NotificationPayloadBuilder.DISCREET_TITLE,
+                    NotificationPayloadBuilder.DISCREET_BODY,
+                    privateWidget.dayHeadline,
+                    privateWidget.phaseBadge,
+                    privateWidget.countdownText,
+                    privateWidget.actionText
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )

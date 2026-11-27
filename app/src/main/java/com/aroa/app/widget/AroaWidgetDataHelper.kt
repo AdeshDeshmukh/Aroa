@@ -26,6 +26,18 @@ object AroaWidgetDataHelper {
         val dateText = today.format(dateFormatter)
 
         return when {
+            isDiscreet -> {
+                AroaWidgetData(
+                    dayHeadline = "Aroa",
+                    phaseBadge = "Private",
+                    countdownText = "Your details are hidden",
+                    dateText = dateText,
+                    actionText = "Open Aroa",
+                    isPeriodLoggedToday = false,
+                    isDiscreet = true
+                )
+            }
+
             trackingMode == TrackingMode.PREGNANCY && pregnancyLmpDate != null -> {
                 val status = PregnancyCalculator.calculatePregnancyStatus(
                     lmpDate = pregnancyLmpDate,
@@ -56,18 +68,6 @@ object AroaWidgetDataHelper {
                     actionText = "Open Sanctuary",
                     isPeriodLoggedToday = false,
                     isDiscreet = isDiscreet
-                )
-            }
-
-            isDiscreet -> {
-                AroaWidgetData(
-                    dayHeadline = "Day $cycleDayNumber",
-                    phaseBadge = "Active",
-                    countdownText = if (daysLate != null && daysLate > 0) "Expected window passed" else "Cycle underway",
-                    dateText = dateText,
-                    actionText = if (isCurrentlyBleeding) "Flow Logged" else "+ Log Flow",
-                    isPeriodLoggedToday = isCurrentlyBleeding,
-                    isDiscreet = true
                 )
             }
 

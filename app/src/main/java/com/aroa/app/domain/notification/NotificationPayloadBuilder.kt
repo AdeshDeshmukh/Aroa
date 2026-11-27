@@ -5,7 +5,8 @@ import com.aroa.app.domain.model.enums.ReminderType
 data class NotificationPayload(
     val title: String,
     val body: String,
-    val channelId: String
+    val channelId: String,
+    val offersSleepActions: Boolean = false
 )
 
 object NotificationPayloadBuilder {
@@ -14,6 +15,7 @@ object NotificationPayloadBuilder {
     const val CHANNEL_SYMPTOMS = "aroa_symptom_reminders"
     const val CHANNEL_PILL = "aroa_pill_reminders"
     const val CHANNEL_WELLNESS = "aroa_wellness_reminders"
+    const val CHANNEL_SLEEP = "channel_sleep_sanctuary"
 
     const val DISCREET_TITLE = "Aroa"
     const val DISCREET_BODY = "You have a reminder"
@@ -27,23 +29,24 @@ object NotificationPayloadBuilder {
         type: ReminderType,
         isDiscreet: Boolean,
         daysBefore: Int? = null,
-        customTitle: String? = null
+        customTitle: String? = null,
+        requireAppUnlock: Boolean = false
     ): NotificationPayload {
         val channel = when (type) {
             ReminderType.PERIOD_APPROACHING,
             ReminderType.PERIOD_LATE,
             ReminderType.FERTILE_WINDOW -> CHANNEL_PERIOD
             ReminderType.PILL_REMINDER -> CHANNEL_PILL
+            ReminderType.SLEEP_PHASE_REMINDER -> CHANNEL_SLEEP
             ReminderType.PHASE_TRANSITION,
-            ReminderType.SLEEP_PHASE_REMINDER,
             ReminderType.NUTRITION_PHASE_REMINDER,
             ReminderType.HYGIENE_PHASE_REMINDER -> CHANNEL_WELLNESS
             else -> CHANNEL_SYMPTOMS
         }
 
-        if (isDiscreet) {
+        if (isDiscreet || (type == ReminderType.SLEEP_PHASE_REMINDER && requireAppUnlock)) {
             return NotificationPayload(
-                title = customTitle?.takeIf { it.isNotBlank() } ?: DISCREET_TITLE,
+                title = DISCREET_TITLE,
                 body = DISCREET_BODY,
                 channelId = channel
             )
@@ -96,9 +99,10 @@ object NotificationPayloadBuilder {
             }
             ReminderType.SLEEP_PHASE_REMINDER -> {
                 NotificationPayload(
-                    title = "Sleep Sanctuary",
-                    body = "Wind-down reminder: check your phase-adapted sleep protocols for tonight.",
-                    channelId = channel
+                    title = "Good morning ☀️ How did you rest?",
+                    body = "Tap your sleep hours below with one touch:",
+                    channelId = channel,
+                    offersSleepActions = true
                 )
             }
             ReminderType.NUTRITION_PHASE_REMINDER -> {
