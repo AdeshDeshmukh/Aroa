@@ -77,21 +77,15 @@ class SettingsViewModel(
     }
 
     fun setTrackingMode(mode: com.aroa.app.domain.model.enums.TrackingMode) {
-        viewModelScope.launch {
-            userPreferencesDataStore.setTrackingMode(mode)
-        }
+        saveProtectedPreference { setTrackingMode(mode) }
     }
 
     fun setPregnancyDates(lmpDate: String, dueDate: String) {
-        viewModelScope.launch {
-            userPreferencesDataStore.setPregnancyDates(lmpDate, dueDate)
-        }
+        saveProtectedPreference { setPregnancyDates(lmpDate, dueDate) }
     }
 
     fun setPostpartumDeliveryDate(deliveryDate: String) {
-        viewModelScope.launch {
-            userPreferencesDataStore.setPostpartumDeliveryDate(deliveryDate)
-        }
+        saveProtectedPreference { setPostpartumDeliveryDate(deliveryDate) }
     }
 
     fun setThemeMode(mode: String) {
@@ -102,9 +96,7 @@ class SettingsViewModel(
 
     fun setLutealPhaseLength(length: Int) {
         if (length in 10..16) {
-            viewModelScope.launch {
-                userPreferencesDataStore.setLutealPhaseLength(length)
-            }
+            saveProtectedPreference { setLutealPhaseLength(length) }
         }
     }
 
@@ -141,22 +133,30 @@ class SettingsViewModel(
     }
 
     fun setPillTrackerEnabled(enabled: Boolean) {
-        viewModelScope.launch {
-            userPreferencesDataStore.setPillTrackerEnabled(enabled)
-        }
+        saveProtectedPreference { setPillTrackerEnabled(enabled) }
     }
 
     fun setPillTakenToday(taken: Boolean) {
-        viewModelScope.launch {
+        saveProtectedPreference {
             val currentDay = _uiState.value.pillPackCurrentDay
             val nextDay = if (taken) (currentDay % 28) + 1 else currentDay
-            userPreferencesDataStore.setPillTaken(taken, nextDay)
+            setPillTaken(taken, nextDay)
         }
     }
 
     fun setSuppressFertilityEstimates(suppress: Boolean) {
+        saveProtectedPreference { setSuppressFertilityEstimates(suppress) }
+    }
+
+    private fun saveProtectedPreference(change: suspend UserPreferencesDataStore.() -> Unit) {
         viewModelScope.launch {
-            userPreferencesDataStore.setSuppressFertilityEstimates(suppress)
+            try {
+                userPreferencesDataStore.change()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: IOException) {
+                _uiState.update { it.copy(errorMessage = "Could not save your setting. Try again.") }
+            }
         }
     }
 
@@ -319,7 +319,7 @@ class SettingsViewModel(
             if (_uiState.value.isImporting || _uiState.value.importSuccessMessage == null) return@launch
             _uiState.update { it.copy(isImporting = true, errorMessage = null) }
             try {
-                userPreferencesDataStore.setOnboardingCompleted(true)
+                userPreferencesDataStore.finishSetupAfterRestore()
                 _uiState.update { it.copy(isImporting = false, importSuccessMessage = null) }
             } catch (error: CancellationException) {
                 throw error
@@ -359,11 +359,13 @@ class SettingsViewModel(
             if (_uiState.value.transferInProgress || _uiState.value.isDeleting) return@launch
             _uiState.update { it.copy(isDeleting = true, showDeleteConfirmDialog = false) }
             try {
-                deleteAllDataUseCase()
+                withContext(NonCancellable) { deleteAllDataUseCase() }
                 _uiState.update { it.copy(isDeleting = false, isDataDeleted = true) }
                 onComplete()
-            } catch (e: Exception) {
-                _uiState.update { it.copy(isDeleting = false, errorMessage = e.localizedMessage) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _uiState.update { it.copy(isDeleting = false, errorMessage = "Could not finish deleting your data. Try again.") }
             }
         }
     }

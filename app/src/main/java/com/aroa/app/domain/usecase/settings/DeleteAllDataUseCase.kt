@@ -1,37 +1,72 @@
 package com.aroa.app.domain.usecase.settings
 
+import android.content.Context
+import androidx.core.app.NotificationManagerCompat
+import androidx.room.withTransaction
+import com.aroa.app.data.export.ClinicalReportExporter
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.data.local.db.AroaDatabase
-import com.aroa.app.data.local.db.dao.CycleDao
-import com.aroa.app.data.local.db.dao.DailyLogDao
-import com.aroa.app.data.local.db.dao.PeriodDayDao
-import com.aroa.app.data.local.db.dao.ReminderDao
-import com.aroa.app.data.local.db.dao.SymptomEntryDao
-import com.aroa.app.data.local.db.dao.UserProfileDao
+import com.aroa.app.domain.model.enums.ReminderType
+import com.aroa.app.notification.ReminderScheduler
+import com.aroa.app.notification.reminderPrivacyMutex
+import com.aroa.app.widget.AroaWidgetUpdater
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
-class DeleteAllDataUseCase(
-    private val userProfileDao: UserProfileDao,
-    private val cycleDao: CycleDao,
-    private val periodDayDao: PeriodDayDao,
-    private val dailyLogDao: DailyLogDao,
-    private val symptomEntryDao: SymptomEntryDao,
-    private val reminderDao: ReminderDao,
-    private val userPreferencesDataStore: UserPreferencesDataStore
+class DeleteAllDataUseCase internal constructor(
+    private val database: AroaDatabase,
+    private val userPreferencesDataStore: UserPreferencesDataStore,
+    private val reminderScheduler: ReminderScheduler,
+    private val clearVisibleData: suspend () -> Unit
 ) {
-    suspend operator fun invoke() {
-        // Erase all tracked health entities
-        symptomEntryDao.deleteAll()
-        dailyLogDao.deleteAll()
-        periodDayDao.deleteAll()
-        cycleDao.deleteAll()
-        userProfileDao.deleteAll()
-        reminderDao.deleteAll()
+    constructor(
+        context: Context,
+        database: AroaDatabase,
+        preferences: UserPreferencesDataStore,
+        reminderScheduler: ReminderScheduler
+    ) : this(database, preferences, reminderScheduler, {
+        NotificationManagerCompat.from(context).cancelAll()
+        AroaWidgetUpdater.showPrivateWidgets(context)
+        ClinicalReportExporter.removeLocalReports(context)
+    })
 
-        // Re-seed default reminder configuration
-        reminderDao.insertAll(AroaDatabase.DEFAULT_REMINDERS)
+    private val resetMutex = Mutex()
 
-        // Clear all cached preferences & flags
+    suspend operator fun invoke() = withContext(Dispatchers.IO) {
+        resetMutex.withLock {
+            reminderPrivacyMutex.withLock {
+                userPreferencesDataStore.markDataResetPending()
+                finishReset()
+            }
+        }
+    }
+
+    internal suspend fun resumeIfPending() {
+        resetMutex.withLock {
+            if (userPreferencesDataStore.dataResetPending.first()) {
+                reminderPrivacyMutex.withLock { finishReset() }
+            }
+        }
+    }
+
+    private suspend fun finishReset() {
+        clearVisibleData()
+        for (type in ReminderType.entries) reminderScheduler.cancelReminder(type)
+
+        database.withTransaction {
+            database.symptomEntryDao().deleteAll()
+            database.dailyLogDao().deleteAll()
+            database.periodDayDao().deleteAll()
+            database.cycleDao().deleteAll()
+            database.userProfileDao().deleteAll()
+            database.reminderDao().deleteAll()
+            database.reminderDao().insertAll(AroaDatabase.DEFAULT_REMINDERS)
+        }
+
+        // Clearing this flag last lets startup retry an interrupted reset.
         userPreferencesDataStore.clear()
     }
 }
-

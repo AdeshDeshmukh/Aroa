@@ -18,6 +18,7 @@ import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.notification.NotificationPayload
 import com.aroa.app.domain.notification.NotificationPayloadBuilder
 import com.aroa.app.data.local.db.DatabaseUnavailableException
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -62,6 +63,7 @@ class SleepActionReceiver : BroadcastReceiver(), KoinComponent {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 reminderPrivacyMutex.withLock {
+                    if (!preferences.canReadTrackingData()) return@launch
                     val type = ReminderType.SLEEP_PHASE_REMINDER
                     val reminder = reminderDao.getReminderByTypeOnce(type) ?: return@launch
                     val payload = NotificationPayloadBuilder.buildPayload(
@@ -103,6 +105,8 @@ class SleepActionReceiver : BroadcastReceiver(), KoinComponent {
                 }
             } catch (_: DatabaseUnavailableException) {
                 // Leave the reminder available and do not confirm a write that could not run.
+            } catch (_: IOException) {
+                // The local preferences must be available before applying a lock-screen action.
             } finally {
                 pendingResult.finish()
             }

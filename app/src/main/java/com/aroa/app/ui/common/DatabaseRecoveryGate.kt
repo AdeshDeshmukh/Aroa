@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.annotation.StringRes
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -27,7 +28,13 @@ import kotlinx.coroutines.withContext
 private enum class DatabaseAccess { OPENING, READY, UNAVAILABLE }
 
 @Composable
-internal fun DatabaseRecoveryGate(openDatabase: () -> Unit, content: @Composable () -> Unit) {
+internal fun DatabaseRecoveryGate(
+    openDatabase: suspend () -> Unit,
+    @StringRes failureTitle: Int = R.string.database_recovery_title,
+    @StringRes failureMessage: Int = R.string.database_recovery_message,
+    @StringRes progressMessage: Int? = null,
+    content: @Composable () -> Unit
+) {
     var access by remember { mutableStateOf(DatabaseAccess.OPENING) }
     var attempt by remember { mutableIntStateOf(0) }
 
@@ -52,12 +59,13 @@ internal fun DatabaseRecoveryGate(openDatabase: () -> Unit, content: @Composable
         ) {
             if (access == DatabaseAccess.OPENING) {
                 CircularProgressIndicator()
+                progressMessage?.let { Text(stringResource(it)) }
             } else {
                 Text(
-                    text = stringResource(R.string.database_recovery_title),
+                    text = stringResource(failureTitle),
                     style = MaterialTheme.typography.titleLarge
                 )
-                Text(text = stringResource(R.string.database_recovery_message))
+                Text(text = stringResource(failureMessage))
                 Button(onClick = {
                     access = DatabaseAccess.OPENING
                     attempt++

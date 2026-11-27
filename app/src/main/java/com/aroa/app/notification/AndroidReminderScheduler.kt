@@ -51,6 +51,7 @@ class AndroidReminderScheduler(
         }
 
         val triggerAtMillis = calculateNextTriggerMillis(reminder) ?: return
+        if (!userPreferencesDataStore.canReadTrackingData()) return
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val intent = Intent(context, ReminderNotificationReceiver::class.java).apply {
