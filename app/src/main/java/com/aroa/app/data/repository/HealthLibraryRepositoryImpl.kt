@@ -78,7 +78,7 @@ class HealthLibraryRepositoryImpl : HealthLibraryRepository {
             ),
             clinicalTakeaway = "Aroa marks the first elevated reading in the observed temperature pattern.",
             whenToConsultDoctor = "Your saved dates and temperatures can provide context when discussing a pattern with a clinician.",
-            tags = listOf("bbt", "temperature", "fertility")
+            tags = listOf("bbt", "temperature", "3-over-6", "fertility")
         ),
         HealthTopic(
             id = "topic_pms_vs_pmdd",
