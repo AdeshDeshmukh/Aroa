@@ -65,6 +65,34 @@
     <string name="symptoms_notes_hint">Add a note for this day…</string>
     <string name="symptoms_water_label">Water Intake</string>
     <string name="symptoms_sleep_label">Sleep</string>
+    <string name="sleep_check_in_title">Morning sleep check-in</string>
+    <string name="sleep_duration_saved">Sleep duration saved</string>
+    <string name="sleep_reminder_title">Morning sleep reminder</string>
+    <string name="reminders_notifications_blocked">Android has blocked Aroa notifications. Reminders stay scheduled.</string>
+    <string name="sleep_channel_blocked">Android has muted sleep reminders. You can turn them back on in notification settings.</string>
+    <string name="reminders_open_notification_settings">Open notification settings</string>
+    <string name="sleep_hours_value">%1$s h</string>
+    <string name="sleep_hours_unlogged">No duration recorded</string>
+    <string name="sleep_enter_hours">Enter sleep hours</string>
+    <string name="sleep_edit_hours">Edit sleep hours</string>
+    <string name="sleep_hours_range">Hours (0–24)</string>
+    <string name="sleep_save_hours">Save hours</string>
+    <string name="sleep_clear_hours">Clear duration</string>
+    <string name="symptom_invalid_temperature">Enter a valid temperature or leave the field blank.</string>
+    <string name="symptom_save_failed">Couldn’t save the change. Try again.</string>
+    <string name="sleep_trend_title">Sleep diary</string>
+    <string name="sleep_trend_coverage">%1$d of %2$d nights logged</string>
+    <string name="sleep_trend_average">Average sleep %1$s</string>
+    <string name="sleep_trend_phase_average">%1$s · %2$s avg · %3$d logged</string>
+    <string name="sleep_trend_phase_comparison">Recorded averages for estimated phases are %1$s in follicular and %2$s in luteal.</string>
+    <string name="sleep_trend_estimated_follicular">Estimated follicular</string>
+    <string name="sleep_trend_estimated_ovulatory">Estimated ovulatory</string>
+    <string name="sleep_trend_estimated_luteal">Estimated luteal</string>
+    <string name="sleep_trend_menstrual">Menstrual</string>
+    <string name="sleep_trend_unknown_phase">Cycle phase unknown</string>
+    <string name="sleep_trend_show_history">Show nightly history</string>
+    <string name="sleep_trend_hide_history">Hide nightly history</string>
+    <string name="sleep_trend_history_row">%1$s · %2$s · %3$s</string>
     <string name="symptoms_bbt_label">Basal Body Temperature</string>
 
     <!-- Cycle History & Statistics -->

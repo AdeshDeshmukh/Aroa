@@ -1,33 +1,27 @@
 package com.aroa.app.ui.dashboard
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,26 +29,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aroa.app.R
 import com.aroa.app.domain.model.enums.CyclePhase
 import com.aroa.app.domain.model.sleep.DailySleepRecord
 import com.aroa.app.domain.model.sleep.SleepCycleTrendData
 import com.aroa.app.domain.model.sleep.SleepTrendRange
+import com.aroa.app.ui.symptom.sleepHoursLabel
 import com.aroa.app.ui.theme.AroaRose
 import com.aroa.app.ui.theme.CalendarFertileWindow
 import com.aroa.app.ui.theme.CalendarFollicular
 import com.aroa.app.ui.theme.CalendarLuteal
-import java.util.Locale
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SleepCycleTrendCard(
     trendData: SleepCycleTrendData,
@@ -62,8 +60,11 @@ fun SleepCycleTrendCard(
     onRangeSelected: (SleepTrendRange) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var selectedRecordIndex by remember { mutableStateOf<Int?>(null) }
-    val selectedRecord = selectedRecordIndex?.let { trendData.records.getOrNull(it) }
+    val records = trendData.records
+    val stats = trendData.analysis
+    var selectedIndex by remember(records) { mutableStateOf<Int?>(null) }
+    var showHistory by remember { mutableStateOf(false) }
+    val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
 
     Card(
         shape = RoundedCornerShape(24.dp),
@@ -73,268 +74,97 @@ fun SleepCycleTrendCard(
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp)
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.15f),
-                        modifier = Modifier.size(38.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Bedtime,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
-                    Column {
-                        Text(
-                            text = "Sleep & Cycle Rhythms",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Hormonal rest architecture",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-                }
-
-                // 7D / 14D Toggle Pills
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(2.dp)
-                ) {
-                    SleepTrendRange.values().forEach { range ->
-                        val isSelected = range == selectedRange
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) AroaRose else Color.Transparent)
-                                .clickable { onRangeSelected(range) }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = range.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Bedtime, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.sleep_trend_title), style = MaterialTheme.typography.titleMedium)
             }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Stat Summary Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    val avgStr = if (trendData.analysis.overallAverageHours > 0f) {
-                        String.format(Locale.US, "%.1f", trendData.analysis.overallAverageHours)
-                    } else "--"
-                    Text(
-                        text = avgStr,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "hrs avg",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (trendData.analysis.hasSleepDeficit) {
-                        Color(0xFFF59E0B).copy(alpha = 0.15f)
-                    } else {
-                        Color(0xFF10B981).copy(alpha = 0.15f)
-                    }
-                ) {
-                    Text(
-                        text = if (trendData.analysis.hasSleepDeficit) "⚡ Sleep Deficit" else "🌙 Restorative Rhythm",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (trendData.analysis.hasSleepDeficit) Color(0xFFD97706) else Color(0xFF059669),
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SleepTrendRange.entries.forEach { range ->
+                    FilterChip(
+                        selected = range == selectedRange,
+                        onClick = { onRangeSelected(range) },
+                        label = { Text(range.label) }
                     )
                 }
             }
-
-            // Phase Breakdown Sub-metrics
-            if (trendData.analysis.follicularAverageHours != null || trendData.analysis.lutealAverageHours != null) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    trendData.analysis.follicularAverageHours?.let {
-                        Text(
-                            text = "🌿 Follicular: ${String.format(Locale.US, "%.1f", it)}h",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = CalendarFollicular,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    trendData.analysis.lutealAverageHours?.let {
-                        Text(
-                            text = "🪻 Luteal: ${String.format(Locale.US, "%.1f", it)}h",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = CalendarLuteal,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    trendData.analysis.menstrualAverageHours?.let {
-                        Text(
-                            text = "🌸 Flow: ${String.format(Locale.US, "%.1f", it)}h",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = AroaRose,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Interactive Bar Chart Canvas
-            SleepBarChart(
-                records = trendData.records,
-                selectedIndex = selectedRecordIndex,
-                onBarTapped = { index ->
-                    selectedRecordIndex = if (selectedRecordIndex == index) null else index
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(130.dp)
+            Text(
+                stringResource(R.string.sleep_trend_coverage, stats.loggedDaysCount, records.size),
+                style = MaterialTheme.typography.bodyMedium
             )
+            stats.overallAverageHours?.let {
+                Text(stringResource(R.string.sleep_trend_average, sleepHoursLabel(it)))
+            }
 
-            // Selected Day Tooltip Callout
-            AnimatedVisibility(
-                visible = selectedRecord != null,
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                selectedRecord?.let { record ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        tonalElevation = 2.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column {
-                                Text(
-                                    text = "${record.date.month.name.lowercase().replaceFirstChar { it.uppercase() }} ${record.date.dayOfMonth} (${record.dayLabel})",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "Phase: ${record.phase.name.lowercase().replaceFirstChar { it.uppercase() }}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = when (record.phase) {
-                                        CyclePhase.FOLLICULAR -> CalendarFollicular
-                                        CyclePhase.LUTEAL -> CalendarLuteal
-                                        CyclePhase.OVULATORY -> CalendarFertileWindow
-                                        CyclePhase.MENSTRUAL -> AroaRose
-                                        else -> MaterialTheme.colorScheme.outline
-                                    }
-                                )
-                            }
-                            Text(
-                                text = if (record.hours != null) "${record.hours} hrs" else "No log",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (record.hours != null) AroaRose else MaterialTheme.colorScheme.outline
-                            )
-                        }
-                    }
+            if (records.isNotEmpty()) {
+                SleepBarChart(
+                    records = records,
+                    selectedIndex = selectedIndex,
+                    onBarTapped = { index -> selectedIndex = index.takeUnless { it == selectedIndex } },
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
+                )
+                selectedIndex?.let { index ->
+                    records.getOrNull(index)?.let { record -> NightRow(record, dateFormatter) }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Chart Legend
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LegendDot(color = AroaRose, label = "Menstrual")
-                LegendDot(color = CalendarFollicular, label = "Follicular")
-                LegendDot(color = CalendarFertileWindow, label = "Peak")
-                LegendDot(color = CalendarLuteal, label = "Luteal")
+            stats.phaseSummaries.forEach { (phase, summary) ->
+                Text(
+                    stringResource(
+                        R.string.sleep_trend_phase_average,
+                        phaseLabel(phase),
+                        sleepHoursLabel(summary.averageHours),
+                        summary.loggedDays
+                    ),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            val follicular = stats.phaseSummaries[CyclePhase.FOLLICULAR]
+            val luteal = stats.phaseSummaries[CyclePhase.LUTEAL]
+            if (follicular != null && follicular.loggedDays >= 3 && luteal != null && luteal.loggedDays >= 3) {
+                Text(
+                    stringResource(
+                        R.string.sleep_trend_phase_comparison,
+                        sleepHoursLabel(follicular.averageHours),
+                        sleepHoursLabel(luteal.averageHours)
+                    ),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
 
-            // Clinical / Somatic Correlation Insight Card
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.8f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = null,
-                        tint = AroaRose,
-                        modifier = Modifier
-                            .size(18.dp)
-                            .padding(top = 2.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = trendData.analysis.correlationInsight,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp
-                    )
-                }
+            TextButton(onClick = { showHistory = !showHistory }) {
+                Text(stringResource(if (showHistory) R.string.sleep_trend_hide_history else R.string.sleep_trend_show_history))
+            }
+            if (showHistory) {
+                records.forEach { record -> NightRow(record, dateFormatter) }
             }
         }
     }
 }
+
+@Composable
+private fun NightRow(record: DailySleepRecord, formatter: DateTimeFormatter) {
+    val hours = record.hours?.let { sleepHoursLabel(it) } ?: stringResource(R.string.sleep_hours_unlogged)
+    Text(
+        stringResource(R.string.sleep_trend_history_row, record.date.format(formatter), hours, phaseLabel(record.phase)),
+        style = MaterialTheme.typography.bodyMedium
+    )
+}
+
+@Composable
+private fun phaseLabel(phase: CyclePhase): String = stringResource(
+    when (phase) {
+        CyclePhase.MENSTRUAL -> R.string.sleep_trend_menstrual
+        CyclePhase.FOLLICULAR -> R.string.sleep_trend_estimated_follicular
+        CyclePhase.OVULATORY -> R.string.sleep_trend_estimated_ovulatory
+        CyclePhase.LUTEAL -> R.string.sleep_trend_estimated_luteal
+        CyclePhase.UNKNOWN -> R.string.sleep_trend_unknown_phase
+    }
+)
 
 @Composable
 private fun SleepBarChart(
@@ -363,17 +193,7 @@ private fun SleepBarChart(
             val chartTop = 10f
             val chartBottom = size.height - 4f
             val chartHeight = chartBottom - chartTop
-            val maxScaleHours = 10f
-
-            // Draw 8.0h Ideal Sanctuary Sleep Target Line
-            val targetY = chartBottom - ((8.0f / maxScaleHours) * chartHeight)
-            drawLine(
-                color = outlineColor,
-                start = Offset(0f, targetY),
-                end = Offset(size.width, targetY),
-                strokeWidth = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
-            )
+            val maxScaleHours = (records.mapNotNull { it.hours }.maxOrNull() ?: 0f).coerceAtLeast(10f)
 
             // Draw Bars
             records.forEachIndexed { i, record ->
@@ -382,11 +202,7 @@ private fun SleepBarChart(
                 val barLeft = slotLeft + (barSlotWidth - barWidth) / 2f
 
                 val hours = record.hours ?: 0f
-                val barFillHeight = if (hours > 0f) {
-                    ((hours / maxScaleHours) * chartHeight).coerceAtMost(chartHeight)
-                } else {
-                    4.dp.toPx() // Subtle baseline indicator for empty log
-                }
+                val barFillHeight = ((hours / maxScaleHours) * chartHeight).coerceAtLeast(3.dp.toPx())
                 val barTop = chartBottom - barFillHeight
 
                 val barColor = when (record.phase) {
@@ -399,7 +215,7 @@ private fun SleepBarChart(
 
                 val isSelected = selectedIndex == i
 
-                if (hours > 0f) {
+                if (record.hours != null) {
                     // Solid Color Rounded Bar
                     drawRoundRect(
                         color = if (isSelected) barColor else barColor.copy(alpha = 0.85f),
@@ -449,24 +265,5 @@ private fun SleepBarChart(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LegendDot(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(7.dp)
-                .clip(CircleShape)
-                .background(color)
-        )
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.outline
-        )
     }
 }

@@ -100,7 +100,7 @@ object NotificationPayloadBuilder {
             ReminderType.SLEEP_PHASE_REMINDER -> {
                 NotificationPayload(
                     title = "Good morning ☀️ How did you rest?",
-                    body = "Tap your sleep hours below with one touch:",
+                    body = "Choose an exact duration below or open Aroa to enter your hours.",
                     channelId = channel,
                     offersSleepActions = true
                 )

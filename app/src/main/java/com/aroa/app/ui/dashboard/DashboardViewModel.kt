@@ -3,6 +3,7 @@ package com.aroa.app.ui.dashboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aroa.app.domain.model.enums.FlowIntensity
+import com.aroa.app.domain.model.observeLocalDates
 import com.aroa.app.domain.model.sleep.SleepTrendRange
 import com.aroa.app.domain.usecase.calendar.LogPeriodDayUseCase
 import com.aroa.app.domain.usecase.calendar.LogPeriodResult
@@ -11,11 +12,13 @@ import com.aroa.app.domain.usecase.sleep.GetSleepCycleTrendsUseCase
 import com.aroa.app.ui.animation.CeremonyType
 import com.aroa.app.ui.calendar.PeriodEditController
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -24,20 +27,26 @@ import java.time.LocalDate
 class DashboardViewModel(
     getDashboardDataUseCase: GetDashboardDataUseCase,
     logPeriodDayUseCase: LogPeriodDayUseCase,
-    private val getSleepCycleTrendsUseCase: GetSleepCycleTrendsUseCase
+    private val getSleepCycleTrendsUseCase: GetSleepCycleTrendsUseCase,
+    localDates: Flow<LocalDate> = observeLocalDates()
 ) : ViewModel() {
 
     private val _isPeriodLogSheetOpen = MutableStateFlow(false)
     private val _activeCeremony = MutableStateFlow<CeremonyType?>(null)
     private val _sleepTrendRange = MutableStateFlow(SleepTrendRange.SEVEN_DAYS)
 
+    val today: StateFlow<LocalDate> = localDates.stateIn(viewModelScope, SharingStarted.Eagerly, LocalDate.now())
+
+    private val sleepTrend = combine(_sleepTrendRange, today, ::Pair).flatMapLatest { (range, date) ->
+        getSleepCycleTrendsUseCase(range, date).map { range to it }
+    }
+
     val uiState: StateFlow<DashboardUiState> = combine(
-        getDashboardDataUseCase(),
+        today.flatMapLatest { getDashboardDataUseCase(it) },
         _isPeriodLogSheetOpen,
         _activeCeremony,
-        _sleepTrendRange.flatMapLatest { getSleepCycleTrendsUseCase(it) },
-        _sleepTrendRange
-    ) { data, isLogSheetOpen, ceremony, sleepData, range ->
+        sleepTrend
+    ) { data, isLogSheetOpen, ceremony, (range, sleepData) ->
         DashboardUiState(
             trackingMode = data.trackingMode,
             cycleDay = data.cycleDayNumber,

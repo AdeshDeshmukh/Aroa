@@ -11,7 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.aroa.app.domain.model.PillPackHistory
-import com.aroa.app.domain.model.observeLocalPillDates
+import com.aroa.app.domain.model.observeLocalDates
 import com.aroa.app.domain.model.enums.TemperatureUnit
 import com.aroa.app.domain.model.enums.TrackingMode
 import androidx.datastore.preferences.core.emptyPreferences
@@ -70,7 +70,7 @@ data class UserPreferences(
 
 class UserPreferencesDataStore internal constructor(
     private val dataStore: DataStore<Preferences>,
-    private val localDates: Flow<LocalDate> = observeLocalPillDates(),
+    private val localDates: Flow<LocalDate> = observeLocalDates(),
     private val protectedFields: ProtectedPreferences = protectedPreferences
 ) {
     constructor(context: Context) : this(context.dataStore)

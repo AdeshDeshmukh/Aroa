@@ -1,6 +1,12 @@
 package com.aroa.app.ui.settings
 
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings as AndroidSettings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,6 +58,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -66,11 +73,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.aroa.app.domain.model.enums.TrackingMode
 import androidx.compose.ui.unit.dp
 import com.aroa.app.R
 import com.aroa.app.domain.model.enums.ReminderType
 import com.aroa.app.domain.model.enums.TemperatureUnit
+import com.aroa.app.domain.notification.NotificationPayloadBuilder
 import com.aroa.app.notification.cancelPostedReminder
 import com.aroa.app.ui.common.MedicalDisclaimerCard
 import com.aroa.app.ui.medication.PillTrackerCard
@@ -92,6 +105,30 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val reminderState by reminderViewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val notificationManager = remember(context) { NotificationManagerCompat.from(context) }
+    val sleepChannel = NotificationPayloadBuilder.CHANNEL_SLEEP
+    val systemNotifications = remember(context) { context.getSystemService(NotificationManager::class.java) }
+    var notificationsEnabled by remember { mutableStateOf(notificationManager.areNotificationsEnabled()) }
+    var sleepChannelBlocked by remember {
+        mutableStateOf(systemNotifications?.getNotificationChannel(sleepChannel)?.importance == NotificationManager.IMPORTANCE_NONE)
+    }
+    val requestNotificationPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        notificationsEnabled = notificationManager.areNotificationsEnabled()
+    }
+    DisposableEffect(lifecycleOwner, notificationManager) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                notificationsEnabled = notificationManager.areNotificationsEnabled()
+                sleepChannelBlocked = systemNotifications?.getNotificationChannel(sleepChannel)?.importance ==
+                    NotificationManager.IMPORTANCE_NONE
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val scrollState = rememberScrollState()
     var creatingBackup by remember { mutableStateOf(false) }
     var selectedDestination by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -646,6 +683,26 @@ fun SettingsScreen(
             icon = Icons.Default.Notifications
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val appBlocked = !notificationsEnabled && reminderState.reminders.any { it.isEnabled }
+                val sleepBlocked = notificationsEnabled && sleepChannelBlocked &&
+                    reminderState.reminders.any { it.isEnabled && it.type == ReminderType.SLEEP_PHASE_REMINDER }
+                if (appBlocked || sleepBlocked) {
+                    Text(
+                        stringResource(if (appBlocked) R.string.reminders_notifications_blocked else R.string.sleep_channel_blocked),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    TextButton(
+                        onClick = {
+                            val intent = if (sleepBlocked) {
+                                Intent(AndroidSettings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                    .putExtra(AndroidSettings.EXTRA_CHANNEL_ID, sleepChannel)
+                            } else {
+                                Intent(AndroidSettings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            }
+                            context.startActivity(intent.putExtra(AndroidSettings.EXTRA_APP_PACKAGE, context.packageName))
+                        }
+                    ) { Text(stringResource(R.string.reminders_open_notification_settings)) }
+                }
                 reminderState.reminders.forEach { reminder ->
                     ReminderCard(
                         reminder = reminder,
@@ -653,6 +710,12 @@ fun SettingsScreen(
                         requireAppUnlock = uiState.useBiometricLock,
                         onToggleEnabled = { enabled ->
                             reminderViewModel.toggleReminder(reminder.type, enabled)
+                            if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                                    PackageManager.PERMISSION_GRANTED
+                            ) {
+                                requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            }
                         },
                         onToggleDiscreet = { discreet ->
                             reminderViewModel.updateDiscreetMode(reminder.type, discreet) {

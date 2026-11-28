@@ -1,6 +1,7 @@
 package com.aroa.app.ui.symptom
 
 import com.aroa.app.domain.model.DailyLog
+import com.aroa.app.domain.model.DailyLogChange
 import com.aroa.app.domain.model.SymptomCategory
 import com.aroa.app.domain.model.SymptomOption
 import com.aroa.app.domain.usecase.symptom.GetDailyLogUseCase
@@ -13,13 +14,13 @@ import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -93,11 +94,34 @@ class SymptomViewModelTest {
     }
 
     @Test
-    fun `increment and decrement water updates water amount`() = runTest {
+    fun `water changes write only the dated water delta`() = runTest {
         viewModel.onIncrementWater()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify { saveDailyLogDetailsUseCase(any(), any(), any(), any(), any(), 750) }
+        coVerify { saveDailyLogDetailsUseCase(mockDailyLog.date, listOf(DailyLogChange.Water(250))) }
+        viewModel.onDecrementWater()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { saveDailyLogDetailsUseCase(mockDailyLog.date, listOf(DailyLogChange.Water(-250))) }
+    }
+
+    @Test
+    fun `switching dates drops an unfinished draft and leaves absent sleep empty`() = runTest {
+        val next = mockDailyLog.date.minusDays(2)
+        coEvery { getDailyLogUseCase(next) } returns flowOf(null)
+        viewModel.onNotesChanged("Draft for the first date")
+        viewModel.onDateSelected(next)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(next, viewModel.uiState.value.date)
+        assertEquals("", viewModel.uiState.value.notes)
+        assertNull(viewModel.uiState.value.sleepHours)
+        viewModel.onIncrementWater()
+        viewModel.onSleepHoursChanged(0f)
+        viewModel.saveVitals()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { saveDailyLogDetailsUseCase(next, listOf(DailyLogChange.Water(250))) }
+        coVerify(exactly = 1) { saveDailyLogDetailsUseCase(next, listOf(DailyLogChange.SleepDuration(0f))) }
+        coVerify(exactly = 2) { saveDailyLogDetailsUseCase(any(), any()) }
     }
 }
-

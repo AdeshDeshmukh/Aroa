@@ -68,15 +68,6 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
 
     @android.annotation.SuppressLint("MissingPermission")
     private suspend fun handleNotification(context: Context, type: ReminderType) {
-        // 1. Check POST_NOTIFICATIONS permission on Android 13+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                return
-            }
-        }
-
         reminderPrivacyMutex.withLock {
             if (!preferencesDataStore.canReadTrackingData()) return
             // 2. Fetch reminder entity to verify it is still enabled
@@ -91,6 +82,16 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
                 customTitle = reminder.customTitle,
                 isDiscreet = reminder.isDiscreet
             )
+            val notificationManager = NotificationManagerCompat.from(context)
+            if (!notificationManager.areNotificationsEnabled() ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED)
+            ) {
+                reminderScheduler.scheduleReminder(nextReminder)
+                return
+            }
+
             if (type in setOf(ReminderType.PERIOD_APPROACHING, ReminderType.PERIOD_LATE, ReminderType.FERTILE_WINDOW)) {
                 val today = LocalDate.now()
                 val forecast = dashboardData(today).first()
@@ -125,13 +126,16 @@ class ReminderNotificationReceiver : BroadcastReceiver(), KoinComponent {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            // 6. Build and show notification
-            NotificationManagerCompat.from(context).notify(
-                AndroidReminderScheduler.getRequestCode(type),
-                buildReminderNotification(context, payload, contentPendingIntent)
-            )
-            // Keep rescheduling serialized with canceling and clearing local data.
+            // Reschedule while the same lock serializes edits, privacy and deletion.
             reminderScheduler.scheduleReminder(nextReminder)
+            try {
+                notificationManager.notify(
+                    AndroidReminderScheduler.getRequestCode(type),
+                    buildReminderNotification(context, payload, contentPendingIntent)
+                )
+            } catch (_: SecurityException) {
+                // The system may revoke permission between checking it and posting.
+            }
         }
     }
 }
@@ -158,7 +162,7 @@ internal fun buildReminderNotification(
         MorningSleepNotificationHelper.createNotificationChannel(context)
     }
     if (payload.offersSleepActions) {
-        return MorningSleepNotificationHelper.buildSleepNotification(context, payload, contentIntent).build()
+        return MorningSleepNotificationHelper.buildSleepNotification(context, payload, contentIntent, LocalDate.now()).build()
     }
     return NotificationCompat.Builder(context, payload.channelId)
         .setSmallIcon(android.R.drawable.ic_popup_reminder)

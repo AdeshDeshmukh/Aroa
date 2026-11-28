@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -37,7 +38,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +59,7 @@ import com.aroa.app.ui.calendar.labelResource
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -69,26 +71,38 @@ fun SymptomLogSheet(
     onNotesChanged: (String) -> Unit,
     onIncrementWater: () -> Unit,
     onDecrementWater: () -> Unit,
-    onSleepHoursChanged: (Float) -> Unit,
+    onSleepHoursChanged: (Float?) -> Unit,
     onBbtChanged: (String) -> Unit,
     flowIntensity: FlowIntensity? = null,
     onFlowIntensityChanged: ((FlowIntensity) -> Unit)? = null,
     isSavingFlow: Boolean = false,
     flowSaveFailed: Boolean = false,
+    onSave: (() -> Unit, () -> Unit) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
+    val scope = rememberCoroutineScope()
+    val saveAndClose: () -> Unit = {
+        onSave(onDismiss) {
+            scope.launch { if (!sheetState.isVisible) sheetState.show() }
+        }
+    }
     var selectedCategoryId by remember(uiState.categories) {
         mutableStateOf(uiState.categories.firstOrNull()?.id ?: "")
     }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = saveAndClose,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
         modifier = modifier
     ) {
+        if (uiState.isLoading || uiState.date != date) {
+            CircularProgressIndicator(Modifier.padding(24.dp))
+            return@ModalBottomSheet
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -298,19 +312,17 @@ fun SymptomLogSheet(
                             )
                         }
                         Text(
-                            text = String.format("%.1f hrs", uiState.sleepHours),
+                            text = uiState.sleepHours?.let { sleepHoursLabel(it) }
+                                ?: stringResource(R.string.sleep_hours_unlogged),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
 
-                    Slider(
-                        value = uiState.sleepHours,
-                        onValueChange = onSleepHoursChanged,
-                        valueRange = 0f..14f,
-                        steps = 27
-                    )
+                    androidx.compose.runtime.key(date) {
+                        SleepDurationEditor(uiState.sleepHours, onSleepHoursChanged, enabled = !uiState.isLoading)
+                    }
                 }
             }
 
@@ -343,9 +355,20 @@ fun SymptomLogSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            uiState.saveError?.let { error ->
+                Text(
+                    text = stringResource(
+                        if (error == SymptomSaveError.INVALID_TEMPERATURE) R.string.symptom_invalid_temperature
+                        else R.string.symptom_save_failed
+                    ),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
             // Done Button
             Button(
-                onClick = onDismiss,
+                onClick = saveAndClose,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()

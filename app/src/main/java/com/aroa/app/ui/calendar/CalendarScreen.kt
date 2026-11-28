@@ -201,10 +201,8 @@ fun CalendarScreen(
             onDecrementWater = symptomViewModel::onDecrementWater,
             onSleepHoursChanged = symptomViewModel::onSleepHoursChanged,
             onBbtChanged = symptomViewModel::onBbtChanged,
-            onDismiss = {
-                symptomViewModel.saveVitals()
-                isSymptomSheetOpen = false
-            }
+            onSave = symptomViewModel::saveVitals,
+            onDismiss = { isSymptomSheetOpen = false }
         )
     }
 
