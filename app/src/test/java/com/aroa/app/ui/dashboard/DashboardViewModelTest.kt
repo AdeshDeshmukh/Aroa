@@ -116,7 +116,7 @@ class DashboardViewModelTest {
             )
         )
         coEvery { getDashboardDataUseCase.invoke(any()) } returns flowOf(pregnancyData)
-        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase)
+        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase, dates)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY, vm.uiState.value.trackingMode)
@@ -222,7 +222,7 @@ class DashboardViewModelTest {
             mockDashboardData.copy(hormonalInsight = mockInsight)
         )
 
-        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase)
+        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase, dates)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val insight = vm.uiState.value.hormonalInsight
