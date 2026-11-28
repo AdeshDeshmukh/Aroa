@@ -69,3 +69,14 @@ jobs:
         run: |
           cd server
           go test -v ./...
+
+  test-web-cache:
+    name: Web Cache Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Test offline cache ownership
+        run: node --test tests/web-cache.test.cjs

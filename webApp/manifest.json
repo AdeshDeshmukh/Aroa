@@ -3,10 +3,9 @@
   "short_name": "Aroa",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#FAF7F8",
   "theme_color": "#FAF7F8",
-  "description": "100% on-device, zero-knowledge private menstrual cycle tracker and wellness sanctuary.",
+  "description": "Offline browser demo for Aroa, with an example cycle and check-in controls.",
   "icons": [
     {
       "src": "favicon.svg",
