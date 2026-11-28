@@ -183,11 +183,11 @@ fun SettingsScreen(
         // Section: Medications & Birth Control
         PillTrackerCard(
             currentDay = uiState.pillPackCurrentDay,
-            totalDays = 28,
             isTakenToday = uiState.isPillTakenToday,
-            onMarkTaken = { taken ->
-                viewModel.setPillTakenToday(taken)
-            }
+            date = uiState.pillStatusDate,
+            hasPackStarted = uiState.hasPillPackStarted,
+            onMarkTaken = viewModel::setPillTakenToday,
+            onSetPackDay = viewModel::setPillPackDay
         )
 
         // Section: Doctor & Clinical Consultation Report

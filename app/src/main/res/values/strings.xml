@@ -231,6 +231,13 @@
     <string name="medication_pill_pack_title">Daily Birth Control Pill</string>
     <string name="medication_mark_taken">Mark Today\'s Pill Taken</string>
     <string name="medication_pill_taken_confirmation">Pill taken for today! (Day %1$d of %2$d)</string>
+    <string name="medication_pack_day">Day %1$d of %2$d</string>
+    <string name="medication_pack_not_started">Pack day hasn’t been set</string>
+    <string name="medication_pack_day_range">Pack day (1–%1$d)</string>
+    <string name="medication_set_pack_day">Set pack day</string>
+    <string name="medication_save_pack_day">Save</string>
+    <string name="medication_taken_today">Taken today</string>
+    <string name="medication_undo_taken">Undo today’s entry</string>
     <string name="medication_suppress_fertility">Hormonal Contraceptive Mode</string>
     <string name="medication_suppress_fertility_desc">Pauses fertile window and ovulation estimates while taking hormonal contraceptives</string>
 

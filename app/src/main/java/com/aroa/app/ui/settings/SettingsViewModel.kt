@@ -20,6 +20,7 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -65,6 +66,8 @@ class SettingsViewModel(
                         isPillTrackerEnabled = prefs.isPillTrackerEnabled,
                         pillPackCurrentDay = prefs.pillPackCurrentDay,
                         isPillTakenToday = prefs.isPillTakenToday,
+                        pillStatusDate = prefs.pillStatusDate,
+                        hasPillPackStarted = prefs.hasPillPackStarted,
                         suppressFertilityEstimates = prefs.suppressFertilityEstimates,
                         trackingMode = prefs.trackingMode,
                         pregnancyLmpDate = prefs.pregnancyLmpDate,
@@ -141,12 +144,14 @@ class SettingsViewModel(
         saveProtectedPreference { setPillTrackerEnabled(enabled) }
     }
 
-    fun setPillTakenToday(taken: Boolean) {
-        saveProtectedPreference {
-            val currentDay = _uiState.value.pillPackCurrentDay
-            val nextDay = if (taken) (currentDay % 28) + 1 else currentDay
-            setPillTaken(taken, nextDay)
-        }
+    fun setPillTakenToday(taken: Boolean, date: LocalDate) {
+        if (date != LocalDate.now() || date != _uiState.value.pillStatusDate) return
+        saveProtectedPreference { setPillTaken(taken, date) }
+    }
+
+    fun setPillPackDay(day: Int, date: LocalDate) {
+        if (date != LocalDate.now() || date != _uiState.value.pillStatusDate) return
+        saveProtectedPreference { setPillPackDay(day, date) }
     }
 
     fun setSuppressFertilityEstimates(suppress: Boolean, onSaved: () -> Unit = {}) {
