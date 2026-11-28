@@ -16,6 +16,7 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -39,6 +40,7 @@ class DashboardViewModelTest {
     private val getDashboardDataUseCase: GetDashboardDataUseCase = mockk(relaxed = true)
     private val logPeriodDayUseCase: LogPeriodDayUseCase = mockk(relaxed = true)
     private val getSleepCycleTrendsUseCase: com.aroa.app.domain.usecase.sleep.GetSleepCycleTrendsUseCase = mockk(relaxed = true)
+    private val dates = MutableStateFlow(LocalDate.now())
 
     private lateinit var viewModel: DashboardViewModel
 
@@ -63,22 +65,30 @@ class DashboardViewModelTest {
             com.aroa.app.domain.model.sleep.SleepCycleTrendData(
                 records = emptyList(),
                 analysis = com.aroa.app.domain.model.sleep.SleepTrendAnalysis(
-                    overallAverageHours = 7.5f,
+                    overallAverageHours = null,
                     loggedDaysCount = 0,
-                    follicularAverageHours = null,
-                    lutealAverageHours = null,
-                    menstrualAverageHours = null,
-                    correlationInsight = "Balanced",
-                    hasSleepDeficit = false
+                    phaseSummaries = emptyMap()
                 )
             )
         )
-        viewModel = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase)
+        viewModel = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase, dates)
     }
 
     @AfterEach
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `midnight opens the current date sleep window without changing its range`() = runTest {
+        val first = dates.value
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { getSleepCycleTrendsUseCase(com.aroa.app.domain.model.sleep.SleepTrendRange.SEVEN_DAYS, first) }
+
+        dates.value = first.plusDays(1)
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(dates.value, viewModel.today.value)
+        coVerify { getSleepCycleTrendsUseCase(com.aroa.app.domain.model.sleep.SleepTrendRange.SEVEN_DAYS, dates.value) }
     }
 
     @Test
@@ -106,7 +116,7 @@ class DashboardViewModelTest {
             )
         )
         coEvery { getDashboardDataUseCase.invoke(any()) } returns flowOf(pregnancyData)
-        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase)
+        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase, dates)
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(com.aroa.app.domain.model.enums.TrackingMode.PREGNANCY, vm.uiState.value.trackingMode)
@@ -212,7 +222,7 @@ class DashboardViewModelTest {
             mockDashboardData.copy(hormonalInsight = mockInsight)
         )
 
-        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase)
+        val vm = DashboardViewModel(getDashboardDataUseCase, logPeriodDayUseCase, getSleepCycleTrendsUseCase, dates)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val insight = vm.uiState.value.hormonalInsight

@@ -103,7 +103,11 @@ class ImportEncryptedBackupUseCase(
                 )
                 if (!stored.sameSettingsAs(reminder)) {
                     val default = defaultReminders[incoming.type]
-                    if (default == null || !stored.sameSettingsAs(default)) throw BackupConflictException()
+                    val oldSleepDefault = default?.takeIf { it.type == ReminderType.SLEEP_PHASE_REMINDER }
+                        ?.copy(timeOfDay = LocalTime.of(21, 30))
+                    if (default?.let(stored::sameSettingsAs) != true &&
+                        oldSleepDefault?.let(stored::sameSettingsAs) != true
+                    ) throw BackupConflictException()
                     reminderDao.update(reminder)
                 }
             }

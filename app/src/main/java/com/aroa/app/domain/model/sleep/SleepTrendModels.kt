@@ -13,14 +13,12 @@ data class DailySleepRecord(
     val isToday: Boolean
 )
 
+data class SleepPhaseSummary(val averageHours: Float, val loggedDays: Int)
+
 data class SleepTrendAnalysis(
-    val overallAverageHours: Float,
+    val overallAverageHours: Float?,
     val loggedDaysCount: Int,
-    val follicularAverageHours: Float?,
-    val lutealAverageHours: Float?,
-    val menstrualAverageHours: Float?,
-    val correlationInsight: String,
-    val hasSleepDeficit: Boolean
+    val phaseSummaries: Map<CyclePhase, SleepPhaseSummary>
 )
 
 data class SleepCycleTrendData(

@@ -79,7 +79,7 @@ fun ReminderCard(
         ReminderType.LOG_SYMPTOMS -> Pair("Daily Symptom Check-in", Icons.Default.Notifications)
         ReminderType.PILL_REMINDER -> Pair("Pill / Medication Reminder", Icons.Default.Medication)
         ReminderType.PHASE_TRANSITION -> Pair("Phase Transition Announcement", Icons.Default.CalendarMonth)
-        ReminderType.SLEEP_PHASE_REMINDER -> Pair("Sleep Sanctuary Reminder", Icons.Default.AccessTime)
+        ReminderType.SLEEP_PHASE_REMINDER -> Pair(stringResource(R.string.sleep_reminder_title), Icons.Default.AccessTime)
         ReminderType.NUTRITION_PHASE_REMINDER -> Pair("Phase Nutrition & Nourishment", Icons.Default.Notifications)
         ReminderType.HYGIENE_PHASE_REMINDER -> Pair("Sanctuary Care & Hygiene", Icons.Default.Shield)
         ReminderType.CUSTOM -> Pair(reminder.customTitle ?: "Custom Reminder", Icons.Default.Notifications)

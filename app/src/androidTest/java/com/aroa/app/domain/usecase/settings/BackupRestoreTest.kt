@@ -63,6 +63,11 @@ class BackupRestoreTest {
         val target = open(targetName, 12)
         try {
             source.seedDefaults()
+            target.seedDefaults()
+            val sleepDefault = AroaDatabase.DEFAULT_REMINDERS.single { it.type == ReminderType.SLEEP_PHASE_REMINDER }
+            val restoredSleep = sleepDefault.copy(isEnabled = true, timeOfDay = LocalTime.of(8, 15))
+            source.reminderDao().update(restoredSleep)
+            target.reminderDao().update(sleepDefault.copy(timeOfDay = LocalTime.of(21, 30)))
             source.cycleDao().insertNew(cycle)
             source.periodDayDao().insertNew(day)
             source.dailyLogDao().insertNew(log)
@@ -85,6 +90,7 @@ class BackupRestoreTest {
             restore(restoredJson)
             val restored = target.reminderDao().getReminderByTypeOnce(reminder.type)
             assertEquals(reminder, restored)
+            assertEquals(restoredSleep, target.reminderDao().getReminderByTypeOnce(restoredSleep.type))
             assertEquals(2, schedules)
         } finally {
             source.close()

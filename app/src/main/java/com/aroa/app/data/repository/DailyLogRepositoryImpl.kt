@@ -1,10 +1,11 @@
 package com.aroa.app.data.repository
 
-import com.aroa.app.data.local.db.dao.DailyLogDao
-import com.aroa.app.data.local.db.dao.SymptomEntryDao
+import androidx.room.withTransaction
+import com.aroa.app.data.local.db.AroaDatabase
 import com.aroa.app.data.local.db.entity.DailyLogEntity
 import com.aroa.app.data.local.db.entity.SymptomEntryEntity
 import com.aroa.app.domain.model.DailyLog
+import com.aroa.app.domain.model.DailyLogChange
 import com.aroa.app.domain.model.enums.SleepQuality
 import com.aroa.app.domain.repository.DailyLogRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -17,10 +18,11 @@ import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
 
-class DailyLogRepositoryImpl constructor(
-    private val dailyLogDao: DailyLogDao,
-    private val symptomEntryDao: SymptomEntryDao
+class DailyLogRepositoryImpl(
+    private val database: AroaDatabase
 ) : DailyLogRepository {
+    private val dailyLogDao = database.dailyLogDao()
+    private val symptomEntryDao = database.symptomEntryDao()
 
     override fun getDailyLog(date: LocalDate): Flow<DailyLog?> {
         return dailyLogDao.observeDailyLogForDate(date).flatMapLatest { entity ->
@@ -59,62 +61,47 @@ class DailyLogRepositoryImpl constructor(
     )
 
     override suspend fun toggleSymptom(date: LocalDate, symptomOptionId: String) {
-        val log = getOrCreateDailyLogEntity(date)
-        val existingEntry = symptomEntryDao.getEntry(log.id, symptomOptionId)
-        if (existingEntry != null) {
-            symptomEntryDao.deleteByOptionAndLog(log.id, symptomOptionId)
-        } else {
-            val entry = SymptomEntryEntity(
-                id = UUID.randomUUID().toString(),
-                dailyLogId = log.id,
-                symptomOptionId = symptomOptionId
-            )
-            symptomEntryDao.insert(entry)
+        database.withTransaction {
+            val log = getOrCreateDailyLogEntity(date)
+            val existingEntry = symptomEntryDao.getEntry(log.id, symptomOptionId)
+            if (existingEntry != null) {
+                symptomEntryDao.deleteByOptionAndLog(log.id, symptomOptionId)
+            } else {
+                symptomEntryDao.insert(
+                    SymptomEntryEntity(
+                        id = UUID.randomUUID().toString(),
+                        dailyLogId = log.id,
+                        symptomOptionId = symptomOptionId
+                    )
+                )
+            }
+            dailyLogDao.update(log.copy(updatedAt = System.currentTimeMillis()))
         }
-        dailyLogDao.update(log.copy(updatedAt = System.currentTimeMillis()))
     }
 
-    override suspend fun saveDailyLogDetails(
-        date: LocalDate,
-        notes: String?,
-        basalBodyTemperature: Float?,
-        weight: Float?,
-        sleepHours: Float?,
-        waterIntakeMl: Int?,
-        sleepQuality: SleepQuality?
-    ) {
-        val log = getOrCreateDailyLogEntity(date)
-        val updated = log.copy(
-            notes = notes,
-            basalBodyTemperature = basalBodyTemperature,
-            weight = weight,
-            sleepHours = sleepHours,
-            sleepQuality = sleepQuality?.name ?: log.sleepQuality,
-            waterIntakeMl = waterIntakeMl,
-            updatedAt = System.currentTimeMillis()
-        )
-        dailyLogDao.update(updated)
-    }
-
-    override suspend fun logSleepQuality(date: LocalDate, quality: SleepQuality) {
-        val log = getOrCreateDailyLogEntity(date)
-        val updated = log.copy(
-            sleepQuality = quality.name,
-            updatedAt = System.currentTimeMillis()
-        )
-        dailyLogDao.update(updated)
+    override suspend fun saveDailyLogDetails(date: LocalDate, changes: List<DailyLogChange>) {
+        if (changes.isEmpty()) return
+        database.withTransaction {
+            val current = getOrCreateDailyLogEntity(date)
+            val updated = changes.fold(current) { log, change ->
+                when (change) {
+                    is DailyLogChange.Notes -> log.copy(notes = change.value)
+                    is DailyLogChange.Temperature -> log.copy(basalBodyTemperature = change.celsius)
+                    is DailyLogChange.Water -> log.copy(
+                        waterIntakeMl = ((log.waterIntakeMl ?: 0) + change.deltaMl).coerceAtLeast(0)
+                    )
+                    is DailyLogChange.SleepDuration -> log.copy(sleepHours = change.hours)
+                    is DailyLogChange.SleepRating -> log.copy(sleepQuality = change.quality?.name)
+                }
+            }
+            if (current != updated) dailyLogDao.update(updated.copy(updatedAt = System.currentTimeMillis()))
+        }
     }
 
     private suspend fun getOrCreateDailyLogEntity(date: LocalDate): DailyLogEntity {
         val existing = dailyLogDao.getDailyLogForDate(date)
         if (existing != null) return existing
 
-        val newLog = DailyLogEntity(
-            id = UUID.randomUUID().toString(),
-            date = date
-        )
-        dailyLogDao.insert(newLog)
-        return newLog
+        return DailyLogEntity(id = UUID.randomUUID().toString(), date = date).also { dailyLogDao.insertNew(it) }
     }
 }
-

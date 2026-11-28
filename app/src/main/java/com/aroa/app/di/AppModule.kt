@@ -103,7 +103,7 @@ val appModules = module {
     single<UserProfileRepository> { UserProfileRepositoryImpl(get()) }
     single<CycleRepository> { CycleRepositoryImpl(get()) }
     single<PeriodDayRepository> { PeriodDayRepositoryImpl(get()) }
-    single<DailyLogRepository> { DailyLogRepositoryImpl(get(), get()) }
+    single<DailyLogRepository> { DailyLogRepositoryImpl(get()) }
     single<SymptomRepository> { SymptomRepositoryImpl(get()) }
     single<ReminderRepository> { ReminderRepositoryImpl(get(), get()) }
     single<HealthLibraryRepository> { HealthLibraryRepositoryImpl() }
@@ -140,7 +140,7 @@ val appModules = module {
     single { GetHealthTopicDetailUseCase(get()) }
     single { com.aroa.app.domain.usecase.sleep.GetSleepGuidanceUseCase() }
     single { com.aroa.app.domain.usecase.sleep.LogSleepQualityUseCase(get()) }
-    single { com.aroa.app.domain.usecase.sleep.GetSleepCycleTrendsUseCase(get(), get(), get(), get()) }
+    single { com.aroa.app.domain.usecase.sleep.GetSleepCycleTrendsUseCase(get(), get(), get()) }
     single { com.aroa.app.domain.usecase.nutrition.GetPhaseNutritionGuideUseCase(get()) }
     single { com.aroa.app.domain.usecase.hygiene.GetDailyHygieneTipUseCase(get()) }
     single { com.aroa.app.domain.usecase.hygiene.GetHygieneProductsUseCase(get()) }

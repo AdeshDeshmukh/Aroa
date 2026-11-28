@@ -56,8 +56,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aroa.app.R
+import com.aroa.app.ui.symptom.sleepHoursLabel
+import com.aroa.app.ui.symptom.SymptomSaveError
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
-import com.aroa.app.domain.model.enums.SleepQuality
 import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.ui.animation.SanctuaryAnimationCard
 import com.aroa.app.ui.calendar.PeriodEditFeedback
@@ -91,10 +92,14 @@ fun DashboardScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val periodEdit by viewModel.periodEdits.collectAsStateWithLifecycle()
     val symptomUiState by symptomViewModel.uiState.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     val userPrefs by userPreferencesDataStore.userPreferences.collectAsStateWithLifecycle(initialValue = null)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val symptomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var isSymptomSheetOpen by remember { mutableStateOf(false) }
+    var symptomSheetDate by remember { mutableStateOf<LocalDate?>(null) }
+    androidx.compose.runtime.LaunchedEffect(today, symptomSheetDate) {
+        symptomViewModel.onDateSelected(symptomSheetDate ?: today)
+    }
     var isNutritionSheetOpen by remember { mutableStateOf(false) }
     var isHygieneSheetOpen by remember { mutableStateOf(false) }
     val dateFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
@@ -129,7 +134,7 @@ fun DashboardScreen(
                     color = MaterialTheme.colorScheme.outline
                 )
                 Text(
-                    text = LocalDate.now().format(headerDateFormatter),
+                    text = today.format(headerDateFormatter),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold
@@ -259,7 +264,7 @@ fun DashboardScreen(
             }
 
             OutlinedButton(
-                onClick = { isSymptomSheetOpen = true },
+                onClick = { symptomSheetDate = today },
                 modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
@@ -287,9 +292,9 @@ fun DashboardScreen(
         }
         SleepSanctuaryCard(
             guidance = sleepGuidance,
-            currentSleepQuality = symptomUiState.sleepQuality,
+            currentSleepQuality = symptomUiState.sleepQuality.takeIf { symptomUiState.date == today },
             onLogSleepQuality = { quality ->
-                symptomViewModel.onSleepQualityChanged(quality)
+                if (today == LocalDate.now()) symptomViewModel.recordSleepQuality(today, quality)
             }
         )
         Spacer(modifier = Modifier.height(20.dp))
@@ -331,7 +336,7 @@ fun DashboardScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .clickable { isSymptomSheetOpen = true }
+                .clickable { symptomSheetDate = today }
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
@@ -389,7 +394,8 @@ fun DashboardScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${symptomUiState.sleepHours} hrs",
+                            text = symptomUiState.sleepHours.takeIf { symptomUiState.date == today }?.let { sleepHoursLabel(it) }
+                                ?: stringResource(R.string.sleep_hours_unlogged),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -494,26 +500,21 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // One-Tap Morning Sleep Check-in
-        val currentSleepCode = when {
-            symptomUiState.sleepHours > 0f && symptomUiState.sleepHours < 6.5f -> "LESS_THAN_6"
-            symptomUiState.sleepHours in 6.5f..8.0f -> "SEVEN_TO_EIGHT"
-            symptomUiState.sleepHours > 8.0f -> "EIGHT_PLUS"
-            else -> null
+        androidx.compose.runtime.key(today) {
+            SleepCheckInCard(
+                hours = symptomUiState.sleepHours.takeIf { symptomUiState.date == today },
+                onSaveHours = { hours ->
+                    if (today == LocalDate.now()) symptomViewModel.recordSleepHours(today, hours)
+                }
+            )
         }
-        SleepCheckInCard(
-            currentSleepQuality = currentSleepCode,
-            onSelectSleep = { option ->
-                symptomViewModel.onSleepHoursChanged(option.hours)
-                symptomViewModel.onSleepQualityChanged(
-                    when (option) {
-                        SleepOption.LESS_THAN_6 -> SleepQuality.DISTURBED
-                        SleepOption.SEVEN_TO_EIGHT -> SleepQuality.OKAY
-                        SleepOption.EIGHT_PLUS -> SleepQuality.GREAT
-                    }
-                )
-            }
-        )
+        if (symptomSheetDate == null && symptomUiState.saveError == SymptomSaveError.WRITE_FAILED) {
+            Text(
+                text = stringResource(R.string.symptom_save_failed),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -689,9 +690,9 @@ fun DashboardScreen(
     }
 
     // Symptom Log Sheet
-    if (isSymptomSheetOpen) {
+    symptomSheetDate?.let { date ->
         SymptomLogSheet(
-            date = LocalDate.now(),
+            date = date,
             uiState = symptomUiState,
             sheetState = symptomSheetState,
             onToggleSymptom = symptomViewModel::onToggleSymptom,
@@ -700,14 +701,14 @@ fun DashboardScreen(
             onDecrementWater = symptomViewModel::onDecrementWater,
             onSleepHoursChanged = symptomViewModel::onSleepHoursChanged,
             onBbtChanged = symptomViewModel::onBbtChanged,
-            flowIntensity = uiState.loggedFlowIntensity,
-            onFlowIntensityChanged = viewModel::onSavePeriodLog,
+            flowIntensity = uiState.loggedFlowIntensity.takeIf { date == today },
+            onFlowIntensityChanged = if (date == today) {
+                { intensity -> if (date == LocalDate.now()) viewModel.onSavePeriodLog(intensity) }
+            } else null,
             isSavingFlow = periodEdit.isWriting,
             flowSaveFailed = periodEdit.outcome == PeriodEditOutcome.FAILED,
-            onDismiss = {
-                symptomViewModel.saveVitals()
-                isSymptomSheetOpen = false
-            }
+            onSave = symptomViewModel::saveVitals,
+            onDismiss = { symptomSheetDate = null }
         )
     }
 

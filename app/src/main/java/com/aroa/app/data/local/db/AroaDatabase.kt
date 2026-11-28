@@ -106,7 +106,7 @@ abstract class AroaDatabase : RoomDatabase() {
                 id = "rem_sleep_sanctuary",
                 type = com.aroa.app.domain.model.enums.ReminderType.SLEEP_PHASE_REMINDER,
                 isEnabled = false,
-                timeOfDay = java.time.LocalTime.of(21, 30),
+                timeOfDay = java.time.LocalTime.of(8, 0),
                 isDiscreet = true
             ),
             ReminderEntity(

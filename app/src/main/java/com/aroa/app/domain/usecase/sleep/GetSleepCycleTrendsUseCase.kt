@@ -2,24 +2,25 @@ package com.aroa.app.domain.usecase.sleep
 
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.calculator.CycleCalculator
+import com.aroa.app.domain.model.Cycle
 import com.aroa.app.domain.model.enums.CyclePhase
+import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.domain.model.sleep.DailySleepRecord
 import com.aroa.app.domain.model.sleep.SleepCycleTrendData
+import com.aroa.app.domain.model.sleep.SleepPhaseSummary
 import com.aroa.app.domain.model.sleep.SleepTrendAnalysis
 import com.aroa.app.domain.model.sleep.SleepTrendRange
 import com.aroa.app.domain.repository.CycleRepository
 import com.aroa.app.domain.repository.DailyLogRepository
-import com.aroa.app.domain.repository.UserProfileRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
 class GetSleepCycleTrendsUseCase(
     private val dailyLogRepository: DailyLogRepository,
     private val cycleRepository: CycleRepository,
-    private val userProfileRepository: UserProfileRepository,
     private val userPreferencesDataStore: UserPreferencesDataStore
 ) {
 
@@ -31,101 +32,77 @@ class GetSleepCycleTrendsUseCase(
 
         return combine(
             dailyLogRepository.getDailyLogsInRange(startDate, today),
-            cycleRepository.observeCurrentCycle(),
-            userProfileRepository.getUserProfile(),
+            cycleRepository.getAllCycles(),
             userPreferencesDataStore.userPreferences
-        ) { logs, currentCycle, userProfile, prefs ->
-            val fallbackCycleLength = userProfile?.averageCycleLength ?: 28
-            val fallbackPeriodDuration = userProfile?.averagePeriodDuration ?: 5
-            val lutealPhaseLength = prefs.lutealPhaseLength
-            val cycleStart = currentCycle?.startDate ?: today
-
+        ) { logs, cycles, prefs ->
+            val byDate = logs.associateBy { it.date }
+            val orderedCycles = cycles.filter { it.startDate <= today }.sortedByDescending { it.startDate }
             val records = (0 until range.days).map { offset ->
                 val date = startDate.plusDays(offset.toLong())
-                val dayLog = logs.find { it.date == date }
-
-                val cycleDay = if (!date.isBefore(cycleStart)) {
-                    (date.toEpochDay() - cycleStart.toEpochDay()).toInt() + 1
+                val log = byDate[date]
+                val phase = if (prefs.trackingMode == TrackingMode.MENSTRUAL && prefs.protectedFieldsAvailable) {
+                    val position = orderedCycles.indexOfFirst { it.startDate <= date }
+                    determinePhase(
+                        date = date,
+                        cycle = orderedCycles.getOrNull(position),
+                        nextStart = orderedCycles.getOrNull(position - 1)?.startDate,
+                        allowEstimates = !prefs.suppressFertilityEstimates,
+                        lutealDays = prefs.lutealPhaseLength
+                    )
                 } else {
-                    val daysBefore = (cycleStart.toEpochDay() - date.toEpochDay()).toInt()
-                    val modDay = (fallbackCycleLength - (daysBefore % fallbackCycleLength)) % fallbackCycleLength
-                    if (modDay == 0) fallbackCycleLength else modDay
+                    CyclePhase.UNKNOWN
                 }
-
-                val phase = CycleCalculator.determineCyclePhase(
-                    cycleDay = cycleDay,
-                    periodDuration = fallbackPeriodDuration,
-                    cycleLength = fallbackCycleLength,
-                    lutealPhaseLength = lutealPhaseLength
-                )
-
                 DailySleepRecord(
                     date = date,
                     dayLabel = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-                    hours = dayLog?.sleepHours,
-                    quality = dayLog?.sleepQuality,
+                    hours = log?.sleepHours?.takeIf { it in 0f..24f },
+                    quality = log?.sleepQuality,
                     phase = phase,
                     isToday = date == today
                 )
             }
 
-            val loggedRecords = records.filter { it.hours != null && it.hours > 0f }
-            val overallAvg = if (loggedRecords.isNotEmpty()) {
-                loggedRecords.map { it.hours!! }.sum() / loggedRecords.size
-            } else {
-                0f
-            }
-
-            val follicularLogs = loggedRecords.filter { it.phase == CyclePhase.FOLLICULAR }
-            val follicularAvg = if (follicularLogs.isNotEmpty()) {
-                follicularLogs.map { it.hours!! }.sum() / follicularLogs.size
-            } else null
-
-            val lutealLogs = loggedRecords.filter { it.phase == CyclePhase.LUTEAL }
-            val lutealAvg = if (lutealLogs.isNotEmpty()) {
-                lutealLogs.map { it.hours!! }.sum() / lutealLogs.size
-            } else null
-
-            val menstrualLogs = loggedRecords.filter { it.phase == CyclePhase.MENSTRUAL }
-            val menstrualAvg = if (menstrualLogs.isNotEmpty()) {
-                menstrualLogs.map { it.hours!! }.sum() / menstrualLogs.size
-            } else null
-
-            val insight = when {
-                lutealAvg != null && follicularAvg != null && lutealAvg < (follicularAvg - 0.4f) -> {
-                    val diff = String.format(Locale.US, "%.1f", follicularAvg - lutealAvg)
-                    "Progesterone Thermoregulation: You average ${diff}h less sleep in Luteal vs Follicular. Progesterone elevates core temp (+0.3°C), shortening deep REM. Keep your bedroom cool (~18°C) to sleep deeper."
+            val logged = records.filter { it.hours != null }
+            val summaries = logged
+                .filter { it.phase != CyclePhase.UNKNOWN }
+                .groupBy { it.phase }
+                .mapValues { (_, days) ->
+                    SleepPhaseSummary(days.mapNotNull { it.hours }.average().toFloat(), days.size)
                 }
-                menstrualAvg != null && menstrualAvg >= 8.0f -> {
-                    val hoursStr = String.format(Locale.US, "%.1f", menstrualAvg)
-                    "Restorative Hibernation: Averaging ${hoursStr}h during menstruation honors peak uterine energy expenditure and cellular repair."
-                }
-                overallAvg in 7.0f..8.5f -> {
-                    val hoursStr = String.format(Locale.US, "%.1f", overallAvg)
-                    "Optimal Hormonal Recovery: Your average sleep of ${hoursStr}h promotes balanced cortisol and steady metabolic rhythms."
-                }
-                overallAvg > 0f && overallAvg < 6.5f -> {
-                    "Sleep Deficit Alert: Averaging under 6.5h elevates cortisol, which can delay ovulation or exacerbate cramps. Aim for a calming 20-min wind-down tonight."
-                }
-                else -> {
-                    "Log your rest with one tap each morning to uncover how your biological cycle influences your sleep architecture."
-                }
-            }
-
-            val analysis = SleepTrendAnalysis(
-                overallAverageHours = overallAvg,
-                loggedDaysCount = loggedRecords.size,
-                follicularAverageHours = follicularAvg,
-                lutealAverageHours = lutealAvg,
-                menstrualAverageHours = menstrualAvg,
-                correlationInsight = insight,
-                hasSleepDeficit = overallAvg > 0f && overallAvg < 6.5f
-            )
 
             SleepCycleTrendData(
                 records = records,
-                analysis = analysis
+                analysis = SleepTrendAnalysis(
+                    overallAverageHours = logged.takeIf { it.isNotEmpty() }
+                        ?.mapNotNull { it.hours }?.average()?.toFloat(),
+                    loggedDaysCount = logged.size,
+                    phaseSummaries = summaries
+                )
             )
         }
+    }
+
+    private fun determinePhase(
+        date: LocalDate,
+        cycle: Cycle?,
+        nextStart: LocalDate?,
+        allowEstimates: Boolean,
+        lutealDays: Int
+    ): CyclePhase {
+        if (cycle == null || cycle.isExcludedFromCalculations) return CyclePhase.UNKNOWN
+        if (cycle.endDate?.let { date > it } == true) return CyclePhase.UNKNOWN
+
+        val day = CycleCalculator.calculateCycleDayNumber(cycle.startDate, date) ?: return CyclePhase.UNKNOWN
+        val periodDays = cycle.periodEndDate?.let { CycleCalculator.calculateCycleDayNumber(cycle.startDate, it) }
+            ?: cycle.periodDuration?.takeIf { it > 0 }
+        if (day == 1 || (periodDays != null && day <= periodDays)) return CyclePhase.MENSTRUAL
+
+        // A completed, recorded interval provides context for a historical estimate only.
+        if (!allowEstimates || nextStart == null || cycle.endDate != nextStart.minusDays(1) || periodDays == null) {
+            return CyclePhase.UNKNOWN
+        }
+        val length = CycleCalculator.calculateCycleLength(cycle.startDate, nextStart)
+        if (length <= lutealDays || day > length || periodDays > length) return CyclePhase.UNKNOWN
+        return CycleCalculator.determineCyclePhase(day, periodDays, length, lutealDays)
     }
 }

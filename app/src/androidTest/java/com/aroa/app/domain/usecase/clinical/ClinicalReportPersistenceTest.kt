@@ -15,10 +15,13 @@ import com.aroa.app.data.repository.DailyLogRepositoryImpl
 import com.aroa.app.data.repository.PeriodDayRepositoryImpl
 import com.aroa.app.data.repository.SymptomRepositoryImpl
 import com.aroa.app.domain.model.DailyLog
+import com.aroa.app.domain.model.DailyLogChange
+import com.aroa.app.domain.model.enums.SleepQuality
 import java.io.File
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
@@ -58,7 +61,7 @@ class ClinicalReportPersistenceTest {
         database.seedDefaults()
         val day = DailyLogEntity("day", cycleStart)
         database.dailyLogDao().insertNew(day)
-        val repository = DailyLogRepositoryImpl(database.dailyLogDao(), database.symptomEntryDao())
+        val repository = DailyLogRepositoryImpl(database)
         val snapshots = Channel<List<DailyLog>>(Channel.UNLIMITED)
 
         coroutineScope {
@@ -73,6 +76,40 @@ class ClinicalReportPersistenceTest {
                 collector.cancelAndJoin()
             }
         }
+    }
+
+    @Test
+    fun concurrentDatedEditsPreserveOtherFieldsAndTheirSymptoms() = runBlocking {
+        database.seedDefaults()
+        val repository = DailyLogRepositoryImpl(database)
+        val otherDate = cycleStart.plusDays(1)
+        repository.saveDailyLogDetails(otherDate, listOf(DailyLogChange.Water(250)))
+        assertNull(repository.getDailyLogOnce(otherDate)?.sleepHours)
+
+        coroutineScope {
+            val sleep = async {
+                repository.saveDailyLogDetails(cycleStart, listOf(DailyLogChange.SleepDuration(0f)))
+            }
+            val water = async {
+                repeat(3) { repository.saveDailyLogDetails(cycleStart, listOf(DailyLogChange.Water(250))) }
+            }
+            val symptoms = async { repository.toggleSymptom(cycleStart, "opt_headache") }
+            val notes = async {
+                repository.saveDailyLogDetails(cycleStart, listOf(DailyLogChange.Notes("Recorded note")))
+            }
+            val quality = async {
+                repository.saveDailyLogDetails(cycleStart, listOf(DailyLogChange.SleepRating(SleepQuality.DISTURBED)))
+            }
+            listOf(sleep, water, symptoms, notes, quality).forEach { it.await() }
+        }
+
+        val saved = requireNotNull(repository.getDailyLogOnce(cycleStart))
+        assertEquals(0f, saved.sleepHours)
+        assertEquals(750, saved.waterIntakeMl)
+        assertEquals("Recorded note", saved.notes)
+        assertEquals(SleepQuality.DISTURBED, saved.sleepQuality)
+        assertEquals(setOf("opt_headache"), saved.selectedSymptomOptionIds)
+        assertEquals(2, database.dailyLogDao().getAllDailyLogsOnce().size)
     }
 
     @Test
@@ -91,7 +128,7 @@ class ClinicalReportPersistenceTest {
         val report = GetClinicalReportUseCase(
             CycleRepositoryImpl(database.cycleDao()),
             PeriodDayRepositoryImpl(database.periodDayDao()),
-            DailyLogRepositoryImpl(database.dailyLogDao(), database.symptomEntryDao()),
+            DailyLogRepositoryImpl(database),
             SymptomRepositoryImpl(database.symptomDao())
         )(today = cycleStart.plusDays(35)).first()
 
