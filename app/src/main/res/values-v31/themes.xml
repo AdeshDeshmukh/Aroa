@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Aroa" parent="Theme.Aroa.Base">
+        <item name="android:windowSplashScreenBackground">@color/aurora_launch_surface</item>
+    </style>
+</resources>

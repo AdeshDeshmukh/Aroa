@@ -1,5 +1,6 @@
 package com.aroa.app
 
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.os.Bundle
 import android.os.SystemClock
@@ -48,7 +49,10 @@ import com.aroa.app.ui.navigation.AroaDestination
 import com.aroa.app.ui.navigation.AroaNavHost
 import com.aroa.app.ui.security.AppLockScreen
 import com.aroa.app.ui.settings.LocalBackupFileAccess
+import com.aroa.app.ui.splash.AroaLaunchTransition
+import com.aroa.app.ui.splash.AroaSplashScreen
 import com.aroa.app.ui.theme.AroaTheme
+import com.aroa.app.widget.AroaWidgetUpdater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -103,6 +107,7 @@ class MainActivity : FragmentActivity() {
 
         enableEdgeToEdge()
 
+        val playLaunch = savedInstanceState == null && ValueAnimator.areAnimatorsEnabled()
         setContent {
             val navigationState = rememberSaveableStateHolder()
             val preferences by userPreferencesDataStore.userPreferences.collectAsState(initial = null)
@@ -145,59 +150,65 @@ class MainActivity : FragmentActivity() {
                     }
                 }
 
-                if (resetPending) {
-                    DatabaseRecoveryGate(
-                        openDatabase = { deleteAllDataUseCase.resumeIfPending() },
-                        failureTitle = R.string.data_reset_failed,
-                        failureMessage = R.string.data_reset_retry_message,
-                        progressMessage = R.string.data_reset_progress
-                    ) {
-                        com.aroa.app.ui.splash.AroaSplashScreen()
-                    }
-                } else if (lockPreference == AppLockPreference.UNAVAILABLE) {
-                    AppLockScreen(
-                        onUnlockClick = {},
-                        errorMessage = getString(R.string.app_lock_preferences_unavailable),
-                        unlockEnabled = false
-                    )
-                } else if (useBiometric == null) {
-                    com.aroa.app.ui.splash.AroaSplashScreen()
-                } else if (!lockSession.canShowApp(useBiometric)) {
-                    AppLockScreen(
-                        onUnlockClick = { requestBiometricUnlock() },
-                        errorMessage = lockErrorMessage
-                    )
-                } else {
-                    val navigationKey = if (isOnboardingCompleted == true) {
-                        "authenticated_home_navigation"
-                    } else "authenticated_setup_navigation"
-                    navigationState.SaveableStateProvider(navigationKey) {
-                        CompositionLocalProvider(LocalBackupFileAccess provides activityResumed) {
-                            DatabaseRecoveryGate(openDatabase = { openLocalData() }) {
-                                if (isOnboardingCompleted == true) {
-                                    LaunchedEffect(Unit) { observeForecastReminders() }
-                                }
-                                // Smooth, organic transition from the dawn splash into the sanctuary
-                                AnimatedContent(
-                                    targetState = isOnboardingCompleted,
-                                    transitionSpec = {
-                                        fadeIn(animationSpec = tween(650)) togetherWith fadeOut(animationSpec = tween(450))
-                                    },
-                                    label = "sanctuary_entrance_transition"
-                                ) { onboardingState ->
-                                    when (onboardingState) {
-                                        null -> {
-                                            com.aroa.app.ui.splash.AroaSplashScreen()
-                                        }
-                                        false -> {
-                                            AroaNavHost(startDestination = AroaDestination.Onboarding.route)
-                                        }
-                                        true -> {
-                                            val openPeriodLog = intent?.getBooleanExtra(com.aroa.app.widget.AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
-                                            AroaNavHost(
-                                                startDestination = AroaDestination.Dashboard.route,
-                                                initialOpenPeriodLog = openPeriodLog
-                                            )
+                val openPeriodLog = intent?.getBooleanExtra(AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
+                AroaLaunchTransition(
+                    playOnEntry = playLaunch,
+                    bypass = resetPending || openPeriodLog ||
+                        lockPreference == AppLockPreference.UNAVAILABLE ||
+                        (useBiometric == true && !lockSession.canShowApp(true))
+                ) {
+                    if (resetPending) {
+                        DatabaseRecoveryGate(
+                            openDatabase = { deleteAllDataUseCase.resumeIfPending() },
+                            failureTitle = R.string.data_reset_failed,
+                            failureMessage = R.string.data_reset_retry_message,
+                            progressMessage = R.string.data_reset_progress
+                        ) {
+                            AroaSplashScreen()
+                        }
+                    } else if (lockPreference == AppLockPreference.UNAVAILABLE) {
+                        AppLockScreen(
+                            onUnlockClick = {},
+                            errorMessage = getString(R.string.app_lock_preferences_unavailable),
+                            unlockEnabled = false
+                        )
+                    } else if (useBiometric == null) {
+                        AroaSplashScreen()
+                    } else if (!lockSession.canShowApp(useBiometric)) {
+                        AppLockScreen(
+                            onUnlockClick = { requestBiometricUnlock() },
+                            errorMessage = lockErrorMessage
+                        )
+                    } else {
+                        val navigationKey = if (isOnboardingCompleted == true) {
+                            "authenticated_home_navigation"
+                        } else "authenticated_setup_navigation"
+                        navigationState.SaveableStateProvider(navigationKey) {
+                            CompositionLocalProvider(LocalBackupFileAccess provides activityResumed) {
+                                DatabaseRecoveryGate(openDatabase = { openLocalData() }) {
+                                    if (isOnboardingCompleted == true) {
+                                        LaunchedEffect(Unit) { observeForecastReminders() }
+                                    }
+                                    AnimatedContent(
+                                        targetState = isOnboardingCompleted,
+                                        transitionSpec = {
+                                            fadeIn(animationSpec = tween(650)) togetherWith fadeOut(animationSpec = tween(450))
+                                        },
+                                        label = "startup_destination_transition"
+                                    ) { onboardingState ->
+                                        when (onboardingState) {
+                                            null -> {
+                                                AroaSplashScreen()
+                                            }
+                                            false -> {
+                                                AroaNavHost(startDestination = AroaDestination.Onboarding.route)
+                                            }
+                                            true -> {
+                                                AroaNavHost(
+                                                    startDestination = AroaDestination.Dashboard.route,
+                                                    initialOpenPeriodLog = openPeriodLog
+                                                )
+                                            }
                                         }
                                     }
                                 }

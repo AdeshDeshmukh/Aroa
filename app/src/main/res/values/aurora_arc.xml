@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <bool name="aurora_light_system_bars">true</bool>
+    <color name="aurora_cream">#F9EBDD</color>
+    <color name="aurora_rose">#B55D76</color>
+    <color name="aurora_berry">#7D3B55</color>
+    <color name="aurora_dot">#EEA5A2</color>
+    <color name="aurora_launch_surface">@color/aurora_cream</color>
+    <color name="aurora_launch_rose">@color/aurora_rose</color>
+    <color name="aurora_launch_berry">@color/aurora_berry</color>
+    <color name="aurora_wordmark">#462634</color>
+
+    <!-- Shared by the splash illustration and the Android launcher icon. -->
+    <string name="aurora_arch_left" translatable="false">M219,110 C204,100 180,110 152,129 C121,151 86,186 65,227 C45,267 47,298 66,313 C83,327 104,311 118,290 C135,267 149,232 159,220 C177,185 200,124 219,110 Z</string>
+    <string name="aurora_arch_right" translatable="false">M219,110 C228,114 229,133 233,151 C240,181 254,198 277,224 C301,252 310,277 301,298 C293,316 275,324 257,314 C232,300 225,275 214,241 C205,216 198,203 183,204 C173,204 165,210 159,220 C177,185 200,124 219,110 Z</string>
+    <string name="aurora_arch_dot" translatable="false">M160,253 A24,24 0,1 1,208,253 A24,24 0,1 1,160,253 Z</string>
+</resources>
