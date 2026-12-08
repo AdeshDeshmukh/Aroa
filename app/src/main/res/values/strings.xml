@@ -1,6 +1,7 @@
 <resources>
     <!-- App Name -->
     <string name="app_name">Aroa</string>
+    <item type="string" name="launcher_name">@string/app_name</item>
     <string name="app_tagline">Your cycle. Your data. Your peace.</string>
 
     <!-- Navigation Labels -->
@@ -108,7 +109,7 @@
     <string name="stats_history_title">Cycle History</string>
     <string name="stats_exclude_label">Exclude from predictions</string>
     <string name="stats_excluded_badge">Excluded</string>
-    <string name="stats_empty_state">Log at least 2 completed cycles to view statistical trends and history charts.</string>
+    <string name="stats_empty_state">Log period dates or restore your recorded history to see cycle statistics.</string>
     <string name="stats_regular">Regular</string>
     <string name="stats_irregular">Irregular</string>
     <string name="stats_highly_irregular">Highly Irregular</string>
@@ -290,4 +291,18 @@
     <string name="widget_log_flow">+ Log Flow</string>
     <string name="widget_flow_logged">Flow Logged</string>
     <string name="widget_discreet_title">Cycle Day %1$d</string>
+    <string name="dashboard_body_today">Your Body Today</string>
+    <string name="dashboard_phase_guidance_unavailable">Check in with how you feel today and explore sleep, food, and care guidance.</string>
+    <string name="dashboard_browse_health_library">Browse health guides</string>
+    <string name="sleep_check_in_subtitle">Last night’s check-in</string>
+    <string name="sleep_phase_unavailable">Keep track of how you slept and look back on your own patterns.</string>
+    <string name="sleep_quality_great">Great</string>
+    <string name="sleep_quality_okay">Okay</string>
+    <string name="sleep_quality_disturbed">Disturbed</string>
+    <string name="sleep_quality_couldnt_sleep">Couldn’t sleep</string>
+    <string name="sleep_quality_logged">Sleep logged</string>
+    <string name="sleep_evening_guidance">Evening guidance</string>
+    <string name="sleep_hide_evening_guidance">Hide evening guidance</string>
+    <string name="sleep_general_room_setup">Set up your room for the light, noise, and temperature you find comfortable.</string>
+    <string name="sleep_general_evening_routine">Pick a quiet activity you enjoy as part of your evening routine.</string>
 </resources>

@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aroa.app.domain.model.PhaseNutritionGuide
+import com.aroa.app.domain.model.enums.CyclePhase
 
 @Composable
 fun NourishmentPlateCard(
@@ -139,6 +140,8 @@ fun NourishmentPlateCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 18.sp
             )
+
+            if (guide.phase == CyclePhase.UNKNOWN) return@Column
 
             Spacer(modifier = Modifier.height(12.dp))
 

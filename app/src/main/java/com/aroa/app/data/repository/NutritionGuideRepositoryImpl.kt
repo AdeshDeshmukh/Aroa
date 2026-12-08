@@ -209,12 +209,23 @@ class NutritionGuideRepositoryImpl : NutritionGuideRepository {
         hydrationTip = "Drink dandelion root or hibiscus tea to naturally support gentle lymphatic drainage."
     )
 
+    private val generalGuide = PhaseNutritionGuide(
+        phase = CyclePhase.UNKNOWN,
+        phaseTitle = "Choose a phase to explore",
+        metabolicSummary = "Browse meal ideas for all four phases. Aroa will show a phase-specific guide when an estimate is available.",
+        keyFoods = emptyList(),
+        whatToNourish = emptyList(),
+        whatToMinimize = emptyList(),
+        hydrationTip = ""
+    )
+
     override fun getGuideForPhase(phase: CyclePhase): PhaseNutritionGuide {
         return when (phase) {
             CyclePhase.MENSTRUAL -> menstrualGuide
             CyclePhase.FOLLICULAR -> follicularGuide
             CyclePhase.OVULATORY -> ovulatoryGuide
-            CyclePhase.LUTEAL, CyclePhase.UNKNOWN -> lutealGuide
+            CyclePhase.LUTEAL -> lutealGuide
+            CyclePhase.UNKNOWN -> generalGuide
         }
     }
 

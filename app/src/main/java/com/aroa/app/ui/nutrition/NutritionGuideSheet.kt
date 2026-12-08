@@ -49,10 +49,10 @@ fun NutritionGuideSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
     val phaseIndex = when (initialPhase) {
-        CyclePhase.MENSTRUAL -> 0
+        CyclePhase.MENSTRUAL, CyclePhase.UNKNOWN -> 0
         CyclePhase.FOLLICULAR -> 1
         CyclePhase.OVULATORY -> 2
-        CyclePhase.LUTEAL, CyclePhase.UNKNOWN -> 3
+        CyclePhase.LUTEAL -> 3
     }
     var selectedTab by remember { mutableIntStateOf(phaseIndex) }
     val currentGuide = guides.getOrNull(selectedTab) ?: guides.firstOrNull()

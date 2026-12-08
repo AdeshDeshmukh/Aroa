@@ -39,6 +39,16 @@ jobs:
           path: app/build/outputs/apk/foss/debug/app-foss-debug.apk
           if-no-files-found: warn
 
+      - name: Build side-by-side preview APK
+        run: gradle :app:assembleFossPreview --no-daemon
+
+      - name: Upload side-by-side preview APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aroa-android-preview
+          path: app/build/outputs/apk/foss/preview/app-foss-preview.apk
+          if-no-files-found: error
+
       - name: Enable Android emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
