@@ -6,25 +6,15 @@ import org.junit.jupiter.api.Test
 
 class ArchRiseMotionTest {
     @Test
-    fun `the arch rises before the dot and wordmark appear`() {
-        val first = archRiseFrame(0f)
-        val rising = archRiseFrame(0.35f)
-        assertEquals(1f, first.launcherAlpha)
-        assertEquals(0f, rising.launcherAlpha)
-        assertEquals(0f, first.reveal)
-        assertEquals(0f, first.dotAlpha)
-        assertTrue(rising.reveal in 0f..1f && rising.reveal > 0f)
-        assertEquals(0f, rising.dotAlpha)
-        assertEquals(0f, rising.titleAlpha)
+    fun `launch exit starts with the original mark and ends clear`() {
+        assertEquals(1f, launchMarkAlpha(0f))
+        assertTrue(launchMarkAlpha(0.5f) in 0.01f..0.99f)
+        assertEquals(0f, launchMarkAlpha(1f))
     }
 
     @Test
-    fun `the finished mark is readable before the handoff and fades away`() {
-        val settled = archRiseFrame(0.80f)
-        assertEquals(1f, settled.reveal)
-        assertEquals(1f, settled.dotAlpha)
-        assertEquals(1f, settled.titleAlpha)
-        assertEquals(1f, settled.screenAlpha)
-        assertEquals(0f, archRiseFrame(1f).screenAlpha)
+    fun `the mark never reappears once it starts fading`() {
+        val frames = (0..20).map { launchMarkAlpha(it / 20f) }
+        assertTrue(frames.zipWithNext().all { (first, next) -> next <= first })
     }
 }
