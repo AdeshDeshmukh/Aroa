@@ -121,7 +121,7 @@ class SymptomViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, confirmations)
-        assertEquals(SymptomSaveError.WRITE_FAILED, viewModel.uiState.value.saveError)
+        assertEquals(SymptomSaveError.SLEEP_QUALITY_WRITE_FAILED, viewModel.uiState.value.saveError)
     }
 
     @Test

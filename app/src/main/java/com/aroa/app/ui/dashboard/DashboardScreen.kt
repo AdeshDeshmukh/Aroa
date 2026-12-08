@@ -307,6 +307,8 @@ fun DashboardScreen(
             guidance = sleepGuidance,
             currentSleepQuality = symptomUiState.sleepQuality.takeIf { symptomUiState.date == today },
             saveCount = sleepSaveCount,
+            saveFailed = symptomUiState.date == today &&
+                symptomUiState.saveError == SymptomSaveError.SLEEP_QUALITY_WRITE_FAILED,
             onLogSleepQuality = { quality ->
                 if (today == LocalDate.now()) {
                     symptomViewModel.recordSleepQuality(today, quality) { sleepSaveCount++ }

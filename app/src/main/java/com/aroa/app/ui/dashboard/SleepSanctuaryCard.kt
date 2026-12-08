@@ -66,6 +66,7 @@ fun SleepSanctuaryCard(
     currentSleepQuality: SleepQuality? = null,
     onLogSleepQuality: (SleepQuality) -> Unit,
     saveCount: Int = 0,
+    saveFailed: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var isExpanded by remember { mutableStateOf(false) }
@@ -226,7 +227,14 @@ fun SleepSanctuaryCard(
                 }
             }
 
-            if (currentSleepQuality != null) {
+            if (saveFailed) {
+                Text(
+                    text = stringResource(R.string.symptom_save_failed),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else if (currentSleepQuality != null) {
                 Text(
                     text = stringResource(R.string.sleep_quality_logged, stringResource(currentSleepQuality.optionLabel)),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

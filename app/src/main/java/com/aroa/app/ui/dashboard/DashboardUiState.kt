@@ -12,7 +12,7 @@ data class DashboardUiState(
     val trackingMode: TrackingMode = TrackingMode.MENSTRUAL,
     val cycleDay: Int = 1,
     val totalCycleDays: Int = 28,
-    val currentPhase: CyclePhase = CyclePhase.FOLLICULAR,
+    val currentPhase: CyclePhase = CyclePhase.UNKNOWN,
     val countdownDays: Int? = null,
     val daysLate: Int? = null,
     val isCurrentlyBleeding: Boolean = false,
