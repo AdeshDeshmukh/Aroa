@@ -111,8 +111,11 @@ class SymptomViewModel(
         saveChanges(date, listOf(DailyLogChange.SleepDuration(hours)))
     }
 
-    fun recordSleepQuality(date: LocalDate, quality: SleepQuality) {
-        saveChanges(date, listOf(DailyLogChange.SleepRating(quality)))
+    fun recordSleepQuality(date: LocalDate, quality: SleepQuality, onSaved: () -> Unit = {}) {
+        write(date) {
+            saveDailyLogDetailsUseCase(date, listOf(DailyLogChange.SleepRating(quality)))
+            onSaved()
+        }
     }
 
     fun saveVitals(onSaved: () -> Unit = {}, onFailure: () -> Unit = {}) {

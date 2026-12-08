@@ -118,6 +118,7 @@
     <string name="action_log_period">Log Period</string>
     <string name="action_edit_period">Edit Period</string>
     <string name="action_log_symptoms">Log Symptoms</string>
+    <string name="action_log_daily_vitals">Log Daily Vitals</string>
     <string name="label_cycle_day">Day %1$d</string>
     <string name="label_period_countdown">Period in %1$d days</string>
     <string name="label_period_today">Period expected today</string>
@@ -127,15 +128,31 @@
 
     <!-- Onboarding -->
     <string name="onboarding_welcome_title">Welcome to Aroa</string>
-    <string name="onboarding_welcome_subtitle">A calm, private cycle tracker that never sells your data.</string>
+    <string name="onboarding_welcome_subtitle">A private space to understand your cycle.</string>
+    <string name="goal_track_cycle_description">Log periods and notice patterns.</string>
+    <string name="goal_try_conceive_description">Follow fertility estimates and body signals.</string>
+    <string name="goal_pregnancy_description">Keep notes through your pregnancy.</string>
     <string name="onboarding_goal_title">What brings you to Aroa?</string>
     <string name="goal_track_cycle">Track my cycle</string>
     <string name="goal_try_conceive">Try to conceive</string>
     <string name="goal_pregnancy">Track pregnancy</string>
     <string name="onboarding_period_date_title">When did your last period start?</string>
+    <string name="onboarding_period_date_intro">Add the first day of your most recent period if you remember it.</string>
+    <string name="onboarding_period_date_hint">Select the first day of bleeding</string>
+    <string name="onboarding_period_change_date">Tap to change this date</string>
+    <string name="onboarding_period_skip_hint">Unsure of the date? You can continue and add it later.</string>
+    <string name="onboarding_cycle_averages">Cycle averages</string>
+    <string name="onboarding_cycle_averages_hint">You can keep these starting values and change them later.</string>
+    <string name="onboarding_cycle_length_hint">From the first day of one period to the first day of the next.</string>
+    <string name="onboarding_period_duration_hint">The number of days you usually bleed.</string>
     <string name="onboarding_choose_date">Choose a date</string>
     <string name="onboarding_unknown_date">I don’t know the date</string>
     <string name="dashboard_missing_period_start">Log a period start to see your cycle timeline.</string>
+    <string name="dashboard_cycle_start_here">Start here</string>
+    <string name="dashboard_recorded_bleeding">Bleeding logged today</string>
+    <string name="dashboard_estimated_phase">Estimated phase · %1$s</string>
+    <string name="dashboard_initial_window">Initial estimate · %1$s – %2$s</string>
+    <string name="dashboard_estimated_window">Estimated period window · %1$s – %2$s</string>
     <string name="dashboard_no_period_estimate">No period estimate is available for this cycle.</string>
     <string name="dashboard_missing_pregnancy_date">Add a last period date in Settings to see pregnancy estimates.</string>
     <string name="dashboard_missing_postpartum_date">Add a delivery date in Settings to see your postpartum timeline.</string>
@@ -300,7 +317,10 @@
     <string name="sleep_quality_okay">Okay</string>
     <string name="sleep_quality_disturbed">Disturbed</string>
     <string name="sleep_quality_couldnt_sleep">Couldn’t sleep</string>
-    <string name="sleep_quality_logged">Sleep logged</string>
+    <string name="sleep_quiet_pause_start">Take a quiet moment</string>
+    <string name="sleep_quiet_pause_end">Done</string>
+    <string name="sleep_quiet_pause_caption">Breathe at your own pace.</string>
+    <string name="sleep_quality_logged">Sleep logged · %1$s</string>
     <string name="sleep_evening_guidance">Evening guidance</string>
     <string name="sleep_hide_evening_guidance">Hide evening guidance</string>
     <string name="sleep_general_room_setup">Set up your room for the light, noise, and temperature you find comfortable.</string>

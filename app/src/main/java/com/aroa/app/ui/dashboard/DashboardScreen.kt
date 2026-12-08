@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,9 +33,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -51,8 +54,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.aroa.app.R
@@ -61,7 +66,6 @@ import com.aroa.app.ui.symptom.SymptomSaveError
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.model.enums.CyclePhase
 import com.aroa.app.domain.model.enums.TrackingMode
-import com.aroa.app.ui.animation.SanctuaryAnimationCard
 import com.aroa.app.ui.calendar.PeriodEditFeedback
 import com.aroa.app.ui.calendar.PeriodEditOutcome
 import com.aroa.app.ui.calendar.PeriodLogSheet
@@ -94,6 +98,7 @@ fun DashboardScreen(
     val periodEdit by viewModel.periodEdits.collectAsStateWithLifecycle()
     val symptomUiState by symptomViewModel.uiState.collectAsStateWithLifecycle()
     val today by viewModel.today.collectAsStateWithLifecycle()
+    var sleepSaveCount by remember(today) { mutableIntStateOf(0) }
     val userPrefs by userPreferencesDataStore.userPreferences.collectAsStateWithLifecycle(initialValue = null)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val symptomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -116,7 +121,7 @@ fun DashboardScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
 
@@ -128,9 +133,9 @@ fun DashboardScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(
-                    text = "Welcome to Aroa",
+                    text = stringResource(R.string.onboarding_welcome_title),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -162,13 +167,15 @@ fun DashboardScreen(
 
         // Hero Component: Mode-Specific Sanctuary Hero
         when {
+            uiState.isLoading -> CircularProgressIndicator()
+
             uiState.trackingMode == TrackingMode.PREGNANCY && uiState.pregnancyStatus != null -> {
                 PregnancyDashboardCard(status = uiState.pregnancyStatus!!)
             }
             uiState.trackingMode == TrackingMode.POSTPARTUM && uiState.postpartumStatus != null -> {
                 PostpartumDashboardCard(status = uiState.postpartumStatus!!)
             }
-            uiState.trackingMode != TrackingMode.MENSTRUAL || !uiState.hasRecordedCycle -> {
+            uiState.trackingMode != TrackingMode.MENSTRUAL -> {
                 val message = when (uiState.trackingMode) {
                     TrackingMode.PREGNANCY -> R.string.dashboard_missing_pregnancy_date
                     TrackingMode.POSTPARTUM -> R.string.dashboard_missing_postpartum_date
@@ -176,11 +183,6 @@ fun DashboardScreen(
                 }
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(message), modifier = Modifier.padding(16.dp))
-                }
-            }
-            uiState.periodPrediction == null -> {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.dashboard_no_period_estimate), modifier = Modifier.padding(16.dp))
                 }
             }
             else -> {
@@ -194,18 +196,31 @@ fun DashboardScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        val prediction = uiState.periodPrediction.takeIf { uiState.hasRecordedCycle }
                         AroaCycleRing(
-                            cycleDay = uiState.cycleDay,
-                            totalCycleDays = uiState.totalCycleDays,
+                            cycleDay = uiState.cycleDay.takeIf { uiState.hasRecordedCycle },
+                            totalCycleDays = uiState.totalCycleDays.takeIf { (prediction?.basedOnCycleCount ?: 0) > 0 },
                             currentPhase = uiState.currentPhase,
-                            countdownDays = uiState.countdownDays,
-                            daysLate = uiState.daysLate
+                            countdownDays = uiState.countdownDays.takeIf { prediction != null },
+                            daysLate = uiState.daysLate.takeIf { prediction != null },
+                            isPeriodLogged = uiState.loggedFlowIntensity != null,
+                            modifier = Modifier.fillMaxWidth()
                         )
 
-                        uiState.periodPrediction?.let { prediction ->
+                        if (prediction == null) {
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = stringResource(
+                                    if (uiState.hasRecordedCycle) R.string.dashboard_no_period_estimate
+                                    else R.string.dashboard_missing_period_start
+                                ),
+                                style = MaterialTheme.typography.bodyMedium,
+                                textAlign = TextAlign.Center
+                            )
+                        } else {
                             Spacer(modifier = Modifier.height(12.dp))
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
@@ -217,7 +232,13 @@ fun DashboardScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "Expected Window: ${prediction.earliestExpectedDate.format(dateFormatter)} – ${prediction.latestExpectedDate.format(dateFormatter)}",
+                                        text = stringResource(
+                                            if (prediction.basedOnCycleCount == 0) R.string.dashboard_initial_window
+                                            else R.string.dashboard_estimated_window,
+                                            prediction.earliestExpectedDate.format(dateFormatter),
+                                            prediction.latestExpectedDate.format(dateFormatter)
+                                        ),
+                                        textAlign = TextAlign.Center,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Medium,
                                         color = Color(0xFFB45309)
@@ -241,43 +262,11 @@ fun DashboardScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Quick Actions Row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (uiState.trackingMode == TrackingMode.MENSTRUAL) {
-                Button(
-                    onClick = viewModel::onOpenPeriodLogSheet,
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    Icon(Icons.Filled.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text(
-                        text = stringResource(R.string.action_log_period),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            OutlinedButton(
-                onClick = { symptomSheetDate = today },
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.size(8.dp))
-                Text(
-                    text = if (uiState.trackingMode == TrackingMode.MENSTRUAL) stringResource(R.string.action_log_symptoms) else "Log Daily Vitals",
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
+        DashboardLogActions(
+            showPeriodAction = uiState.trackingMode == TrackingMode.MENSTRUAL,
+            onLogPeriod = viewModel::onOpenPeriodLogSheet,
+            onLogSymptoms = { symptomSheetDate = today }
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -317,8 +306,11 @@ fun DashboardScreen(
         SleepSanctuaryCard(
             guidance = sleepGuidance,
             currentSleepQuality = symptomUiState.sleepQuality.takeIf { symptomUiState.date == today },
+            saveCount = sleepSaveCount,
             onLogSleepQuality = { quality ->
-                if (today == LocalDate.now()) symptomViewModel.recordSleepQuality(today, quality)
+                if (today == LocalDate.now()) {
+                    symptomViewModel.recordSleepQuality(today, quality) { sleepSaveCount++ }
+                }
             }
         )
         Spacer(modifier = Modifier.height(20.dp))
@@ -364,10 +356,10 @@ fun DashboardScreen(
                 .clickable { symptomSheetDate = today }
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
                         text = "Today's Daily Vitals",
@@ -384,94 +376,113 @@ fun DashboardScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceAround
-                ) {
-                    // Water
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.WaterDrop,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (symptomUiState.waterIntakeMl > 0) "${symptomUiState.waterIntakeMl} ml" else "0 ml",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Water",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val textScale = LocalDensity.current.fontScale
+                    val columns = when {
+                        maxWidth >= 296.dp && textScale <= 1.2f -> 4
+                        maxWidth >= 200.dp && textScale < 1.8f -> 2
+                        else -> 1
+                    }
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        maxItemsInEachRow = columns,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Water
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Default.WaterDrop,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (symptomUiState.waterIntakeMl > 0) "${symptomUiState.waterIntakeMl} ml" else "0 ml",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "Water",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        // Sleep
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Default.Bedtime,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.secondary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = symptomUiState.sleepHours.takeIf { symptomUiState.date == today }?.let { sleepHoursLabel(it) }
+                                    ?: stringResource(R.string.sleep_hours_unlogged),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "Sleep",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        // Basal Temp
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Default.Thermostat,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (symptomUiState.bbt.isNotEmpty()) "${symptomUiState.bbt}°" else "--",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "Temp",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+
+                        // Symptoms
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                imageVector = Icons.Default.Favorite,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "${symptomUiState.selectedSymptomIds.size} logged",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "Symptoms",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.outline,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                     }
 
-                    // Sleep
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.Bedtime,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = symptomUiState.sleepHours.takeIf { symptomUiState.date == today }?.let { sleepHoursLabel(it) }
-                                ?: stringResource(R.string.sleep_hours_unlogged),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Sleep",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-
-                    // Basal Temp
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.Thermostat,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (symptomUiState.bbt.isNotEmpty()) "${symptomUiState.bbt}°" else "--",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Temp",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
-
-                    // Symptoms
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            imageVector = Icons.Default.Favorite,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "${symptomUiState.selectedSymptomIds.size} logged",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = "Symptoms",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                    }
                 }
 
                 // Active Symptoms Quick Glance Chips
@@ -553,11 +564,6 @@ fun DashboardScreen(
             Spacer(modifier = Modifier.height(16.dp))
         }
 
-        // Meaningful Animation Suite (Hearth, Lunar, Companion, Sleepy Cat)
-        SanctuaryAnimationCard()
-
-        Spacer(modifier = Modifier.height(20.dp))
-
         // Prediction Summary Card
         uiState.periodPrediction?.let { prediction ->
             Card(
@@ -627,74 +633,21 @@ fun DashboardScreen(
             }
         }
 
-        // Health Sanctuary Library Card (Paywall-free medical wisdom)
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color(0xFFFFF7ED)
-            ),
-            border = BorderStroke(1.dp, Color(0xFFF4A261).copy(alpha = 0.35f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onNavigateToHealthLibrary?.invoke() }
-        ) {
-            Row(
-                modifier = Modifier.padding(18.dp),
-                verticalAlignment = Alignment.CenterVertically
+        onNavigateToHealthLibrary?.let { openLibrary ->
+            OutlinedButton(
+                onClick = openLibrary,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(16.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFF4A261).copy(alpha = 0.18f),
-                    modifier = Modifier.size(46.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.AutoStories,
-                            contentDescription = null,
-                            tint = Color(0xFFD96B82),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Health Sanctuary Library",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2D2522)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = Color(0xFF10B981).copy(alpha = 0.15f)
-                        ) {
-                            Text(
-                                text = "PAYWALL-FREE",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF047857),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    Text(
-                        text = "Explore 7 clinically vetted, offline medical guides on hormonal phases, spotting vs period, BBT rules, PMDD & advocacy.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF5D534F)
-                    )
-                }
+                Icon(Icons.Default.AutoStories, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.dashboard_browse_health_library),
+                    textAlign = TextAlign.Center
+                )
             }
+            Spacer(Modifier.height(16.dp))
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         // Mandatory Medical & Contraceptive Disclaimer
         MedicalDisclaimerCard()
@@ -775,6 +728,63 @@ fun DashboardScreen(
             )
         } else {
             androidx.compose.runtime.LaunchedEffect(ceremony) { viewModel.onDismissCeremony() }
+        }
+    }
+}
+
+
+@Composable
+internal fun DashboardLogActions(
+    showPeriodAction: Boolean,
+    onLogPeriod: () -> Unit,
+    onLogSymptoms: () -> Unit
+) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stackActions = maxWidth < 340.dp || LocalDensity.current.fontScale > 1.2f
+        val periodAction: @Composable (Modifier) -> Unit = { modifier ->
+            Button(
+                onClick = onLogPeriod,
+                modifier = modifier.heightIn(min = 48.dp),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Filled.WaterDrop, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.action_log_period),
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+        val symptomsAction: @Composable (Modifier) -> Unit = { modifier ->
+            OutlinedButton(
+                onClick = onLogSymptoms,
+                modifier = modifier.heightIn(min = 48.dp),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            ) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(
+                        if (showPeriodAction) R.string.action_log_symptoms else R.string.action_log_daily_vitals
+                    ),
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+
+        if (stackActions || !showPeriodAction) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (showPeriodAction) periodAction(Modifier.fillMaxWidth())
+                symptomsAction(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                periodAction(Modifier.weight(1f))
+                symptomsAction(Modifier.weight(1f))
+            }
         }
     }
 }

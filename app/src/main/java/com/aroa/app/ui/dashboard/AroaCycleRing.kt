@@ -5,13 +5,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,13 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aroa.app.R
 import com.aroa.app.domain.model.enums.CyclePhase
@@ -43,15 +43,18 @@ import com.aroa.app.ui.theme.AroaViolet
 
 @Composable
 fun AroaCycleRing(
-    cycleDay: Int,
-    totalCycleDays: Int,
+    cycleDay: Int?,
+    totalCycleDays: Int?,
     currentPhase: CyclePhase,
     countdownDays: Int?,
     daysLate: Int?,
+    isPeriodLogged: Boolean,
     modifier: Modifier = Modifier
 ) {
     var animationPlayed by remember { mutableFloatStateOf(0f) }
-    val progress = (cycleDay.toFloat() / totalCycleDays.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
+    val progress = if (cycleDay != null && totalCycleDays != null && totalCycleDays > 0) {
+        (cycleDay.toFloat() / totalCycleDays).coerceIn(0f, 1f)
+    } else 0f
 
     val animatedProgress by animateFloatAsState(
         targetValue = animationPlayed * progress,
@@ -76,89 +79,80 @@ fun AroaCycleRing(
         CyclePhase.FOLLICULAR -> stringResource(R.string.phase_follicular)
         CyclePhase.OVULATORY -> stringResource(R.string.phase_ovulatory)
         CyclePhase.LUTEAL -> stringResource(R.string.phase_luteal)
-        CyclePhase.UNKNOWN -> stringResource(R.string.phase_unknown)
+        CyclePhase.UNKNOWN -> null
     }
 
-    val cdDescription = "Cycle Ring: Day $cycleDay of $totalCycleDays, $phaseLabel"
+    val dayLabel = if (cycleDay == null) {
+        stringResource(R.string.dashboard_cycle_start_here)
+    } else {
+        stringResource(R.string.label_cycle_day, cycleDay)
+    }
 
-    Box(
-        modifier = modifier
-            .size(280.dp)
-            .aspectRatio(1f)
-            .semantics { contentDescription = cdDescription },
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            val strokeWidth = 18.dp.toPx()
-            val diameter = size.minDimension - strokeWidth
-            val topLeft = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
-            val arcSize = Size(diameter, diameter)
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val placeDayInRing = maxWidth >= 180.dp && LocalDensity.current.fontScale <= 1.3f
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier.width(minOf(maxWidth, 224.dp)).aspectRatio(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                    val strokeWidth = 18.dp.toPx()
+                    val diameter = (size.minDimension - strokeWidth).coerceAtLeast(0f)
+                    val topLeft = Offset((size.width - diameter) / 2, (size.height - diameter) / 2)
+                    val arcSize = Size(diameter, diameter)
 
-            // 1. Background full track
-            drawArc(
-                color = phaseColor.copy(alpha = 0.15f),
-                startAngle = -90f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-            )
+                    // 1. Background full track
+                    drawArc(
+                        color = phaseColor.copy(alpha = 0.15f),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    )
 
-            // 2. Active Progress Arc
-            val sweep = animatedProgress * 360f
-            if (sweep > 0f) {
-                drawArc(
-                    color = phaseColor,
-                    startAngle = -90f,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                    // 2. Active Progress Arc
+                    val sweep = animatedProgress * 360f
+                    if (sweep > 0f) {
+                        drawArc(
+                            color = phaseColor,
+                            startAngle = -90f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = topLeft,
+                            size = arcSize,
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        )
+                    }
+                }
+
+                if (placeDayInRing) CycleDayLabel(dayLabel, Modifier.padding(horizontal = 38.dp))
+            }
+            if (!placeDayInRing) CycleDayLabel(dayLabel)
+            if (phaseLabel != null) {
+                Text(
+                    text = if (isPeriodLogged) stringResource(R.string.dashboard_recorded_bleeding)
+                        else stringResource(R.string.dashboard_estimated_phase, phaseLabel),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
                 )
             }
-        }
 
-        // Center Typography
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(32.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.label_cycle_day, cycleDay),
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Text(
-                text = phaseLabel,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = phaseColor
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Countdown / Late Pill
-            val statusText = when {
+            val status = when {
                 daysLate != null && daysLate > 0 -> stringResource(R.string.label_period_late, daysLate)
                 countdownDays == 0 -> stringResource(R.string.label_period_today)
                 countdownDays != null -> stringResource(R.string.label_period_countdown, countdownDays)
-                else -> ""
+                else -> null
             }
-
-            if (statusText.isNotEmpty()) {
-                Surface(
-                    shape = MaterialTheme.shapes.small,
-                    color = if (daysLate != null) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceVariant
-                ) {
+            if (status != null) {
+                Spacer(Modifier.height(8.dp))
+                Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
                     Text(
-                        text = statusText,
+                        text = status,
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = if (daysLate != null) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }
@@ -167,3 +161,13 @@ fun AroaCycleRing(
     }
 }
 
+@Composable
+private fun CycleDayLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.headlineSmall,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center
+    )
+}
