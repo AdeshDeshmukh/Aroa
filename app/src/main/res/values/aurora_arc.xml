@@ -8,7 +8,6 @@
     <color name="aurora_launch_surface">@color/aurora_cream</color>
     <color name="aurora_launch_rose">@color/aurora_rose</color>
     <color name="aurora_launch_berry">@color/aurora_berry</color>
-    <color name="aurora_wordmark">#462634</color>
 
     <!-- Shared by the splash illustration and the Android launcher icon. -->
     <string name="aurora_arch_left" translatable="false">M219,110 C204,100 180,110 152,129 C121,151 86,186 65,227 C45,267 47,298 66,313 C83,327 104,311 118,290 C135,267 149,232 159,220 C177,185 200,124 219,110 Z</string>

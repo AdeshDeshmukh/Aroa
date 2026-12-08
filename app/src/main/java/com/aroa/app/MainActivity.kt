@@ -2,6 +2,7 @@ package com.aroa.app
 
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.WindowManager
@@ -9,17 +10,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.biometric.BiometricPrompt
@@ -49,8 +46,9 @@ import com.aroa.app.ui.navigation.AroaDestination
 import com.aroa.app.ui.navigation.AroaNavHost
 import com.aroa.app.ui.security.AppLockScreen
 import com.aroa.app.ui.settings.LocalBackupFileAccess
+import com.aroa.app.ui.splash.AURORA_EXIT_DURATION_MS
 import com.aroa.app.ui.splash.AroaLaunchTransition
-import com.aroa.app.ui.splash.AroaSplashScreen
+import com.aroa.app.ui.splash.AroaLaunchSurface
 import com.aroa.app.ui.theme.AroaTheme
 import com.aroa.app.widget.AroaWidgetUpdater
 import kotlinx.coroutines.CancellationException
@@ -108,6 +106,38 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge()
 
         val playLaunch = savedInstanceState == null && ValueAnimator.areAnimatorsEnabled()
+        var bypassLaunch = false
+        var systemSplashExiting by mutableStateOf(false)
+        var finishSystemSplash: (() -> Unit)? = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && playLaunch &&
+            intent?.getBooleanExtra(AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) != true
+        ) {
+            // Fade the mark Android is already showing. Its size and position never change,
+            // and the splash background stays opaque until the destination takes over.
+            splashScreen.setOnExitAnimationListener { splash ->
+                val icon = splash.iconView
+                if (icon == null || bypassLaunch || !ValueAnimator.areAnimatorsEnabled()) {
+                    splash.remove()
+                } else {
+                    systemSplashExiting = true
+                    splash.isClickable = true
+                    val finish = {
+                        finishSystemSplash = null
+                        splash.remove()
+                        systemSplashExiting = false
+                    }
+                    finishSystemSplash = {
+                        icon.animate().cancel()
+                        finish()
+                    }
+                    icon.animate()
+                        .alpha(0f)
+                        .setDuration(AURORA_EXIT_DURATION_MS.toLong())
+                        .withEndAction { finish() }
+                        .start()
+                }
+            }
+        }
         setContent {
             val navigationState = rememberSaveableStateHolder()
             val preferences by userPreferencesDataStore.userPreferences.collectAsState(initial = null)
@@ -151,11 +181,17 @@ class MainActivity : FragmentActivity() {
                 }
 
                 val openPeriodLog = intent?.getBooleanExtra(AroaWidgetUpdater.EXTRA_OPEN_PERIOD_LOG, false) ?: false
+                val shouldBypassLaunch = resetPending || openPeriodLog ||
+                    lockPreference == AppLockPreference.UNAVAILABLE ||
+                    (useBiometric == true && !lockSession.canShowApp(true))
+                SideEffect {
+                    bypassLaunch = shouldBypassLaunch
+                    if (shouldBypassLaunch) finishSystemSplash?.invoke()
+                }
                 AroaLaunchTransition(
-                    playOnEntry = playLaunch,
-                    bypass = resetPending || openPeriodLog ||
-                        lockPreference == AppLockPreference.UNAVAILABLE ||
-                        (useBiometric == true && !lockSession.canShowApp(true))
+                    playOnEntry = playLaunch && Build.VERSION.SDK_INT < Build.VERSION_CODES.S,
+                    bypass = shouldBypassLaunch,
+                    coveredBySystemSplash = systemSplashExiting
                 ) {
                     if (resetPending) {
                         DatabaseRecoveryGate(
@@ -164,7 +200,7 @@ class MainActivity : FragmentActivity() {
                             failureMessage = R.string.data_reset_retry_message,
                             progressMessage = R.string.data_reset_progress
                         ) {
-                            AroaSplashScreen()
+                            AroaLaunchSurface()
                         }
                     } else if (lockPreference == AppLockPreference.UNAVAILABLE) {
                         AppLockScreen(
@@ -173,7 +209,7 @@ class MainActivity : FragmentActivity() {
                             unlockEnabled = false
                         )
                     } else if (useBiometric == null) {
-                        AroaSplashScreen()
+                        AroaLaunchSurface()
                     } else if (!lockSession.canShowApp(useBiometric)) {
                         AppLockScreen(
                             onUnlockClick = { requestBiometricUnlock() },
@@ -189,27 +225,13 @@ class MainActivity : FragmentActivity() {
                                     if (isOnboardingCompleted == true) {
                                         LaunchedEffect(Unit) { observeForecastReminders() }
                                     }
-                                    AnimatedContent(
-                                        targetState = isOnboardingCompleted,
-                                        transitionSpec = {
-                                            fadeIn(animationSpec = tween(650)) togetherWith fadeOut(animationSpec = tween(450))
-                                        },
-                                        label = "startup_destination_transition"
-                                    ) { onboardingState ->
-                                        when (onboardingState) {
-                                            null -> {
-                                                AroaSplashScreen()
-                                            }
-                                            false -> {
-                                                AroaNavHost(startDestination = AroaDestination.Onboarding.route)
-                                            }
-                                            true -> {
-                                                AroaNavHost(
-                                                    startDestination = AroaDestination.Dashboard.route,
-                                                    initialOpenPeriodLog = openPeriodLog
-                                                )
-                                            }
-                                        }
+                                    when (isOnboardingCompleted) {
+                                        null -> AroaLaunchSurface()
+                                        false -> AroaNavHost(startDestination = AroaDestination.Onboarding.route)
+                                        true -> AroaNavHost(
+                                            startDestination = AroaDestination.Dashboard.route,
+                                            initialOpenPeriodLog = openPeriodLog
+                                        )
                                     }
                                 }
                             }
