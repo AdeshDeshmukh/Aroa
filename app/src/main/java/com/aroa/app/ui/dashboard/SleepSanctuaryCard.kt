@@ -40,15 +40,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aroa.app.R
 import com.aroa.app.domain.model.SleepGuidance
 import com.aroa.app.domain.model.enums.SleepQuality
 
 @Composable
 fun SleepSanctuaryCard(
-    guidance: SleepGuidance,
+    guidance: SleepGuidance?,
     currentSleepQuality: SleepQuality? = null,
     onLogSleepQuality: (SleepQuality) -> Unit,
     modifier: Modifier = Modifier
@@ -103,25 +105,27 @@ fun SleepSanctuaryCard(
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = guidance.phaseHeadline,
+                            text = guidance?.phaseHeadline ?: stringResource(R.string.sleep_check_in_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline
                         )
                     }
                 }
 
-                // Hours Badge
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFF5C6BC0).copy(alpha = 0.12f)
-                ) {
-                    Text(
-                        text = "${guidance.idealHoursMin}–${guidance.idealHoursMax} hrs",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF3949AB),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
+                if (guidance != null) {
+                    // Hours Badge
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF5C6BC0).copy(alpha = 0.12f)
+                    ) {
+                        Text(
+                            text = "${guidance.idealHoursMin}–${guidance.idealHoursMax} hrs",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF3949AB),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
                 }
             }
 
@@ -129,14 +133,14 @@ fun SleepSanctuaryCard(
 
             // Hormonal Why Note
             Text(
-                text = guidance.hormonalWhy,
+                text = guidance?.hormonalWhy ?: stringResource(R.string.sleep_phase_unavailable),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 lineHeight = 18.sp
             )
 
             // Optional Warning Note
-            guidance.phaseWarning?.let { warning ->
+            guidance?.phaseWarning?.let { warning ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),
@@ -164,37 +168,54 @@ fun SleepSanctuaryCard(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                SleepQuality.entries.forEach { quality ->
-                    val isSelected = currentSleepQuality == quality
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { onLogSleepQuality(quality) },
-                        label = {
-                            Text(
-                                text = "${quality.emoji} ${quality.name.lowercase().replaceFirstChar { it.uppercase() }}",
-                                style = MaterialTheme.typography.labelSmall
-                            )
-                        },
-                        leadingIcon = if (isSelected) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(14.dp)
+            SleepQuality.entries.chunked(2).forEach { qualities ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    qualities.forEach { quality ->
+                        val isSelected = currentSleepQuality == quality
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { onLogSleepQuality(quality) },
+                            label = {
+                                Text(
+                                    text = stringResource(
+                                        when (quality) {
+                                            SleepQuality.GREAT -> R.string.sleep_quality_great
+                                            SleepQuality.OKAY -> R.string.sleep_quality_okay
+                                            SleepQuality.DISTURBED -> R.string.sleep_quality_disturbed
+                                            SleepQuality.COULDNT_SLEEP -> R.string.sleep_quality_couldnt_sleep
+                                        }
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall
                                 )
-                            }
-                        } else null,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = Color(0xFF5C6BC0).copy(alpha = 0.2f),
-                            selectedLabelColor = Color(0xFF283593)
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
+                            },
+                            leadingIcon = if (isSelected) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            } else null,
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(0xFF5C6BC0).copy(alpha = 0.2f),
+                                selectedLabelColor = Color(0xFF283593)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
+            }
+
+            if (currentSleepQuality != null) {
+                Text(
+                    text = stringResource(R.string.sleep_quality_logged),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
 
             // Expandable Evening Protocols Button
@@ -217,7 +238,7 @@ fun SleepSanctuaryCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = if (isExpanded) "Hide Evening Protocols" else "View Phase Protocols & Room Prep",
+                        text = stringResource(if (isExpanded) R.string.sleep_hide_evening_guidance else R.string.sleep_evening_guidance),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium
@@ -244,7 +265,7 @@ fun SleepSanctuaryCard(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "🌡️ ${guidance.temperatureRecommendation}",
+                            text = guidance?.temperatureRecommendation ?: stringResource(R.string.sleep_general_room_setup),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(10.dp)
@@ -253,7 +274,8 @@ fun SleepSanctuaryCard(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    guidance.eveningProtocols.forEachIndexed { index, protocol ->
+                    val protocols = guidance?.eveningProtocols ?: listOf(stringResource(R.string.sleep_general_evening_routine))
+                    protocols.forEach { protocol ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

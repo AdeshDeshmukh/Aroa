@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Aroa" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Aroa.Base" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
-        <item name="android:windowBackground">@color/aroa_surface_light</item>
+        <item name="android:windowLightStatusBar">@bool/aurora_light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/aurora_light_system_bars</item>
+        <item name="android:windowBackground">@color/aurora_launch_surface</item>
     </style>
+    <style name="Theme.Aroa" parent="Theme.Aroa.Base" />
 </resources>

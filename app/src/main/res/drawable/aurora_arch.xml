@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="256dp"
+    android:height="214dp"
+    android:viewportWidth="256"
+    android:viewportHeight="214">
+    <group android:translateX="-50" android:translateY="-105">
+        <path android:fillColor="@color/aurora_launch_rose" android:pathData="@string/aurora_arch_left" />
+        <path android:fillColor="@color/aurora_launch_berry" android:pathData="@string/aurora_arch_right" />
+    </group>
+</vector>

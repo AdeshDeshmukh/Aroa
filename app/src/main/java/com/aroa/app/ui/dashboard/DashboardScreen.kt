@@ -59,6 +59,7 @@ import com.aroa.app.R
 import com.aroa.app.ui.symptom.sleepHoursLabel
 import com.aroa.app.ui.symptom.SymptomSaveError
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
+import com.aroa.app.domain.model.enums.CyclePhase
 import com.aroa.app.domain.model.enums.TrackingMode
 import com.aroa.app.ui.animation.SanctuaryAnimationCard
 import com.aroa.app.ui.calendar.PeriodEditFeedback
@@ -281,8 +282,31 @@ fun DashboardScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         // Daily Hormonal Narrative & "Your Body Today" Guidance
-        uiState.hormonalInsight?.let { insight ->
+        val insight = uiState.hormonalInsight
+        if (insight != null) {
             DailyBodySignalCard(insight = insight)
+            Spacer(modifier = Modifier.height(20.dp))
+        } else if (uiState.trackingMode == TrackingMode.MENSTRUAL) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.dashboard_body_today),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.dashboard_phase_guidance_unavailable),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    onNavigateToHealthLibrary?.let { navigate ->
+                        OutlinedButton(onClick = navigate) {
+                            Text(stringResource(R.string.dashboard_browse_health_library))
+                        }
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(20.dp))
         }
 
@@ -309,12 +333,13 @@ fun DashboardScreen(
         )
         Spacer(modifier = Modifier.height(20.dp))
 
-        // 2b. Functional Seed Cycling Ritual
-        val seedProtocol = remember(uiState.currentPhase, uiState.cycleDay) {
-            getSeedCyclingProtocolUseCase(uiState.currentPhase, uiState.cycleDay)
+        if (uiState.currentPhase != CyclePhase.UNKNOWN) {
+            val seedProtocol = remember(uiState.currentPhase, uiState.cycleDay) {
+                getSeedCyclingProtocolUseCase(uiState.currentPhase, uiState.cycleDay)
+            }
+            SeedCyclingCard(protocol = seedProtocol)
+            Spacer(modifier = Modifier.height(20.dp))
         }
-        SeedCyclingCard(protocol = seedProtocol)
-        Spacer(modifier = Modifier.height(20.dp))
 
         // 3. Sanctuary Care & Hygiene
         val hygieneTip = remember(uiState.currentPhase, uiState.cycleDay) {

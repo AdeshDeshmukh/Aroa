@@ -148,6 +148,8 @@ fun SanctuaryCareCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            if (tip.clinicalRationale.isEmpty()) return@Column
+
             // Expandable Clinical Rationale
             Row(
                 modifier = Modifier

@@ -106,12 +106,22 @@ class HygieneRepositoryImpl : HygieneRepository {
         clinicalRationale = "Giving the vulva nocturnal airflow significantly lowers microbial humidity and reduces pre-menstrual itching or heat irritation."
     )
 
+    private val generalTip = HygieneTip(
+        id = "tip_general_care",
+        title = "Explore period products",
+        body = "Compare reusable and disposable products in the care guide at any point in your cycle.",
+        phaseApplicability = emptyList(),
+        emoji = "🌿",
+        clinicalRationale = ""
+    )
+
     override fun getDailyHygieneTip(phase: CyclePhase, cycleDay: Int): HygieneTip {
         return when (phase) {
             CyclePhase.MENSTRUAL -> menstrualTip
             CyclePhase.FOLLICULAR -> follicularTip
             CyclePhase.OVULATORY -> ovulatoryTip
-            CyclePhase.LUTEAL, CyclePhase.UNKNOWN -> lutealTip
+            CyclePhase.LUTEAL -> lutealTip
+            CyclePhase.UNKNOWN -> generalTip
         }
     }
 

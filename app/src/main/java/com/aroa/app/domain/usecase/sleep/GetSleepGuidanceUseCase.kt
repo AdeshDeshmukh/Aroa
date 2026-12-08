@@ -5,7 +5,7 @@ import com.aroa.app.domain.model.enums.CyclePhase
 
 class GetSleepGuidanceUseCase {
 
-    operator fun invoke(phase: CyclePhase, cycleDay: Int = 1): SleepGuidance {
+    operator fun invoke(phase: CyclePhase, cycleDay: Int = 1): SleepGuidance? {
         return when (phase) {
             CyclePhase.MENSTRUAL -> SleepGuidance(
                 phase = phase,
@@ -50,7 +50,9 @@ class GetSleepGuidanceUseCase {
                 temperatureRecommendation = "Slightly cool bedroom to balance heightened core metabolic temperature"
             )
 
-            CyclePhase.LUTEAL, CyclePhase.UNKNOWN -> {
+            CyclePhase.UNKNOWN -> null
+
+            CyclePhase.LUTEAL -> {
                 if (cycleDay >= 23) {
                     SleepGuidance(
                         phase = CyclePhase.LUTEAL,

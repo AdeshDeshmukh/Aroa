@@ -1,201 +1,185 @@
 package com.aroa.app.ui.splash
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aroa.app.R
-import kotlinx.coroutines.launch
+
+private val settledFrame = ArchRiseFrame(
+    launcherAlpha = 0f,
+    reveal = 1f,
+    dotAlpha = 1f,
+    titleAlpha = 1f,
+    screenAlpha = 1f
+)
 
 @Composable
-fun AroaSplashScreen(
-    modifier: Modifier = Modifier
+internal fun AroaLaunchTransition(
+    playOnEntry: Boolean,
+    bypass: Boolean,
+    content: @Composable () -> Unit
 ) {
-    val transition = rememberInfiniteTransition(label = "somatic_breath")
+    val progress = remember { Animatable(0f) }
+    val frame by remember { derivedStateOf { archRiseFrame(progress.value) } }
+    var finished by remember { mutableStateOf(!playOnEntry) }
+    val showLaunch = !finished && !bypass
 
-    // Slow, 4-second box breathing cadence
-    val outerHaloScale by transition.animateFloat(
-        initialValue = 0.90f,
-        targetValue = 1.15f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "outer_halo"
-    )
-
-    val innerHaloScale by transition.animateFloat(
-        initialValue = 0.95f,
-        targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = LinearOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "inner_halo"
-    )
-
-    val haloAlpha by transition.animateFloat(
-        initialValue = 0.18f,
-        targetValue = 0.55f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "halo_alpha"
-    )
-
-    val affirmations = remember {
-        listOf(
-            "Take a gentle, slow breath. You are in your sanctuary.",
-            "Honor your body's rhythm and wisdom today.",
-            "100% on-device • Zero knowledge • Always private."
-        )
-    }
-    val randomAffirmation = remember { affirmations.random() }
-
-    // Sanctuary Dawn Entry Uncurl
-    val entryScale = remember { Animatable(0.88f) }
-    val entryAlpha = remember { Animatable(0f) }
-
-    LaunchedEffect(Unit) {
-        launch {
-            entryScale.animateTo(1.0f, tween(750, easing = FastOutSlowInEasing))
+    LaunchedEffect(showLaunch) {
+        if (showLaunch) {
+            progress.animateTo(1f, tween(ARCH_RISE_DURATION_MS, easing = LinearEasing))
         }
-        launch {
-            entryAlpha.animateTo(1.0f, tween(500))
-        }
+        finished = true
     }
 
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = entryScale.value
-                    scaleY = entryScale.value
-                    alpha = entryAlpha.value
+    Box(Modifier.fillMaxSize()) {
+        // Let the destination prepare underneath the reveal. Suppress its accessibility
+        // actions and touch input until the overlay is dismissed.
+        Box(if (showLaunch) Modifier.clearAndSetSemantics { } else Modifier) {
+            content()
+        }
+        if (showLaunch) {
+            AroaSplashScreen(
+                modifier = Modifier.matchParentSize().pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent().changes.forEach { it.consume() }
+                        }
+                    }
                 },
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Dual Concentric Breathing Halos
+                frame = { frame }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun AroaSplashScreen(
+    modifier: Modifier = Modifier,
+    frame: () -> ArchRiseFrame = { settledFrame }
+) {
+    val dotColor = colorResource(R.color.aurora_dot)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = frame().screenAlpha }
+            .background(colorResource(R.color.aurora_launch_surface)),
+        contentAlignment = Alignment.Center
+    ) {
+        val markWidth = minOf(maxWidth * 0.45f, maxHeight * 0.30f, 200.dp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(170.dp)
+                modifier = Modifier.width(markWidth).aspectRatio(256f / 214f),
+                contentAlignment = Alignment.Center
             ) {
-                // Outer Diffuse Halo
-                Box(
+                Image(
+                    painter = painterResource(R.drawable.aurora_launcher_foreground),
+                    contentDescription = null,
                     modifier = Modifier
-                        .size(160.dp)
-                        .scale(outerHaloScale)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = haloAlpha * 0.45f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
+                        .width(markWidth * 0.56f)
+                        .aspectRatio(1f)
+                        .graphicsLayer {
+                            val opacity = frame().launcherAlpha
+                            alpha = opacity
+                            scaleX = 1.12f - opacity * 0.12f
+                            scaleY = scaleX
+                        }
+                        .background(colorResource(R.color.aurora_cream), RoundedCornerShape(27))
                 )
-
-                // Inner Luminous Halo
-                Box(
+                Image(
+                    painter = painterResource(R.drawable.aurora_arch),
+                    contentDescription = null,
                     modifier = Modifier
-                        .size(126.dp)
-                        .scale(innerHaloScale)
-                        .clip(CircleShape)
-                        .background(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = haloAlpha)
-                        )
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val reveal = frame().reveal
+                            translationY = size.height * 0.08f * (1f - reveal)
+                            compositingStrategy = if (reveal < 1f) {
+                                CompositingStrategy.Offscreen
+                            } else {
+                                CompositingStrategy.Auto
+                            }
+                        }
+                        .drawWithContent {
+                            val reveal = frame().reveal
+                            if (reveal > 0f) {
+                                drawContent()
+                                if (reveal < 1f) {
+                                    val fadeWidth = size.height * 0.14f
+                                    val front = (size.height + fadeWidth) * (1f - reveal)
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            colors = listOf(Color.Transparent, Color.White),
+                                            startY = front - fadeWidth,
+                                            endY = front
+                                        ),
+                                        blendMode = BlendMode.DstIn
+                                    )
+                                }
+                            }
+                        }
                 )
-
-                // The Sleepy Cat Mascot Companion
-                Box(
-                    modifier = Modifier
-                        .size(140.dp)
-                        .scale(innerHaloScale),
-                    contentAlignment = Alignment.Center
-                ) {
-                    com.aroa.app.ui.animation.SleepyCatAnimation()
+                Canvas(Modifier.fillMaxSize()) {
+                    val opacity = frame().dotAlpha
+                    if (opacity > 0f) {
+                        val settling = 1f - opacity
+                        drawCircle(
+                            color = dotColor,
+                            radius = size.width * (24f / 256f) * (1f - 0.38f * settling),
+                            center = Offset(size.width * (134f / 256f), size.height * (148f / 214f + 0.05f * settling)),
+                            alpha = opacity
+                        )
+                    }
                 }
             }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // App Title
+            Spacer(Modifier.height(7.dp))
             Text(
-                text = "Aroa",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp
+                text = stringResource(R.string.app_name),
+                color = colorResource(R.color.aurora_wordmark),
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 28.sp
                 ),
-                color = MaterialTheme.colorScheme.onBackground
+                maxLines = 1,
+                modifier = Modifier.graphicsLayer { alpha = frame().titleAlpha }
             )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = "Health & Cycle Sanctuary",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Spacer(modifier = Modifier.height(36.dp))
-
-            // Somatic Grounding Affirmation Card
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.padding(horizontal = 32.dp)
-            ) {
-                Text(
-                    text = randomAffirmation,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
-                )
-            }
         }
     }
 }
