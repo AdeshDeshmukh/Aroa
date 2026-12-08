@@ -66,6 +66,7 @@ import com.aroa.app.ui.symptom.SymptomSaveError
 import com.aroa.app.data.local.datastore.UserPreferencesDataStore
 import com.aroa.app.domain.model.enums.CyclePhase
 import com.aroa.app.domain.model.enums.TrackingMode
+import com.aroa.app.ui.animation.SanctuaryAnimationCard
 import com.aroa.app.ui.calendar.PeriodEditFeedback
 import com.aroa.app.ui.calendar.PeriodEditOutcome
 import com.aroa.app.ui.calendar.PeriodLogSheet
@@ -565,6 +566,9 @@ fun DashboardScreen(
             )
             Spacer(modifier = Modifier.height(16.dp))
         }
+
+        SanctuaryAnimationCard()
+        Spacer(Modifier.height(16.dp))
 
         // Prediction Summary Card
         uiState.periodPrediction?.let { prediction ->

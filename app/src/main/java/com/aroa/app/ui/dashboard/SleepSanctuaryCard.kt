@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.sp
 import com.aroa.app.R
 import com.aroa.app.domain.model.SleepGuidance
 import com.aroa.app.domain.model.enums.SleepQuality
-import com.aroa.app.ui.animation.QuietPause
 
 @Composable
 fun SleepSanctuaryCard(
@@ -320,8 +319,6 @@ fun SleepSanctuaryCard(
                             )
                         }
                     }
-
-                    QuietPause(Modifier.padding(top = 10.dp))
                 }
             }
         }

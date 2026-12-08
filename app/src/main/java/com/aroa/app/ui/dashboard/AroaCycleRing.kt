@@ -89,10 +89,11 @@ fun AroaCycleRing(
     }
 
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val ringSize = minOf(maxWidth, 224.dp)
         val placeDayInRing = maxWidth >= 180.dp && LocalDensity.current.fontScale <= 1.3f
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
-                modifier = Modifier.width(minOf(maxWidth, 224.dp)).aspectRatio(1f),
+                modifier = Modifier.width(ringSize).aspectRatio(1f),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize().padding(16.dp)) {
