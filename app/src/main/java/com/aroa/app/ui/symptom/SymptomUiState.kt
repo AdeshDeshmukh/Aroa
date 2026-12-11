@@ -4,7 +4,7 @@ import com.aroa.app.domain.model.SymptomCategory
 import com.aroa.app.domain.model.enums.SleepQuality
 import java.time.LocalDate
 
-enum class SymptomSaveError { INVALID_TEMPERATURE, WRITE_FAILED }
+enum class SymptomSaveError { INVALID_TEMPERATURE, WRITE_FAILED, SLEEP_QUALITY_WRITE_FAILED }
 
 data class SymptomUiState(
     val date: LocalDate = LocalDate.now(),

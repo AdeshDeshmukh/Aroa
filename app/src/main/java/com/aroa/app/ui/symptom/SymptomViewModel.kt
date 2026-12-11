@@ -111,8 +111,11 @@ class SymptomViewModel(
         saveChanges(date, listOf(DailyLogChange.SleepDuration(hours)))
     }
 
-    fun recordSleepQuality(date: LocalDate, quality: SleepQuality) {
-        saveChanges(date, listOf(DailyLogChange.SleepRating(quality)))
+    fun recordSleepQuality(date: LocalDate, quality: SleepQuality, onSaved: () -> Unit = {}) {
+        write(date, errorOnFailure = SymptomSaveError.SLEEP_QUALITY_WRITE_FAILED) {
+            saveDailyLogDetailsUseCase(date, listOf(DailyLogChange.SleepRating(quality)))
+            onSaved()
+        }
     }
 
     fun saveVitals(onSaved: () -> Unit = {}, onFailure: () -> Unit = {}) {
@@ -154,7 +157,12 @@ class SymptomViewModel(
         write(date) { saveDailyLogDetailsUseCase(date, changes) }
     }
 
-    private fun write(date: LocalDate, onFailure: () -> Unit = {}, operation: suspend () -> Unit) {
+    private fun write(
+        date: LocalDate,
+        onFailure: () -> Unit = {},
+        errorOnFailure: SymptomSaveError = SymptomSaveError.WRITE_FAILED,
+        operation: suspend () -> Unit
+    ) {
         writeError.value = null
         viewModelScope.launch {
             try {
@@ -163,7 +171,7 @@ class SymptomViewModel(
                 throw cancelled
             } catch (_: Exception) {
                 if (targetDate.value == date) {
-                    writeError.value = SymptomSaveError.WRITE_FAILED
+                    writeError.value = errorOnFailure
                     onFailure()
                 }
             }

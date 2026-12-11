@@ -5,8 +5,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +15,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,6 +46,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -58,7 +63,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.koin.compose.viewmodel.koinViewModel
@@ -172,8 +179,8 @@ fun OnboardingScreen(
             onClick = { viewModel.nextStep() },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(28.dp),
+                .heightIn(min = 52.dp),
+            shape = RoundedCornerShape(16.dp),
             enabled = !uiState.isSubmitting && !backupState.transferInProgress && backupState.importSuccessMessage == null
         ) {
             Text(
@@ -208,7 +215,27 @@ private fun GoalSelectionStep(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
+            .selectableGroup()
     ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(104.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(R.drawable.aurora_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surface)
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+
         Text(
             text = stringResource(R.string.onboarding_welcome_title),
             style = MaterialTheme.typography.headlineLarge,
@@ -231,7 +258,7 @@ private fun GoalSelectionStep(
 
         GoalCard(
             title = stringResource(R.string.goal_track_cycle),
-            description = "Predict future periods, track symptoms, and notice body patterns.",
+            description = stringResource(R.string.goal_track_cycle_description),
             icon = Icons.Filled.CalendarMonth,
             isSelected = selectedGoal == GoalType.TRACK_CYCLE,
             onClick = { onGoalSelected(GoalType.TRACK_CYCLE) }
@@ -241,7 +268,7 @@ private fun GoalSelectionStep(
 
         GoalCard(
             title = stringResource(R.string.goal_try_conceive),
-            description = "Track fertile windows, ovulation estimates, and body signals.",
+            description = stringResource(R.string.goal_try_conceive_description),
             icon = Icons.Filled.Favorite,
             isSelected = selectedGoal == GoalType.TRY_TO_CONCEIVE,
             onClick = { onGoalSelected(GoalType.TRY_TO_CONCEIVE) }
@@ -251,7 +278,7 @@ private fun GoalSelectionStep(
 
         GoalCard(
             title = stringResource(R.string.goal_pregnancy),
-            description = "Adapted cycle tracking for pregnancy journeys.",
+            description = stringResource(R.string.goal_pregnancy_description),
             icon = Icons.Filled.ChildCare,
             isSelected = selectedGoal == GoalType.PREGNANCY,
             onClick = { onGoalSelected(GoalType.PREGNANCY) }
@@ -273,7 +300,7 @@ private fun GoalCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(if (isSelected) 2.dp else 1.dp, borderColor)
@@ -284,8 +311,8 @@ private fun GoalCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .size(40.dp)
+                    .clip(CircleShape)
                     .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -318,7 +345,7 @@ private fun GoalCard(
             if (isSelected) {
                 Icon(
                     Icons.Filled.Check,
-                    contentDescription = "Selected",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -345,91 +372,127 @@ private fun PeriodSetupStep(
             .verticalScroll(rememberScrollState())
     ) {
         Text(
-            text = "Baseline Cycle Setup",
+            text = stringResource(R.string.onboarding_period_date_title),
             style = MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "These numbers give Aroa a baseline to begin calculations. You can change them anytime.",
-            style = MaterialTheme.typography.bodyLarge,
+            text = stringResource(R.string.onboarding_period_date_intro),
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp, bottom = 24.dp)
-        )
-
-        // Date selection card
-        Text(
-            text = stringResource(R.string.onboarding_period_date_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(bottom = 8.dp)
+            modifier = Modifier.padding(top = 8.dp, bottom = 20.dp)
         )
 
         OutlinedCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { showDatePicker = true },
-            shape = RoundedCornerShape(12.dp)
+            onClick = { showDatePicker = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Row(
                 modifier = Modifier.padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(modifier = Modifier.size(12.dp))
-                Text(
-                    text = lastPeriodDate?.format(dateFormatter) ?: stringResource(R.string.onboarding_choose_date),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium
-                )
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Icon(
+                        Icons.Filled.CalendarMonth,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(10.dp).size(20.dp)
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = lastPeriodDate?.format(dateFormatter)
+                            ?: stringResource(R.string.onboarding_choose_date),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(
+                            if (lastPeriodDate == null) R.string.onboarding_period_date_hint
+                            else R.string.onboarding_period_change_date
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
-        TextButton(onClick = { onDateSelected(null) }) {
-            Text(stringResource(R.string.onboarding_unknown_date))
+        if (lastPeriodDate != null) {
+            TextButton(onClick = { onDateSelected(null) }) {
+                Text(stringResource(R.string.onboarding_unknown_date))
+            }
+        } else {
+            Text(
+                text = stringResource(R.string.onboarding_period_skip_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+            )
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(Modifier.height(20.dp))
 
-        // Cycle length slider
-        Text(
-            text = stringResource(R.string.onboarding_cycle_length_label, cycleLength),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Counted from the first day of one period to the first day of the next.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Slider(
-            value = cycleLength.toFloat(),
-            onValueChange = { onCycleLengthChanged(it.toInt()) },
-            valueRange = 21f..45f,
-            steps = 23,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Text(
+                    text = stringResource(R.string.onboarding_cycle_averages),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.onboarding_cycle_averages_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-        Spacer(modifier = Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = stringResource(R.string.onboarding_cycle_length_label, cycleLength),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.onboarding_cycle_length_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Slider(
+                    value = cycleLength.toFloat(),
+                    onValueChange = { onCycleLengthChanged(it.toInt()) },
+                    valueRange = 21f..45f,
+                    steps = 23,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
 
-        // Period duration slider
-        Text(
-            text = stringResource(R.string.onboarding_period_duration_label, periodDuration),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Typical number of days active bleeding lasts.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Slider(
-            value = periodDuration.toFloat(),
-            onValueChange = { onPeriodDurationChanged(it.toInt()) },
-            valueRange = 2f..10f,
-            steps = 7,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
+                Text(
+                    text = stringResource(R.string.onboarding_period_duration_label, periodDuration),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.onboarding_period_duration_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Slider(
+                    value = periodDuration.toFloat(),
+                    onValueChange = { onPeriodDurationChanged(it.toInt()) },
+                    valueRange = 2f..10f,
+                    steps = 7,
+                    modifier = Modifier.padding(vertical = 4.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
     }
 
     if (showDatePicker) {

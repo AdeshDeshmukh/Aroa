@@ -4,6 +4,7 @@ import com.aroa.app.domain.model.DailyLog
 import com.aroa.app.domain.model.DailyLogChange
 import com.aroa.app.domain.model.SymptomCategory
 import com.aroa.app.domain.model.SymptomOption
+import com.aroa.app.domain.model.enums.SleepQuality
 import com.aroa.app.domain.usecase.symptom.GetDailyLogUseCase
 import com.aroa.app.domain.usecase.symptom.GetSymptomCatalogUseCase
 import com.aroa.app.domain.usecase.symptom.SaveDailyLogDetailsUseCase
@@ -102,6 +103,25 @@ class SymptomViewModelTest {
         viewModel.onDecrementWater()
         testDispatcher.scheduler.advanceUntilIdle()
         coVerify { saveDailyLogDetailsUseCase(mockDailyLog.date, listOf(DailyLogChange.Water(-250))) }
+    }
+
+    @Test
+    fun `sleep quality feedback runs only after a successful write`() = runTest {
+        val date = mockDailyLog.date
+        var confirmations = 0
+
+        viewModel.recordSleepQuality(date, SleepQuality.OKAY) { confirmations++ }
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(1, confirmations)
+        coVerify { saveDailyLogDetailsUseCase(date, listOf(DailyLogChange.SleepRating(SleepQuality.OKAY))) }
+
+        coEvery { saveDailyLogDetailsUseCase(date, listOf(DailyLogChange.SleepRating(SleepQuality.DISTURBED))) } throws
+            IllegalStateException("Write failed")
+        viewModel.recordSleepQuality(date, SleepQuality.DISTURBED) { confirmations++ }
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(1, confirmations)
+        assertEquals(SymptomSaveError.SLEEP_QUALITY_WRITE_FAILED, viewModel.uiState.value.saveError)
     }
 
     @Test
