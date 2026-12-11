@@ -2,6 +2,9 @@
 set -euo pipefail
 
 package=com.aroa.app.debug
+adb shell settings put global hide_error_dialogs 1
+adb shell am force-stop com.android.launcher3
+adb shell wm dismiss-keyguard
 adb install app/build/outputs/apk/foss/debug/app-foss-debug.apk
 adb install -t app/build/outputs/apk/androidTest/foss/debug/app-foss-debug-androidTest.apk
 result=$(adb shell am instrument -w -r -e class com.aroa.app.ui.dashboard.DashboardCaptureTest \

@@ -1,6 +1,7 @@
 package com.aroa.app.ui.dashboard
 
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -102,6 +103,7 @@ class DashboardCaptureTest {
             }
             compose.waitForIdle()
             instrumentation.uiAutomation.waitForIdle(300, 5_000)
+            scenario.onActivity { check(it.hasWindowFocus()) { "The app window is obscured" } }
             capture()
         }
     }
@@ -135,7 +137,11 @@ class DashboardCaptureTest {
         error("Dashboard did not reach its footer")
     }
 
-    private fun snapshot(): Bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+    private fun snapshot(): Bitmap {
+        // The semantics tree can advance before SurfaceFlinger presents that frame.
+        SystemClock.sleep(1_500)
+        return checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+    }
 
     private fun save(bitmap: Bitmap, name: String) {
         File(output, name).outputStream().use { stream ->
