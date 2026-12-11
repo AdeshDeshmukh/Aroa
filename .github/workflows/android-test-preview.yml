@@ -1,0 +1,99 @@
+name: Aroa Test preview
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'shared/**'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-test-preview.yml'
+      - '.github/scripts/sign-test-preview.sh'
+      - '.github/scripts/test-preview-update.sh'
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Full reviewed commit SHA to build and sign
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    name: Verify an in-place Android update
+    runs-on: ubuntu-latest
+    outputs:
+      artifact: ${{ steps.candidate.outputs.artifact-id }}
+    steps:
+      - name: Validate the requested commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          REVISION: ${{ inputs.revision }}
+        run: '[[ $REVISION =~ ^[0-9a-f]{40}$ ]]'
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+          cache-read-only: true
+      - name: Enable Android emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          script: bash .github/scripts/test-preview-update.sh
+      - name: Save the tested signing input
+        id: candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: signing-input-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/preview-output/candidate.bin
+          if-no-files-found: error
+          retention-days: 7
+
+  sign:
+    name: Sign the phone APK
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: upgrade
+    runs-on: ubuntu-latest
+    environment: android-preview
+    steps:
+      - name: Read signing script from the trusted workflow revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/scripts/sign-test-preview.sh
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.upgrade.outputs.artifact }}
+          path: input
+          merge-multiple: true
+      - name: Sign and verify the tested APK
+        env:
+          AROA_TEST_KEYSTORE_BASE64: ${{ secrets.AROA_TEST_KEYSTORE_BASE64 }}
+          AROA_TEST_PASSWORD: ${{ secrets.AROA_TEST_PASSWORD }}
+          AROA_TEST_CERT_SHA256: ${{ vars.AROA_TEST_CERT_SHA256 }}
+        run: bash .github/scripts/sign-test-preview.sh input/candidate.bin Aroa-Test.apk "$((GITHUB_RUN_NUMBER * 2))"
+      - name: Phone download
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Aroa-Test-${{ github.run_number }}-${{ github.run_attempt }}
+          path: Aroa-Test.apk
+          if-no-files-found: error

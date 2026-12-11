@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.kotlin.ksp)
 }
 
+val testStablePreview = providers.gradleProperty("testStablePreview").isPresent
+
 android {
     namespace = "com.aroa.app"
     compileSdk = 35
@@ -57,6 +59,18 @@ android {
             versionNameSuffix = "-preview"
             matchingFallbacks += "debug"
         }
+        create("stablePreview") {
+            applicationIdSuffix = ".preview.stable"
+            versionNameSuffix = "-test"
+            isDebuggable = false
+            // Only the emulator uses the runner's disposable debug certificate.
+            signingConfig = if (testStablePreview) signingConfigs.getByName("debug") else null
+            matchingFallbacks += "release"
+        }
+    }
+
+    if (testStablePreview) {
+        testBuildType = "stablePreview"
     }
 
     compileOptions {
@@ -87,6 +101,13 @@ android {
         unitTests.all {
             it.useJUnitPlatform()
         }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("stablePreview")) { variant ->
+        val previewVersion = providers.gradleProperty("previewVersionCode").map { it.toInt() }.orElse(1)
+        variant.outputs.forEach { it.versionCode.set(previewVersion) }
     }
 }
 
